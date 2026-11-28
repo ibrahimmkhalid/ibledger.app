@@ -23,6 +23,9 @@ import { SAVINGS_COLOR, seriesColor } from "@/app/tracker/lib/series-colors";
 const HATCH =
   "repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,255,255,.18) 3px,rgba(255,255,255,.18) 6px)";
 
+const LOCKED_HATCH =
+  "repeating-linear-gradient(-45deg,transparent 0 3px,currentColor 3px 6px)";
+
 // Fixed, because the guide renders as both a server and a client component and
 // a local midnight would be a different instant in each.
 const EXAMPLE_DATE = new Date(Date.UTC(2026, 0, 12));
@@ -165,49 +168,81 @@ function BalanceColumn(args: {
   );
 }
 
-// The allocation bar as it appears on the Setup page: one segment per fund,
-// savings hatched and sized by whatever the others leave behind.
-function AllocationBar() {
-  const segments = [
-    { name: "Groceries", pct: 25, color: GROCERIES, savings: false },
-    { name: "Rent", pct: 40, color: RENT, savings: false },
-    { name: "Savings", pct: 35, color: SAVINGS_COLOR, savings: true },
+// The Income shares grid from the Setup page, drawn static at 100%.
+function IncomeSharesFigure() {
+  const wallets = ["Checking", "Joint"];
+  const funds = [
+    { name: "Groceries", color: GROCERIES, savings: false, shares: [20, 0] },
+    { name: "Rent", color: RENT, savings: false, shares: [0, 30] },
+    { name: "Savings", color: SAVINGS_COLOR, savings: true, shares: [0, 50] },
   ];
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="border-border bg-muted/20 flex h-11 gap-1 overflow-hidden rounded-md border p-1">
-        {segments.map((segment) => (
-          <div
-            key={segment.name}
-            className="flex items-center justify-center overflow-hidden rounded-sm"
-            style={{
-              width: `${segment.pct}%`,
-              backgroundColor: segment.color.bg,
-              ...(segment.savings ? { backgroundImage: HATCH } : {}),
-            }}
-          >
-            <span
-              className="truncate px-1 text-xs font-semibold"
-              style={{ color: segment.color.fg }}
+    <table className="w-full text-xs tabular-nums">
+      <thead>
+        <tr>
+          <th />
+          {wallets.map((wallet) => (
+            <th
+              key={wallet}
+              className="text-foreground px-2 pb-2 text-right font-medium"
             >
-              {segment.name} {segment.pct}%
-            </span>
-          </div>
+              {wallet}
+            </th>
+          ))}
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        {funds.map((fund) => (
+          <tr key={fund.name}>
+            <th className="text-foreground py-1 pr-2 text-left font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch color={fund.color.bg} hatched={fund.savings} />
+                {fund.name}
+              </span>
+            </th>
+            {fund.shares.map((share, i) => (
+              <td key={wallets[i]} className="px-2 py-1">
+                <div className="flex items-center gap-2">
+                  <div className="bg-muted relative h-3 min-w-6 flex-1 overflow-hidden rounded-sm">
+                    <div
+                      className="absolute inset-y-0 left-0"
+                      style={{
+                        width: `${share}%`,
+                        backgroundColor: fund.color.bg,
+                        ...(fund.savings ? { backgroundImage: HATCH } : {}),
+                      }}
+                    />
+                    <div
+                      className="text-foreground/15 absolute inset-y-0 right-0"
+                      style={{
+                        left: `${share}%`,
+                        backgroundImage: LOCKED_HATCH,
+                      }}
+                    />
+                  </div>
+                  <span className="text-foreground w-5 text-right font-medium">
+                    {share === 0 ? "" : share}
+                  </span>
+                </div>
+              </td>
+            ))}
+            <td className="py-1 pl-2 text-right">{sum(fund.shares)}</td>
+          </tr>
         ))}
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
-        {segments.map((segment) => (
-          <div key={segment.name} className="flex items-center gap-1.5 text-xs">
-            <Swatch color={segment.color.bg} hatched={segment.savings} />
-            <span className="text-foreground font-medium">{segment.name}</span>
-            <span className="tabular-nums">
-              {fmtAmount((2000 * segment.pct) / 100)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+        <tr>
+          <td />
+          {wallets.map((wallet, i) => (
+            <td key={wallet} className="px-2 pt-2 text-right">
+              {sum(funds.map((fund) => fund.shares[i]))}
+            </td>
+          ))}
+          <td className="text-foreground pt-2 pl-2 text-right">100</td>
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -319,8 +354,8 @@ export function HowToUseGuide() {
         </Figure>
 
         <p>
-          Savings is a special fund. It can&apos;t be deleted, and it catches
-          whatever the other funds don&apos;t claim.
+          Savings is a special fund. It can&apos;t be deleted, and it covers any
+          other fund that overspends.
         </p>
       </Section>
 
@@ -328,8 +363,9 @@ export function HowToUseGuide() {
         <p>
           Add every account your money actually sits in as a wallet, and add a
           fund for each thing you set money aside for. You start with a Bank
-          wallet and a Savings fund. Rename them, add your own, or head straight
-          to the tracker.
+          wallet and a Savings fund, and all income goes to Savings in Bank
+          until you change your income shares. Rename them, add your own, or
+          head straight to the tracker.
         </p>
         <p>
           Nothing you choose here is permanent. Wallets and funds can be
@@ -350,25 +386,36 @@ export function HowToUseGuide() {
 
       <Section icon={PercentIcon} title="Income shares">
         <p>
-          Each fund other than Savings has an{" "}
-          <span className="text-foreground font-medium">income share</span>: the
-          percentage of each paycheck that flows into it. Savings keeps whatever
-          is left over, so the shares always add up to 100%.
+          Your{" "}
+          <span className="text-foreground font-medium">income shares</span>{" "}
+          decide where every paycheck goes. On the Setup page they are a grid of
+          funds by wallets. Each cell is the share of every income event that
+          lands in that fund and that wallet, and the margins total each fund
+          and each wallet. The shares always add up to 100%.
         </p>
 
-        <Figure caption="A $2,000 paycheck splitting itself. Savings takes the 35% the other funds didn't claim.">
-          <AllocationBar />
+        <Figure caption="A $1,000 paycheck lands as $200 for Groceries in Checking, $300 for Rent in Joint and $500 for Savings in Joint.">
+          <IncomeSharesFigure />
         </Figure>
 
         <p>
-          Set the shares on the Setup page. Drag a divider on the allocation
-          bar, or focus a divider and use the arrow keys, holding Shift for
-          bigger steps. Nothing is saved until you press Confirm, and Revert
-          undoes every change.
+          Drag a cell&apos;s slider or type its number. A cell can only take
+          what is left, which is the part of its track without the hatch, so
+          moving share from one cell to another means lowering the first one
+          before raising the second. Press Enter on an empty cell to fill it
+          with whatever is left.
         </p>
         <p>
-          When you record income it splits itself by those shares. Open an
-          income entry to see the breakdown.
+          Nothing is saved until you press Confirm, which needs the shares at
+          exactly 100%. Revert undoes every change.
+        </p>
+        <p>
+          A fund or wallet with no filled cells gets no income. Only those can
+          be deleted, so empty an entry&apos;s cells before deleting it.
+        </p>
+        <p>
+          When you record income it splits itself by those shares, to the cent.
+          Open an income entry to see the breakdown.
         </p>
       </Section>
 
@@ -499,9 +546,8 @@ export function HowToUseGuide() {
           taken in, not that one particular fund misbehaved.
         </p>
         <p>
-          To bring it back: record the income you have not entered yet, or lower
-          the other funds&apos; income shares so less is routed away from
-          Savings in the first place.
+          To bring it back: record the income you have not entered yet, or give
+          Savings a bigger income share so more of each paycheck lands there.
         </p>
       </Section>
 
@@ -510,6 +556,10 @@ export function HowToUseGuide() {
           A wallet or fund that still holds money, including pending money,
           can&apos;t be deleted. Move the money elsewhere and clear any pending
           transactions first.
+        </p>
+        <p>
+          A wallet or fund that still gets income can&apos;t be deleted either.
+          Take it out of your income shares on the Setup page first.
         </p>
         <p>
           Savings can&apos;t be deleted, and you always keep at least one

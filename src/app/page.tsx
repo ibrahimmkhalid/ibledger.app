@@ -204,8 +204,8 @@ export default function Home() {
                 Paychecks split themselves
               </h3>
               <p className="text-muted-foreground mt-1 text-sm">
-                Set each fund&apos;s share once. Every paycheck allocates
-                itself, with no monthly re-budgeting.
+                Set your shares across funds and wallets once. Every paycheck
+                allocates itself, with no monthly re-budgeting.
               </p>
             </div>
             <div>
