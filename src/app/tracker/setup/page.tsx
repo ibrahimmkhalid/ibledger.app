@@ -9,8 +9,10 @@ import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { SetupSkeleton } from "@/app/tracker/components/loading-skeletons";
 import { FundsCard } from "@/app/tracker/setup/funds-card";
+import { IncomeSharesCard } from "@/app/tracker/setup/income-shares-card";
 import { WalletsCard } from "@/app/tracker/setup/wallets-card";
 import type { Fund, Wallet } from "@/app/tracker/types";
+import type { IncomeShareRow } from "@/lib/income-shares";
 
 export default function SetupPage() {
   const router = useRouter();
@@ -20,6 +22,9 @@ export default function SetupPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   // Bumping this remounts FundsCard, which is how its draft is reseeded.
   const [fundsVersion, setFundsVersion] = useState(0);
+  // null when the rows failed to load.
+  const [savedShares, setSavedShares] = useState<IncomeShareRow[] | null>(null);
+  const [draftShares, setDraftShares] = useState<IncomeShareRow[]>([]);
 
   // Both reloads report whether they landed. Remounting on a failed reload
   // would reseed the card from data the save already superseded.
@@ -46,6 +51,23 @@ export default function SetupPage() {
     }
   }, []);
 
+  const loadShares = useCallback(async () => {
+    try {
+      const res = await apiJson<{ rows: IncomeShareRow[] }>(
+        "/api/income-shares",
+      );
+      setSavedShares(res.rows);
+      setDraftShares(res.rows);
+      return true;
+    } catch (e) {
+      toast.error(
+        e instanceof Error ? e.message : "Failed to load income shares",
+      );
+      setSavedShares(null);
+      return false;
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     // When bootstrap redirects, keep the skeleton up until navigation lands;
@@ -57,13 +79,13 @@ export default function SetupPage() {
         redirected = true;
         return;
       }
-      await Promise.all([loadFunds(), loadWallets()]);
+      await Promise.all([loadFunds(), loadWallets(), loadShares()]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to load setup");
     } finally {
       if (!redirected) setLoading(false);
     }
-  }, [router, loadFunds, loadWallets]);
+  }, [router, loadFunds, loadWallets, loadShares]);
 
   useEffect(() => {
     // The page fetches itself on the client, so the load flag is set here.
@@ -75,12 +97,40 @@ export default function SetupPage() {
     return <SetupSkeleton />;
   }
 
+  const sharedRows = [...(savedShares ?? []), ...draftShares];
+  const incomeFundIds = new Set(sharedRows.map((row) => row.fundId));
+  const incomeWalletIds = new Set(sharedRows.map((row) => row.walletId));
+
+  function saveShares(rows: IncomeShareRow[]) {
+    setSavedShares(rows);
+    setDraftShares(rows);
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Setup</h1>
 
-      <FundsCard key={fundsVersion} serverFunds={funds} onReload={loadFunds} />
-      <WalletsCard wallets={wallets} onReload={loadWallets} />
+      <FundsCard
+        key={fundsVersion}
+        serverFunds={funds}
+        incomeFundIds={incomeFundIds}
+        draftShares={draftShares}
+        onReload={loadFunds}
+      />
+      <WalletsCard
+        wallets={wallets}
+        incomeWalletIds={incomeWalletIds}
+        onReload={loadWallets}
+      />
+      <IncomeSharesCard
+        funds={funds}
+        wallets={wallets}
+        savedShares={savedShares}
+        draftShares={draftShares}
+        onDraftChange={setDraftShares}
+        onSaved={saveShares}
+        onRefresh={loadShares}
+      />
     </div>
   );
 }

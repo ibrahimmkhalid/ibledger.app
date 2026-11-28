@@ -349,6 +349,13 @@ export function SetupSkeleton() {
           <TableSkeleton rows={4} columns={3} includeActions />
         </div>
       </LoadingPanel>
+
+      <LoadingPanel>
+        <CardTitleSkeleton titleWidth="w-28" actionWidths={["w-20", "w-20"]} />
+        <div className="mt-4">
+          <TableSkeleton rows={3} columns={3} />
+        </div>
+      </LoadingPanel>
     </div>
   );
 }

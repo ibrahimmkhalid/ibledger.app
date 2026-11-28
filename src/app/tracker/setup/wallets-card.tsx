@@ -33,6 +33,7 @@ import { useConfirm } from "@/app/tracker/components/confirm-dialog";
 import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
 import { seriesColorForKey } from "@/app/tracker/lib/series-colors";
 import { Swatch } from "@/components/ui/swatch";
+import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
 import { holdsMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Wallet } from "@/app/tracker/types";
@@ -42,6 +43,7 @@ import type { Wallet } from "@/app/tracker/types";
 function canDeleteWallet(
   wallet: Wallet,
   walletCount: number,
+  getsIncome: boolean,
 ): { ok: boolean; reason?: string } {
   if (walletCount <= 1) {
     return { ok: false, reason: "Your last wallet can't be deleted" };
@@ -58,6 +60,7 @@ function canDeleteWallet(
         "Still holds money (including pending). Move it to another wallet first.",
     };
   }
+  if (getsIncome) return { ok: false, reason: STILL_GETS_INCOME_REASON };
   return { ok: true };
 }
 
@@ -65,10 +68,11 @@ function WalletRow(props: {
   wallet: Wallet;
   busy: boolean;
   walletCount: number;
+  getsIncome: boolean;
   onReload: () => Promise<boolean>;
   onDelete: (wallet: Wallet) => Promise<void>;
 }) {
-  const { wallet, busy, walletCount, onReload, onDelete } = props;
+  const { wallet, busy, walletCount, getsIncome, onReload, onDelete } = props;
   const [prevServerName, setPrevServerName] = useState(wallet.name);
   const [name, setName] = useState(wallet.name);
   const [isSaving, setIsSaving] = useState(false);
@@ -123,7 +127,7 @@ function WalletRow(props: {
     }
   }
 
-  const del = canDeleteWallet(wallet, walletCount);
+  const del = canDeleteWallet(wallet, walletCount, getsIncome);
 
   return (
     <TableRow key={wallet.id}>
@@ -210,9 +214,11 @@ function WalletRow(props: {
 /** Wallet names commit on Enter or the check button; Escape reverts. */
 export function WalletsCard(args: {
   wallets: Wallet[];
+  /** Wallets with a row in the saved or draft income shares. */
+  incomeWalletIds: Set<number>;
   onReload: () => Promise<boolean>;
 }) {
-  const { wallets, onReload } = args;
+  const { wallets, incomeWalletIds, onReload } = args;
   const { confirm, confirmDialog } = useConfirm();
   const [busy, setBusy] = useState(false);
   // A mutation can land while the reload that follows it fails, which leaves
@@ -333,6 +339,7 @@ export function WalletsCard(args: {
                   wallet={w}
                   busy={locked}
                   walletCount={wallets.length}
+                  getsIncome={incomeWalletIds.has(w.id)}
                   onReload={reload}
                   onDelete={deleteWallet}
                 />

@@ -31,6 +31,10 @@ import type { Fund } from "@/app/tracker/types";
 import { seriesColorForKey } from "@/app/tracker/lib/series-colors";
 import { Swatch } from "@/components/ui/swatch";
 import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
+import {
+  STILL_GETS_INCOME_REASON,
+  type IncomeShareRow,
+} from "@/lib/income-shares";
 
 type DraftFund = {
   key: string;
@@ -56,7 +60,10 @@ function fundToDraft(f: Fund): DraftFund {
   };
 }
 
-function canDeleteFund(d: DraftFund): { ok: boolean; reason?: string } {
+function canDeleteFund(
+  d: DraftFund,
+  incomeFundIds: Set<number>,
+): { ok: boolean; reason?: string } {
   if (d.isSavings) return { ok: false, reason: "Savings can't be deleted" };
   if (!d.id) return { ok: true };
   const raw = Number(d.rawBalanceWithPending ?? d.balanceWithPending);
@@ -65,6 +72,9 @@ function canDeleteFund(d: DraftFund): { ok: boolean; reason?: string } {
       ok: false,
       reason: "Still holds money (including pending). Move it out first.",
     };
+  }
+  if (incomeFundIds.has(d.id)) {
+    return { ok: false, reason: STILL_GETS_INCOME_REASON };
   }
   return { ok: true };
 }
@@ -75,9 +85,12 @@ function canDeleteFund(d: DraftFund): { ok: boolean; reason?: string } {
  */
 export function FundsCard(args: {
   serverFunds: Fund[];
+  /** Funds with a row in the saved or draft income shares. */
+  incomeFundIds: Set<number>;
+  draftShares: IncomeShareRow[];
   onReload: () => Promise<boolean>;
 }) {
-  const { serverFunds, onReload } = args;
+  const { serverFunds, incomeFundIds, draftShares, onReload } = args;
 
   const [initialDrafts] = useState(() => serverFunds.map(fundToDraft));
   const [draftFunds, setDraftFunds] = useState<DraftFund[]>(initialDrafts);
@@ -130,6 +143,17 @@ export function FundsCard(args: {
   }
 
   async function confirmChanges() {
+    // A fund marked for deletion can gain a draft share after its guard ran.
+    const incomeFund = serverFunds.find(
+      (f) =>
+        deletedIds.includes(f.id) &&
+        draftShares.some((row) => row.fundId === f.id),
+    );
+    if (incomeFund) {
+      toast.error(`${incomeFund.name}: ${STILL_GETS_INCOME_REASON}`);
+      return;
+    }
+
     setBusy(true);
 
     try {
@@ -223,7 +247,7 @@ export function FundsCard(args: {
 
           <TableBody>
             {orderedDraft.map((f) => {
-              const del = canDeleteFund(f);
+              const del = canDeleteFund(f, incomeFundIds);
 
               return (
                 <TableRow key={f.key}>
