@@ -1,0 +1,177 @@
+export type IncomeShareRow = {
+  fundId: number;
+  walletId: number;
+  share: number;
+};
+
+export const STILL_GETS_INCOME_REASON =
+  "Still gets income. Take it out of Income shares first.";
+
+/** Row order: fund id, then wallet id. */
+export function sortRows(rows: IncomeShareRow[]) {
+  return [...rows].sort(
+    (a, b) => a.fundId - b.fundId || a.walletId - b.walletId,
+  );
+}
+
+export function rowsEqual(a: IncomeShareRow[], b: IncomeShareRow[]) {
+  return (
+    a.length === b.length &&
+    a.every(
+      (row, i) =>
+        row.fundId === b[i].fundId &&
+        row.walletId === b[i].walletId &&
+        row.share === b[i].share,
+    )
+  );
+}
+
+export function totalShare(rows: IncomeShareRow[]) {
+  return rows.reduce((sum, row) => sum + row.share, 0);
+}
+
+export function shareLeft(rows: IncomeShareRow[]) {
+  return 100 - totalShare(rows);
+}
+
+export function shareOf(
+  rows: IncomeShareRow[],
+  fundId: number,
+  walletId: number,
+) {
+  return (
+    rows.find((row) => row.fundId === fundId && row.walletId === walletId)
+      ?.share ?? 0
+  );
+}
+
+/** The most a cell can hold: its own share plus whatever is left. */
+export function cellCeiling(
+  rows: IncomeShareRow[],
+  fundId: number,
+  walletId: number,
+) {
+  return shareOf(rows, fundId, walletId) + shareLeft(rows);
+}
+
+/** Rounds to the nearest 0.5 and clamps between 0 and the ceiling. */
+export function clampShare(value: number, ceiling: number) {
+  return Math.min(ceiling, Math.max(0, Math.round(value * 2) / 2));
+}
+
+/** Sets a pair's share, keeping row order. A share of 0 removes the pair. */
+export function setShare(
+  rows: IncomeShareRow[],
+  fundId: number,
+  walletId: number,
+  share: number,
+) {
+  const others = rows.filter(
+    (row) => row.fundId !== fundId || row.walletId !== walletId,
+  );
+  return share > 0
+    ? sortRows([...others, { fundId, walletId, share }])
+    : others;
+}
+
+/** Commits a cell's typed text. Returns the same rows when nothing changes. */
+export function commitCellText(
+  rows: IncomeShareRow[],
+  fundId: number,
+  walletId: number,
+  text: string,
+) {
+  const trimmed = text.trim();
+  const value = trimmed === "" ? 0 : Number(trimmed);
+  if (!Number.isFinite(value)) return rows;
+
+  const next = clampShare(value, cellCeiling(rows, fundId, walletId));
+  if (next === shareOf(rows, fundId, walletId)) return rows;
+  return setShare(rows, fundId, walletId, next);
+}
+
+/** Enter on a blank cell with nothing typed fills it with what is left. */
+export function enterCellText(
+  rows: IncomeShareRow[],
+  fundId: number,
+  walletId: number,
+  text: string,
+) {
+  const left = shareLeft(rows);
+  if (text.trim() === "" && shareOf(rows, fundId, walletId) === 0 && left > 0) {
+    return setShare(rows, fundId, walletId, left);
+  }
+  return commitCellText(rows, fundId, walletId, text);
+}
+
+/** Replaces typed text past the ceiling with the ceiling. */
+export function capTypedText(text: string, ceiling: number) {
+  const value = Number(text);
+  if (text.trim() !== "" && Number.isFinite(value) && value > ceiling) {
+    return String(ceiling);
+  }
+  return text;
+}
+
+/** A slider position, 0 to 1 along the track, as a share. */
+export function sliderShare(position: number, ceiling: number) {
+  return clampShare(position * 100, ceiling);
+}
+
+export function isValidShare(share: number) {
+  return (
+    Number.isFinite(share) &&
+    share > 0 &&
+    share <= 100 &&
+    Number.isInteger(share * 2)
+  );
+}
+
+/** The PUT check. Returns the reason the rows can't be saved, or null. */
+export function incomeSharesError(rows: IncomeShareRow[]) {
+  if (rows.length === 0) return "Add at least one income share";
+  if (!rows.every((row) => isValidShare(row.share))) {
+    return "Each share must be a multiple of 0.5 between 0.5 and 100";
+  }
+  const pairs = new Set(rows.map((row) => `${row.fundId}:${row.walletId}`));
+  if (pairs.size !== rows.length) return "A fund and wallet pair repeats";
+  // Multiples of 0.5 add exactly in floating point.
+  if (totalShare(rows) !== 100) return "Income shares must add up to 100%";
+  return null;
+}
+
+/** The posting that takes the leftover cents: the largest share, first wins ties. */
+export function leftoverIndex(shares: number[]) {
+  return shares.reduce(
+    (best, share, i) => (share > shares[best] ? i : best),
+    0,
+  );
+}
+
+/** Splits an amount in whole cents. The postings always add up to the amount. */
+export function splitIncome(amount: number, shares: number[]) {
+  const cents = Math.round(amount * 100);
+  const leftover = leftoverIndex(shares);
+  const parts = shares.map((share) => Math.floor((cents * share) / 100));
+  const others = parts.reduce(
+    (sum, part, i) => (i === leftover ? sum : sum + part),
+    0,
+  );
+  parts[leftover] = cents - others;
+  return parts.map((part) => part / 100);
+}
+
+/** Throws when an income event's shares can't be split again on edit. */
+export function assertEditableShares(shares: number[]) {
+  if (!shares.every((share) => Number.isFinite(share))) {
+    throw new Error("Income share is not a number on this income event");
+  }
+  const leftover = leftoverIndex(shares);
+  const others = shares.reduce(
+    (sum, share, i) => (i === leftover ? sum : sum + share),
+    0,
+  );
+  if (others > 100 + 1e-9) {
+    throw new Error("Income shares on this income event add up past 100%");
+  }
+}
