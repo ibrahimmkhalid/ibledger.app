@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { transactions, wallets } from "@/db/schema";
@@ -31,7 +31,8 @@ export async function GET(request: NextRequest) {
           updatedAt: wallets.updatedAt,
         })
         .from(wallets)
-        .where(and(eq(wallets.userId, user.id), isNull(wallets.deletedAt)));
+        .where(and(eq(wallets.userId, user.id), isNull(wallets.deletedAt)))
+        .orderBy(asc(wallets.id));
 
       return NextResponse.json({ wallets: userWallets });
     }
@@ -56,7 +57,8 @@ export async function GET(request: NextRequest) {
         ),
       )
       .where(and(eq(wallets.userId, user.id), isNull(wallets.deletedAt)))
-      .groupBy(wallets.id, wallets.name, wallets.createdAt, wallets.updatedAt);
+      .groupBy(wallets.id, wallets.name, wallets.createdAt, wallets.updatedAt)
+      .orderBy(asc(wallets.id));
 
     return NextResponse.json({ wallets: userWallets });
   } catch (error) {
