@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/table";
 
 import { HowToUseGuide } from "@/app/how-to-use/guide";
-import { apiJson, ApiRequestError } from "@/app/tracker/lib/api";
+import { apiJson } from "@/app/tracker/lib/api";
 import {
   WalletModal,
   type WalletFormState,
@@ -30,15 +30,6 @@ import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { OnboardingSkeleton } from "@/app/tracker/components/loading-skeletons";
 import { FieldError } from "@/app/tracker/components/field-error";
 import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
-import {
-  MultiFundSlider,
-  type SliderFund,
-} from "@/components/ui/multi-fund-slider";
-import {
-  FUND_SHARE_FIELD,
-  FUND_SHARE_RANGE_ERROR,
-  isValidFundShare,
-} from "@/lib/fund-shares";
 import { holdsMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Fund, Wallet } from "@/app/tracker/types";
@@ -52,92 +43,36 @@ import {
 
 type FundFormState = {
   name: string;
-  pullPercentage: string;
 };
-
-/** Percentages here are whole or half numbers; show the .5 only when needed. */
-function fmtPercent(value: number) {
-  const rounded = Math.round(value * 2) / 2;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
-}
 
 function FundModal(args: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   initial?: FundFormState;
-  disablePullPercentage?: boolean;
-  /** Total share held by every other non-savings fund, for the remaining hint. */
-  otherFundsShare: number;
   busy: boolean;
   /** Rejecting shows the reason inline; the caller need not toast it. */
   onSave: (data: FundFormState) => void | Promise<void>;
 }) {
-  const {
-    open,
-    onOpenChange,
-    title,
-    initial,
-    disablePullPercentage,
-    otherFundsShare,
-    busy,
-    onSave,
-  } = args;
+  const { open, onOpenChange, title, initial, busy, onSave } = args;
   const [name, setName] = useState(initial?.name ?? "");
-  const [pullPercentage, setPullPercentage] = useState(
-    initial?.pullPercentage ?? "0",
-  );
   const [nameError, setNameError] = useState<string | null>(null);
-  const [shareError, setShareError] = useState<string | null>(null);
   const nameId = useId();
-  const shareId = useId();
   const nameErrorId = useId();
-  const shareErrorId = useId();
-
-  const share = Number(pullPercentage);
-  const remaining = isValidFundShare(share)
-    ? Math.max(0, 100 - otherFundsShare - share)
-    : null;
 
   async function save() {
-    let invalid = false;
-
     if (!name.trim()) {
       setNameError("Give the fund a name");
-      invalid = true;
-    } else {
-      setNameError(null);
+      return;
     }
-
-    if (!isValidFundShare(share)) {
-      setShareError(FUND_SHARE_RANGE_ERROR);
-      invalid = true;
-    } else if (!disablePullPercentage && otherFundsShare + share > 100) {
-      setShareError(
-        `Your other funds already take ${fmtPercent(otherFundsShare)}, so this one can take at most ${fmtPercent(100 - otherFundsShare)}.`,
-      );
-      invalid = true;
-    } else {
-      setShareError(null);
-    }
-
-    if (invalid) return;
+    setNameError(null);
 
     try {
-      await onSave({ name, pullPercentage });
+      await onSave({ name });
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Couldn't save this fund";
-      // The server's own share complaints belong beside the share field, and
-      // it says which field it means rather than the wording deciding.
-      if (
-        error instanceof ApiRequestError &&
-        error.field === FUND_SHARE_FIELD
-      ) {
-        setShareError(message);
-      } else {
-        setNameError(message);
-      }
+      setNameError(
+        error instanceof Error ? error.message : "Couldn't save this fund",
+      );
     }
   }
 
@@ -164,31 +99,6 @@ function FundModal(args: {
               className={cn(nameError && "border-destructive")}
             />
             <FieldError id={nameErrorId} message={nameError} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={shareId}>Income share (%)</Label>
-            <Input
-              id={shareId}
-              inputMode="decimal"
-              value={pullPercentage}
-              onChange={(e) => {
-                setPullPercentage(e.target.value);
-                setShareError(null);
-              }}
-              disabled={Boolean(disablePullPercentage)}
-              aria-invalid={shareError ? true : undefined}
-              aria-describedby={shareError ? shareErrorId : undefined}
-              className={cn(shareError && "border-destructive")}
-            />
-            <FieldError id={shareErrorId} message={shareError} />
-            {!shareError && !disablePullPercentage && (
-              <p className="text-muted-foreground text-xs">
-                Your other funds take {fmtPercent(otherFundsShare)}.
-                {remaining === null
-                  ? ""
-                  : ` Savings would keep ${fmtPercent(remaining)}.`}
-              </p>
-            )}
           </div>
         </div>
       )}
@@ -245,39 +155,6 @@ export default function OnboardingPage() {
   }
 
   const canFinish = wallets.length > 0 && funds.length > 0;
-
-  const nonSavingsFunds = funds.filter((f) => !f.isSavings);
-  const savingsFund = funds.find((f) => f.isSavings);
-  const allocatedShare = nonSavingsFunds.reduce(
-    (acc, fund) => acc + Number(fund.pullPercentage ?? 0),
-    0,
-  );
-  const savingsShare = Math.max(0, 100 - allocatedShare);
-
-  // Same bar as the Funds page, read-only here: shares are edited one fund at
-  // a time through the modal, and this shows where that leaves the split.
-  const sliderFunds: SliderFund[] = [
-    ...nonSavingsFunds.map((fund) => ({
-      id: String(fund.id),
-      name: fund.name,
-      percentage: Number(fund.pullPercentage ?? 0),
-    })),
-    ...(savingsFund
-      ? [
-          {
-            id: String(savingsFund.id),
-            name: savingsFund.name,
-            percentage: savingsShare,
-            isSavings: true,
-          },
-        ]
-      : []),
-  ];
-
-  const shareForOtherFunds = (excludeFundId?: number) =>
-    nonSavingsFunds
-      .filter((fund) => fund.id !== excludeFundId)
-      .reduce((acc, fund) => acc + Number(fund.pullPercentage ?? 0), 0);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -375,10 +252,7 @@ export default function OnboardingPage() {
     try {
       await apiJson("/api/funds", {
         method: "POST",
-        body: JSON.stringify({
-          name: data.name,
-          pullPercentage: Number(data.pullPercentage),
-        }),
+        body: JSON.stringify({ name: data.name }),
       });
       setCreateFundOpen(false);
       toast.success("Fund created");
@@ -393,11 +267,7 @@ export default function OnboardingPage() {
     try {
       await apiJson("/api/funds", {
         method: "PATCH",
-        body: JSON.stringify({
-          id: fund.id,
-          name: data.name,
-          pullPercentage: Number(data.pullPercentage),
-        }),
+        body: JSON.stringify({ id: fund.id, name: data.name }),
       });
       setEditFund(null);
       toast.success("Fund updated");
@@ -525,7 +395,6 @@ export default function OnboardingPage() {
         open={createFundOpen}
         onOpenChange={setCreateFundOpen}
         title="New fund"
-        otherFundsShare={shareForOtherFunds()}
         busy={busy}
         onSave={createFund}
       />
@@ -537,16 +406,7 @@ export default function OnboardingPage() {
           if (!open) setEditFund(null);
         }}
         title="Edit fund"
-        initial={
-          editFund
-            ? {
-                name: editFund.name,
-                pullPercentage: String(editFund.pullPercentage ?? 0),
-              }
-            : undefined
-        }
-        disablePullPercentage={Boolean(editFund?.isSavings)}
-        otherFundsShare={shareForOtherFunds(editFund?.id)}
+        initial={editFund ? { name: editFund.name } : undefined}
         busy={busy}
         onSave={(data) => {
           if (!editFund) return;
@@ -630,14 +490,13 @@ export default function OnboardingPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Savings</TableHead>
-                <TableHead className="text-right">Income share</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {funds.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground">
+                  <TableCell colSpan={3} className="text-muted-foreground">
                     No funds yet.
                   </TableCell>
                 </TableRow>
@@ -646,11 +505,6 @@ export default function OnboardingPage() {
                   <TableRow key={f.id}>
                     <TableCell className="font-medium">{f.name}</TableCell>
                     <TableCell>{f.isSavings ? "Yes" : "No"}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {f.isSavings
-                        ? fmtPercent(savingsShare)
-                        : fmtPercent(Number(f.pullPercentage ?? 0))}
-                    </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center gap-2 sm:gap-1">
                         <Button
@@ -703,28 +557,6 @@ export default function OnboardingPage() {
               )}
             </TableBody>
           </Table>
-
-          {sliderFunds.length > 1 && (
-            <div className="mt-4 border-t pt-4">
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-                <span className="font-medium">Income allocation</span>
-                <span className="text-muted-foreground tabular-nums">
-                  {fmtPercent(allocatedShare)} allocated ·{" "}
-                  {fmtPercent(savingsShare)} left for{" "}
-                  {savingsFund?.name ?? "Savings"}
-                </span>
-              </div>
-              <MultiFundSlider
-                funds={sliderFunds}
-                onChange={() => {}}
-                disabled
-              />
-              {/* The bar is read-only here, so say where the shares are set. */}
-              <p className="text-muted-foreground mt-3 text-xs">
-                Edit a fund to change its share.
-              </p>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>

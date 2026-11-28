@@ -293,7 +293,6 @@ export async function GET(request: NextRequest) {
             id: funds.id,
             name: funds.name,
             isSavings: funds.isSavings,
-            pullPercentage: funds.pullPercentage,
           })
           .from(funds)
           .where(and(eq(funds.userId, user.id), isNull(funds.deletedAt)))
@@ -405,7 +404,6 @@ export async function GET(request: NextRequest) {
       id: fund.id,
       name: fund.name,
       isSavings: fund.isSavings,
-      pullPercentage: fund.pullPercentage,
       ...(fundTotals.get(String(fund.id)) ?? emptyMoney()),
     }));
 

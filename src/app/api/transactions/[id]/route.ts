@@ -10,7 +10,9 @@ import {
   parseUpdateTransactionLines,
   type UpdateTransactionLineInput,
 } from "@/app/api/transactions/validation";
+import { lockUserFunds } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
+import { assertEditableShares, splitIncome } from "@/lib/income-shares";
 
 function isIncomeLikeEvent(args: {
   eventIsPosting: boolean;
@@ -101,24 +103,12 @@ export async function PATCH(
     });
 
     if (type === "income" || incomeLike) {
-      const nextWalletIdRaw = body.walletId;
       const nextAmountRaw = body.amount;
-
-      const nextWalletId =
-        nextWalletIdRaw === null || nextWalletIdRaw === undefined
-          ? null
-          : Number(nextWalletIdRaw);
       const nextTotal =
         nextAmountRaw === null || nextAmountRaw === undefined
           ? null
           : Number(nextAmountRaw);
 
-      if (!nextWalletId || Number.isNaN(nextWalletId)) {
-        return NextResponse.json(
-          { error: "Missing walletId" },
-          { status: 400 },
-        );
-      }
       if (!nextTotal || Number.isNaN(nextTotal) || nextTotal <= 0) {
         return NextResponse.json(
           { error: "Income amount must be > 0" },
@@ -126,49 +116,54 @@ export async function PATCH(
         );
       }
 
-      const [ownedWallet, savingsFundId] = await Promise.all([
-        db
-          .select({ id: wallets.id })
-          .from(wallets)
-          .where(
-            and(
-              eq(wallets.id, nextWalletId),
-              eq(wallets.userId, user.id),
-              isNull(wallets.deletedAt),
-            ),
-          )
-          .limit(1)
-          .then((res) => res[0]),
-        db
-          .select({ id: funds.id })
-          .from(funds)
-          .where(
-            and(
-              eq(funds.userId, user.id),
-              eq(funds.isSavings, true),
-              isNull(funds.deletedAt),
-            ),
-          )
-          .limit(1)
-          .then((res) => res[0]?.id ?? null),
-      ]);
-      if (!ownedWallet) {
-        return NextResponse.json(
-          { error: "Wallet not found" },
-          { status: 404 },
+      const allocationPostings = childPostings
+        .filter((p) => p.incomePull !== null)
+        .sort(
+          (a, b) =>
+            (a.fundId ?? 0) - (b.fundId ?? 0) ||
+            (a.walletId ?? 0) - (b.walletId ?? 0),
         );
-      }
-
-      if (!savingsFundId) {
-        return NextResponse.json(
-          {
-            error: "Missing savings fund. Call POST /api/bootstrap first.",
-          },
-          { status: 400 },
-        );
-      }
+      const fundIds = Array.from(
+        new Set(allocationPostings.map((p) => p.fundId ?? 0)),
+      );
+      const walletIds = Array.from(
+        new Set(allocationPostings.map((p) => p.walletId ?? 0)),
+      );
 
       await db.transaction(async (tx) => {
+        await lockUserFunds(tx, user.id);
+
+        if (allocationPostings.length > 0) {
+          const liveFunds = await tx
+            .select({ id: funds.id })
+            .from(funds)
+            .where(
+              and(
+                eq(funds.userId, user.id),
+                inArray(funds.id, fundIds),
+                isNull(funds.deletedAt),
+              ),
+            );
+          const liveWallets = await tx
+            .select({ id: wallets.id })
+            .from(wallets)
+            .where(
+              and(
+                eq(wallets.userId, user.id),
+                inArray(wallets.id, walletIds),
+                isNull(wallets.deletedAt),
+              ),
+            );
+          if (
+            liveFunds.length !== fundIds.length ||
+            liveWallets.length !== walletIds.length
+          ) {
+            throw new BadRequestError(
+              "Income in a deleted wallet or fund can't be edited.",
+            );
+          }
+        }
+
         await tx
           .update(transactions)
           .set({
@@ -192,77 +187,22 @@ export async function PATCH(
             ),
           );
 
-        const allocationPostings = childPostings
-          .filter((p) => p.incomePull !== null)
-          .sort((a, b) => a.id - b.id);
-
         if (allocationPostings.length === 0) {
           return;
         }
 
-        const savingsPosting = allocationPostings.find(
-          (p) => p.fundId === savingsFundId,
-        );
+        // Not a BadRequestError: nothing the caller sent caused it, so let it
+        // log as a 500.
+        const shares = allocationPostings.map((p) => Number(p.incomePull));
+        assertEditableShares(shares);
+        const amounts = splitIncome(nextTotal, shares);
 
-        const nonSavingsPostings = allocationPostings.filter(
-          (p) => p.id !== savingsPosting?.id,
-        );
-
-        // A full 100% split carries no savings posting; short of that, a
-        // missing one means the event is corrupt. Not a BadRequestError:
-        // nothing the caller sent caused it, so let it log as a 500.
-        const nonSavingsPct = nonSavingsPostings.reduce(
-          (acc, p) => acc + Number(p.incomePull ?? 0),
-          0,
-        );
-        // A NaN or out-of-range total would rewrite the postings to nonsense.
-        // The tolerance keeps float dust in a legitimate 100% split legal.
-        if (
-          !Number.isFinite(nonSavingsPct) ||
-          nonSavingsPct < 0 ||
-          nonSavingsPct > 100 + 1e-9
-        ) {
-          throw new Error(
-            "Invalid income allocation percentages for this income event",
-          );
-        }
-        if (!savingsPosting && nonSavingsPct < 100) {
-          throw new Error(
-            "Missing savings allocation posting for this income event",
-          );
-        }
-
-        let nonSavingsAllocated = 0;
-        for (const p of nonSavingsPostings) {
-          const pct = Number(p.incomePull ?? 0);
-          const nextAmount = (nextTotal * pct) / 100;
-          nonSavingsAllocated += nextAmount;
-
+        for (const [i, p] of allocationPostings.entries()) {
           await tx
             .update(transactions)
-            .set({
-              walletId: nextWalletId,
-              amount: nextAmount,
-              updatedAt: new Date(),
-            })
+            .set({ amount: amounts[i], updatedAt: new Date() })
             .where(
               and(eq(transactions.userId, user.id), eq(transactions.id, p.id)),
-            );
-        }
-
-        if (savingsPosting) {
-          await tx
-            .update(transactions)
-            .set({
-              walletId: nextWalletId,
-              amount: nextTotal - nonSavingsAllocated,
-              updatedAt: new Date(),
-            })
-            .where(
-              and(
-                eq(transactions.userId, user.id),
-                eq(transactions.id, savingsPosting.id),
-              ),
             );
         }
       });

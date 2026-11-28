@@ -9,7 +9,6 @@ export type Fund = {
   id: number;
   name: string;
   isSavings: boolean;
-  pullPercentage: number;
   balance: number;
   balanceWithPending: number;
   rawBalance?: number;

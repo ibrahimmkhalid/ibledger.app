@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
-import { funds, transactions } from "@/db/schema";
+import { funds, incomeShares, transactions } from "@/db/schema";
+import { lockUserFunds } from "@/db/income-shares";
 import {
   parseOptionalName,
   parseRequiredId,
@@ -14,14 +15,7 @@ import { clearedBalanceSql, pendingBalanceSql } from "@/db/balances";
 import { requireUser } from "@/lib/auth";
 import { applySavingsDeficitClamp } from "@/lib/fund-balances";
 import { FUND_DISPLAY_ORDER } from "@/lib/fund-order";
-import {
-  FUND_LOCK_NAMESPACE,
-  FUND_SHARE_FIELD,
-  FUND_SHARE_RANGE_ERROR,
-  FUND_SHARE_SUM_ERROR,
-  fundSharesExceedHundred,
-  isValidFundShare,
-} from "@/lib/fund-shares";
+import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
 import { holdsMoney } from "@/lib/money";
 
 export async function GET(request: NextRequest) {
@@ -38,7 +32,6 @@ export async function GET(request: NextRequest) {
           id: funds.id,
           name: funds.name,
           isSavings: funds.isSavings,
-          pullPercentage: funds.pullPercentage,
           createdAt: funds.createdAt,
           updatedAt: funds.updatedAt,
         })
@@ -54,7 +47,6 @@ export async function GET(request: NextRequest) {
         id: funds.id,
         name: funds.name,
         isSavings: funds.isSavings,
-        pullPercentage: funds.pullPercentage,
         createdAt: funds.createdAt,
         updatedAt: funds.updatedAt,
         balance: clearedBalanceSql().as("balance"),
@@ -75,7 +67,6 @@ export async function GET(request: NextRequest) {
         funds.id,
         funds.name,
         funds.isSavings,
-        funds.pullPercentage,
         funds.createdAt,
         funds.updatedAt,
       )
@@ -100,51 +91,12 @@ export async function POST(request: NextRequest) {
 
     const data = await parseRequestJsonObject(request);
     const name = parseRequiredName(data.name, "name");
-    const pullPercentage =
-      data.pullPercentage === undefined ? 0 : Number(data.pullPercentage);
 
-    if (!isValidFundShare(pullPercentage)) {
-      return NextResponse.json(
-        { error: FUND_SHARE_RANGE_ERROR, field: FUND_SHARE_FIELD },
-        { status: 400 },
-      );
-    }
-
-    // Reject an over-100% total here, not later when income is recorded.
-    const newFund = await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(${FUND_LOCK_NAMESPACE}, ${user.id})`,
-      );
-
-      const activeFunds = await tx
-        .select({
-          isSavings: funds.isSavings,
-          pullPercentage: funds.pullPercentage,
-        })
-        .from(funds)
-        .where(and(eq(funds.userId, user.id), isNull(funds.deletedAt)));
-
-      const currentSum = activeFunds.reduce(
-        (acc, fund) =>
-          fund.isSavings ? acc : acc + Number(fund.pullPercentage ?? 0),
-        0,
-      );
-
-      if (fundSharesExceedHundred(currentSum + pullPercentage)) {
-        throw new BadRequestError(FUND_SHARE_SUM_ERROR, FUND_SHARE_FIELD);
-      }
-
-      return tx
-        .insert(funds)
-        .values({
-          userId: user.id,
-          name,
-          isSavings: false,
-          pullPercentage,
-        })
-        .returning()
-        .then((res) => res[0]);
-    });
+    const newFund = await db
+      .insert(funds)
+      .values({ userId: user.id, name, isSavings: false })
+      .returning()
+      .then((res) => res[0]);
 
     return NextResponse.json({ fund: newFund });
   } catch (error) {
@@ -171,74 +123,22 @@ export async function PATCH(request: NextRequest) {
     const data = await parseRequestJsonObject(request);
     const fundId = parseRequiredId(data.id, "fund id");
     const name = parseOptionalName(data.name, "name");
-    const nextPullPercentage =
-      data.pullPercentage === undefined ? null : Number(data.pullPercentage);
 
-    if (nextPullPercentage !== null && !isValidFundShare(nextPullPercentage)) {
-      return NextResponse.json(
-        { error: FUND_SHARE_RANGE_ERROR, field: FUND_SHARE_FIELD },
-        { status: 400 },
-      );
-    }
-
-    const updatedFund = await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(${FUND_LOCK_NAMESPACE}, ${user.id})`,
-      );
-
-      // Same cap as POST: check the total this edit would leave behind, with
-      // the edited fund's own current share swapped out for the new one.
-      if (nextPullPercentage !== null) {
-        const activeFunds = await tx
-          .select({
-            id: funds.id,
-            isSavings: funds.isSavings,
-            pullPercentage: funds.pullPercentage,
-          })
-          .from(funds)
-          .where(and(eq(funds.userId, user.id), isNull(funds.deletedAt)));
-
-        const target = activeFunds.find((fund) => fund.id === fundId);
-
-        // Savings has no share of its own, it takes whatever is left over, so
-        // an edit to it can't move the total.
-        if (target && !target.isSavings) {
-          const resultingSum = activeFunds.reduce((acc, fund) => {
-            if (fund.isSavings) return acc;
-            if (fund.id === fundId) return acc + nextPullPercentage;
-            return acc + Number(fund.pullPercentage ?? 0);
-          }, 0);
-
-          if (fundSharesExceedHundred(resultingSum)) {
-            throw new BadRequestError(FUND_SHARE_SUM_ERROR, FUND_SHARE_FIELD);
-          }
-        }
-      }
-
-      return tx
-        .update(funds)
-        .set({
-          ...(name ? { name } : {}),
-          pullPercentage:
-            nextPullPercentage === null
-              ? sql<number>`
-                CASE WHEN ${funds.isSavings} THEN 0 ELSE ${funds.pullPercentage} END
-              `
-              : sql<number>`
-                CASE WHEN ${funds.isSavings} THEN 0 ELSE ${nextPullPercentage} END
-              `,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(funds.id, fundId),
-            eq(funds.userId, user.id),
-            isNull(funds.deletedAt),
-          ),
-        )
-        .returning()
-        .then((res) => res[0]);
-    });
+    const updatedFund = await db
+      .update(funds)
+      .set({
+        ...(name ? { name } : {}),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(funds.id, fundId),
+          eq(funds.userId, user.id),
+          isNull(funds.deletedAt),
+        ),
+      )
+      .returning()
+      .then((res) => res[0]);
 
     if (!updatedFund) {
       return NextResponse.json({ error: "Fund not found" }, { status: 404 });
@@ -269,8 +169,10 @@ export async function DELETE(request: NextRequest) {
     const data = await parseRequestJsonObject(request);
     const fundId = parseRequiredId(data.id, "fund id");
 
-    const [selectedFund, fundBalanceRow] = await Promise.all([
-      db
+    const deletedFund = await db.transaction(async (tx) => {
+      await lockUserFunds(tx, user.id);
+
+      const selectedFund = await tx
         .select({ id: funds.id, isSavings: funds.isSavings })
         .from(funds)
         .where(
@@ -281,8 +183,15 @@ export async function DELETE(request: NextRequest) {
           ),
         )
         .limit(1)
-        .then((res) => res[0]),
-      db
+        .then((res) => res[0]);
+
+      if (!selectedFund) return null;
+
+      if (selectedFund.isSavings) {
+        throw new BadRequestError("Cannot delete savings fund");
+      }
+
+      const fundBalanceRow = await tx
         .select({
           balanceWithPending: pendingBalanceSql().as("balanceWithPending"),
         })
@@ -295,43 +204,41 @@ export async function DELETE(request: NextRequest) {
             isNull(transactions.deletedAt),
           ),
         )
-        .then((res) => res[0]),
-    ]);
+        .then((res) => res[0]);
 
-    if (!selectedFund) {
-      return NextResponse.json({ error: "Fund not found" }, { status: 404 });
-    }
+      if (holdsMoney(Number(fundBalanceRow?.balanceWithPending ?? 0))) {
+        throw new BadRequestError(
+          "Fund has a non-zero balance. Move the money to another fund, then try again.",
+        );
+      }
 
-    if (selectedFund.isSavings) {
-      return NextResponse.json(
-        { error: "Cannot delete savings fund" },
-        { status: 400 },
-      );
-    }
+      const incomeRow = await tx
+        .select({ fundId: incomeShares.fundId })
+        .from(incomeShares)
+        .where(
+          and(
+            eq(incomeShares.userId, user.id),
+            eq(incomeShares.fundId, fundId),
+          ),
+        )
+        .limit(1)
+        .then((res) => res[0]);
 
-    const bal = Number(fundBalanceRow?.balanceWithPending ?? 0);
-    if (holdsMoney(bal)) {
-      return NextResponse.json(
-        {
-          error:
-            "Fund has a non-zero balance. Move the money to another fund, then try again.",
-        },
-        { status: 400 },
-      );
-    }
+      if (incomeRow) throw new BadRequestError(STILL_GETS_INCOME_REASON);
 
-    const deletedFund = await db
-      .update(funds)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          eq(funds.id, fundId),
-          eq(funds.userId, user.id),
-          isNull(funds.deletedAt),
-        ),
-      )
-      .returning()
-      .then((res) => res[0]);
+      return tx
+        .update(funds)
+        .set({ deletedAt: new Date(), updatedAt: new Date() })
+        .where(
+          and(
+            eq(funds.id, fundId),
+            eq(funds.userId, user.id),
+            isNull(funds.deletedAt),
+          ),
+        )
+        .returning()
+        .then((res) => res[0] ?? null);
+    });
 
     if (!deletedFund) {
       return NextResponse.json({ error: "Fund not found" }, { status: 404 });

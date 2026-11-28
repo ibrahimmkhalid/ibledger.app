@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 
 import { db } from "@/db";
-import { funds, transactions, users, wallets } from "@/db/schema";
+import { funds, incomeShares, transactions, users, wallets } from "@/db/schema";
 import { EMAIL_TAKEN_ERROR, currentUser } from "@/lib/auth";
 
 export async function POST() {
@@ -147,24 +147,48 @@ export async function POST() {
           userId: dbUser.id,
           name: "Savings",
           isSavings: true,
-          pullPercentage: 0,
         })
         .returning({ id: funds.id })
         .then((res) => res[0]);
     }
 
-    const hasWallets = await db
+    let firstWallet = await db
       .select({ id: wallets.id })
       .from(wallets)
       .where(and(eq(wallets.userId, dbUser.id), isNull(wallets.deletedAt)))
+      .orderBy(asc(wallets.id))
       .limit(1)
       .then((res) => res[0]);
 
-    if (!hasWallets) {
-      await db.insert(wallets).values({
-        userId: dbUser.id,
-        name: "Bank",
-      });
+    if (!firstWallet) {
+      firstWallet = await db
+        .insert(wallets)
+        .values({
+          userId: dbUser.id,
+          name: "Bank",
+        })
+        .returning({ id: wallets.id })
+        .then((res) => res[0]);
+    }
+
+    // Keyed on having no rows, so users created before the table get one too.
+    const hasIncomeShares = await db
+      .select({ fundId: incomeShares.fundId })
+      .from(incomeShares)
+      .where(eq(incomeShares.userId, dbUser.id))
+      .limit(1)
+      .then((res) => res[0]);
+
+    if (!hasIncomeShares) {
+      await db
+        .insert(incomeShares)
+        .values({
+          userId: dbUser.id,
+          fundId: savingsFund.id,
+          walletId: firstWallet.id,
+          share: 100,
+        })
+        .onConflictDoNothing();
     }
 
     return NextResponse.json({

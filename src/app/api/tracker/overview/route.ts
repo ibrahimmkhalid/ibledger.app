@@ -22,7 +22,6 @@ export async function GET() {
             id: funds.id,
             name: funds.name,
             isSavings: funds.isSavings,
-            pullPercentage: funds.pullPercentage,
             balance: clearedBalanceSql().as("balance"),
             balanceWithPending: pendingBalanceSql().as("balanceWithPending"),
           })
@@ -37,7 +36,7 @@ export async function GET() {
             ),
           )
           .where(and(eq(funds.userId, user.id), isNull(funds.deletedAt)))
-          .groupBy(funds.id, funds.name, funds.isSavings, funds.pullPercentage)
+          .groupBy(funds.id, funds.name, funds.isSavings)
           .orderBy(...FUND_DISPLAY_ORDER),
         db
           .select({

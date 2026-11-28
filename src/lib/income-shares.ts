@@ -7,6 +7,11 @@ export type IncomeShareRow = {
 export const STILL_GETS_INCOME_REASON =
   "Still gets income. Take it out of Income shares first.";
 
+// Namespaces the per-user advisory lock that serialises fund, wallet and
+// income share writes ("fund" in ASCII). See "Income shares" in
+// docs/CONTEXT.md.
+export const FUND_LOCK_NAMESPACE = 0x66756e64;
+
 /** Row order: fund id, then wallet id. */
 export function sortRows(rows: IncomeShareRow[]) {
   return [...rows].sort(

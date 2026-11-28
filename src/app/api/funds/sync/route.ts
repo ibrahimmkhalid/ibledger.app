@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
-import { funds, transactions } from "@/db/schema";
+import { funds, incomeShares, transactions } from "@/db/schema";
+import { lockUserFunds } from "@/db/income-shares";
 import {
   parseIdArray,
   parseNullableId,
@@ -12,20 +13,12 @@ import {
 import { BadRequestError } from "@/app/api/query-params";
 import { pendingBalanceSql } from "@/db/balances";
 import { requireUser } from "@/lib/auth";
-import {
-  FUND_LOCK_NAMESPACE,
-  FUND_SHARE_FIELD,
-  FUND_SHARE_SUM_ERROR,
-  fundShareRangeError,
-  fundSharesExceedHundred,
-  isValidFundShare,
-} from "@/lib/fund-shares";
+import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
 import { holdsMoney } from "@/lib/money";
 
 type FundSyncInput = {
   id: number | null;
   name: string;
-  pullPercentage: number;
 };
 
 type FundUpdateInput = FundSyncInput & { id: number };
@@ -44,7 +37,6 @@ export async function PUT(request: NextRequest) {
     ).map((entry) => ({
       id: parseNullableId(entry.id, "fund id in funds"),
       name: typeof entry.name === "string" ? entry.name : "",
-      pullPercentage: Number(entry.pullPercentage),
     }));
 
     const deletedIds = parseIdArray(data.deletedIds, "fund id in deletedIds");
@@ -53,12 +45,6 @@ export async function PUT(request: NextRequest) {
       if (!f.name.trim()) {
         return NextResponse.json(
           { error: "All funds must have a name" },
-          { status: 400 },
-        );
-      }
-      if (!isValidFundShare(f.pullPercentage)) {
-        return NextResponse.json(
-          { error: fundShareRangeError(f.name), field: FUND_SHARE_FIELD },
           { status: 400 },
         );
       }
@@ -84,9 +70,7 @@ export async function PUT(request: NextRequest) {
     await db.transaction(async (tx) => {
       // Serialise fund writes per user; the lock releases on commit or
       // rollback. See FUND_LOCK_NAMESPACE for why.
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(${FUND_LOCK_NAMESPACE}, ${user.id})`,
-      );
+      await lockUserFunds(tx, user.id);
 
       const now = new Date();
 
@@ -95,7 +79,6 @@ export async function PUT(request: NextRequest) {
           id: funds.id,
           name: funds.name,
           isSavings: funds.isSavings,
-          pullPercentage: funds.pullPercentage,
         })
         .from(funds)
         .where(and(eq(funds.userId, user.id), isNull(funds.deletedAt)));
@@ -112,25 +95,6 @@ export async function PUT(request: NextRequest) {
         if (!existingById.has(fund.id)) {
           throw new Error(`Fund ${fund.id} not found`);
         }
-      }
-
-      // Check the total this sync would leave behind, not just the funds it names.
-      const updateById = new Map(updateInputs.map((fund) => [fund.id, fund]));
-
-      let resultingPullSum = 0;
-      for (const fund of activeFunds) {
-        if (fund.isSavings || deletedFundIdSet.has(fund.id)) continue;
-        const update = updateById.get(fund.id);
-        resultingPullSum += Number(
-          update ? update.pullPercentage : (fund.pullPercentage ?? 0),
-        );
-      }
-      for (const fund of createInputs) {
-        resultingPullSum += fund.pullPercentage;
-      }
-
-      if (fundSharesExceedHundred(resultingPullSum)) {
-        throw new BadRequestError(FUND_SHARE_SUM_ERROR, FUND_SHARE_FIELD);
       }
 
       // Verify zero balance for all deletions in one grouped read.
@@ -170,6 +134,26 @@ export async function PUT(request: NextRequest) {
         }
       }
 
+      const incomeRow =
+        deletedFundIds.length === 0
+          ? undefined
+          : await tx
+              .select({ fundId: incomeShares.fundId })
+              .from(incomeShares)
+              .where(
+                and(
+                  eq(incomeShares.userId, user.id),
+                  inArray(incomeShares.fundId, deletedFundIds),
+                ),
+              )
+              .limit(1)
+              .then((res) => res[0]);
+
+      if (incomeRow) {
+        const name = existingById.get(incomeRow.fundId)?.name ?? "This fund";
+        throw new BadRequestError(`${name}: ${STILL_GETS_INCOME_REASON}`);
+      }
+
       if (deletedFundIds.length > 0) {
         await tx
           .update(funds)
@@ -189,11 +173,7 @@ export async function PUT(request: NextRequest) {
 
         await tx
           .update(funds)
-          .set({
-            name: f.name.trim(),
-            pullPercentage: target.isSavings ? 0 : f.pullPercentage,
-            updatedAt: now,
-          })
+          .set({ name: f.name.trim(), updatedAt: now })
           .where(
             and(
               eq(funds.id, f.id),
@@ -209,7 +189,6 @@ export async function PUT(request: NextRequest) {
             userId: user.id,
             name: fund.name.trim(),
             isSavings: false,
-            pullPercentage: fund.pullPercentage,
           })),
         );
       }

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { transactions, wallets } from "@/db/schema";
+import { incomeShares, transactions, wallets } from "@/db/schema";
+import { lockUserFunds } from "@/db/income-shares";
 import { clearedBalanceSql, pendingBalanceSql } from "@/db/balances";
 import {
   parseOptionalName,
@@ -12,6 +13,7 @@ import {
 } from "@/app/api/json-body";
 import { BadRequestError } from "@/app/api/query-params";
 import { requireUser } from "@/lib/auth";
+import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
 import { holdsMoney } from "@/lib/money";
 
 export async function GET(request: NextRequest) {
@@ -151,82 +153,89 @@ export async function DELETE(request: NextRequest) {
     const data = await parseRequestJsonObject(request);
     const walletId = parseRequiredId(data.id, "wallet id");
 
-    const [walletCountRow, selectedWallet, walletBalanceRow] =
-      await Promise.all([
-        db
-          .select({
-            count: sql<number>`COUNT(*)`.as("count"),
-          })
-          .from(wallets)
-          .where(and(eq(wallets.userId, user.id), isNull(wallets.deletedAt)))
-          .then((res) => res[0]),
-        db
-          .select({ id: wallets.id })
-          .from(wallets)
-          .where(
-            and(
-              eq(wallets.id, walletId),
-              eq(wallets.userId, user.id),
-              isNull(wallets.deletedAt),
-            ),
-          )
-          .limit(1)
-          .then((res) => res[0]),
-        db
-          .select({
-            balance: clearedBalanceSql().as("balance"),
-            balanceWithPending: pendingBalanceSql().as("balanceWithPending"),
-          })
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.userId, user.id),
-              eq(transactions.walletId, walletId),
-              eq(transactions.isPosting, true),
-              isNull(transactions.deletedAt),
-            ),
-          )
-          .then((res) => res[0]),
-      ]);
+    const deletedWallet = await db.transaction(async (tx) => {
+      await lockUserFunds(tx, user.id);
 
-    const numWallets = Number(walletCountRow?.count ?? 0);
-    if (numWallets <= 1) {
-      return NextResponse.json(
-        { error: "Cannot delete last wallet" },
-        { status: 400 },
-      );
-    }
+      const walletCountRow = await tx
+        .select({
+          count: sql<number>`COUNT(*)`.as("count"),
+        })
+        .from(wallets)
+        .where(and(eq(wallets.userId, user.id), isNull(wallets.deletedAt)))
+        .then((res) => res[0]);
 
-    if (!selectedWallet) {
-      return NextResponse.json({ error: "Wallet not found" }, { status: 404 });
-    }
+      if (Number(walletCountRow?.count ?? 0) <= 1) {
+        throw new BadRequestError("Cannot delete last wallet");
+      }
 
-    // Both figures, because they can cancel out: $500 against a pending -$500
-    // bill nets to zero while the wallet still holds $500.
-    const cleared = Number(walletBalanceRow?.balance ?? 0);
-    const bal = Number(walletBalanceRow?.balanceWithPending ?? 0);
-    if (holdsMoney(cleared) || holdsMoney(bal)) {
-      return NextResponse.json(
-        {
-          error:
-            "Wallet has a non-zero balance. Move the money to another wallet, then try again.",
-        },
-        { status: 400 },
-      );
-    }
+      const selectedWallet = await tx
+        .select({ id: wallets.id })
+        .from(wallets)
+        .where(
+          and(
+            eq(wallets.id, walletId),
+            eq(wallets.userId, user.id),
+            isNull(wallets.deletedAt),
+          ),
+        )
+        .limit(1)
+        .then((res) => res[0]);
 
-    const deletedWallet = await db
-      .update(wallets)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          eq(wallets.id, walletId),
-          eq(wallets.userId, user.id),
-          isNull(wallets.deletedAt),
-        ),
-      )
-      .returning()
-      .then((res) => res[0]);
+      if (!selectedWallet) return null;
+
+      const walletBalanceRow = await tx
+        .select({
+          balance: clearedBalanceSql().as("balance"),
+          balanceWithPending: pendingBalanceSql().as("balanceWithPending"),
+        })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.userId, user.id),
+            eq(transactions.walletId, walletId),
+            eq(transactions.isPosting, true),
+            isNull(transactions.deletedAt),
+          ),
+        )
+        .then((res) => res[0]);
+
+      // Both figures, because they can cancel out: $500 against a pending -$500
+      // bill nets to zero while the wallet still holds $500.
+      const cleared = Number(walletBalanceRow?.balance ?? 0);
+      const bal = Number(walletBalanceRow?.balanceWithPending ?? 0);
+      if (holdsMoney(cleared) || holdsMoney(bal)) {
+        throw new BadRequestError(
+          "Wallet has a non-zero balance. Move the money to another wallet, then try again.",
+        );
+      }
+
+      const incomeRow = await tx
+        .select({ walletId: incomeShares.walletId })
+        .from(incomeShares)
+        .where(
+          and(
+            eq(incomeShares.userId, user.id),
+            eq(incomeShares.walletId, walletId),
+          ),
+        )
+        .limit(1)
+        .then((res) => res[0]);
+
+      if (incomeRow) throw new BadRequestError(STILL_GETS_INCOME_REASON);
+
+      return tx
+        .update(wallets)
+        .set({ deletedAt: new Date(), updatedAt: new Date() })
+        .where(
+          and(
+            eq(wallets.id, walletId),
+            eq(wallets.userId, user.id),
+            isNull(wallets.deletedAt),
+          ),
+        )
+        .returning()
+        .then((res) => res[0] ?? null);
+    });
 
     if (!deletedWallet) {
       return NextResponse.json({ error: "Wallet not found" }, { status: 404 });

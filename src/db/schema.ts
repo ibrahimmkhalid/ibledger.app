@@ -1,10 +1,12 @@
 import {
   boolean,
+  check,
   doublePrecision,
   foreignKey,
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   varchar,
@@ -36,7 +38,6 @@ export const funds = pgTable(
       .references(() => users.id),
     name: varchar({ length: 255 }).notNull(),
     isSavings: boolean().default(false).notNull(),
-    pullPercentage: doublePrecision().default(0).notNull(),
     openingAmount: doublePrecision().default(0).notNull(),
     ...timestamps,
   },
@@ -65,6 +66,31 @@ export const wallets = pgTable(
     index("wallets_active_user_idx")
       .on(table.userId, table.id)
       .where(sql`${table.deletedAt} IS NULL`),
+  ],
+);
+
+// One row per fund and wallet pair that gets income. Saving replaces a user's
+// rows outright, so there are no timestamps and no soft delete.
+export const incomeShares = pgTable(
+  "income_shares",
+  {
+    userId: integer()
+      .notNull()
+      .references(() => users.id),
+    fundId: integer()
+      .notNull()
+      .references(() => funds.id),
+    walletId: integer()
+      .notNull()
+      .references(() => wallets.id),
+    share: doublePrecision().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.fundId, table.walletId] }),
+    check(
+      "income_shares_share_check",
+      sql`${table.share} > 0 AND ${table.share} <= 100 AND ${table.share} * 2 = floor(${table.share} * 2)`,
+    ),
   ],
 );
 
