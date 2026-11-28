@@ -135,50 +135,60 @@ function WalletRow(props: {
         <Swatch color={seriesColorForKey(String(wallet.id)).bg} />
       </TableCell>
       <TableCell>
-        <Input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Wallet name"
-          aria-label={`Name of ${wallet.name}`}
-          disabled={busy || isSaving}
-          className="w-full min-w-0"
-        />
-      </TableCell>
-      {/* Its own column, so the name field is the width the funds one is.
-          Hidden rather than unmounted, so showing it shifts nothing. */}
-      <TableCell>
-        <div
-          className={cn(
-            "inline-flex items-center gap-2 sm:gap-1",
-            !isDirty && "invisible",
-          )}
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => void save()}
-            disabled={busy || isSaving || !name.trim()}
-            aria-label={`Save name for ${wallet.name}`}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <CheckIcon />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={revert}
+        <div className="relative">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Wallet name"
+            aria-label={`Name of ${wallet.name}`}
             disabled={busy || isSaving}
-            aria-label={`Undo name change for ${wallet.name}`}
-            className="text-muted-foreground hover:text-foreground"
+            className={cn(
+              "w-full min-w-0",
+              isDirty && "pr-18 sm:pointer-fine:pr-12",
+            )}
+          />
+          {/* Inside the field, so it stays the width of the funds one.
+              Hidden rather than unmounted, so showing it shifts nothing. */}
+          <div
+            className={cn(
+              "absolute inset-y-0 right-1 flex items-center gap-1",
+              !isDirty && "invisible",
+            )}
           >
-            <XIcon />
-          </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => void save()}
+              disabled={busy || isSaving || !name.trim()}
+              aria-label={`Save name for ${wallet.name}`}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <CheckIcon />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={revert}
+              disabled={busy || isSaving}
+              aria-label={`Undo name change for ${wallet.name}`}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <XIcon />
+            </Button>
+          </div>
+        </div>
+        {/* Phones have no Balance column, so it sits under the name. */}
+        <div className="mt-1 text-xs tabular-nums sm:hidden">
+          <ClearedWithPending
+            cleared={wallet.balance}
+            withPending={wallet.balanceWithPending}
+          />
         </div>
       </TableCell>
-      <TableCell className="text-right text-sm tabular-nums">
+      <TableCell className="hidden text-right text-sm tabular-nums sm:table-cell">
         <ClearedWithPending
           cleared={wallet.balance}
           withPending={wallet.balanceWithPending}
@@ -326,9 +336,10 @@ export function WalletsCard(args: {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-0"></TableHead>
-                <TableHead className="w-1/2">Name</TableHead>
-                <TableHead className="w-0"></TableHead>
-                <TableHead className="text-right">Balance</TableHead>
+                <TableHead className="sm:w-1/2">Name</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">
+                  Balance
+                </TableHead>
                 <TableHead className="w-0"></TableHead>
               </TableRow>
             </TableHeader>

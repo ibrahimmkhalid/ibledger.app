@@ -239,8 +239,10 @@ export function FundsCard(args: {
           <TableHeader>
             <TableRow>
               <TableHead className="w-0"></TableHead>
-              <TableHead className="w-1/2">Name</TableHead>
-              <TableHead className="text-right">Balance</TableHead>
+              <TableHead className="sm:w-1/2">Name</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">
+                Balance
+              </TableHead>
               <TableHead className="w-0"></TableHead>
             </TableRow>
           </TableHeader>
@@ -279,9 +281,18 @@ export function FundsCard(args: {
                         </span>
                       )}
                     </div>
+                    {/* Phones have no Balance column, so it sits under the name. */}
+                    {f.id && (
+                      <div className="mt-1 text-xs tabular-nums sm:hidden">
+                        <ClearedWithPending
+                          cleared={f.balance}
+                          withPending={f.balanceWithPending}
+                        />
+                      </div>
+                    )}
                   </TableCell>
 
-                  <TableCell className="text-right text-sm tabular-nums">
+                  <TableCell className="hidden text-right text-sm tabular-nums sm:table-cell">
                     {f.id ? (
                       <ClearedWithPending
                         cleared={f.balance}
