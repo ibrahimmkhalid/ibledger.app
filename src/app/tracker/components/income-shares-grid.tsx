@@ -143,7 +143,7 @@ export function IncomeSharesGrid(args: {
                 </span>
               </TableHead>
             ))}
-            <TableHead />
+            <TableHead className="w-14" />
           </TableRow>
         </TableHeader>
 
@@ -176,7 +176,7 @@ export function IncomeSharesGrid(args: {
                   onChange={onChange}
                 />
               ))}
-              <TableCell className="text-right text-sm">
+              <TableCell className="w-14 text-right text-sm">
                 <Total value={fundTotal(fund.id)} />
               </TableCell>
             </TableRow>
@@ -191,7 +191,7 @@ export function IncomeSharesGrid(args: {
                 <Total value={walletTotal(wallet.id)} />
               </TableCell>
             ))}
-            <TableCell className="text-right text-sm">
+            <TableCell className="w-14 text-right text-sm">
               <Total value={total} muted={total < 100} />
             </TableCell>
           </TableRow>
