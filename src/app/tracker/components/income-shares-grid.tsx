@@ -198,11 +198,15 @@ export function IncomeSharesGrid(args: {
         </TableFooter>
       </Table>
 
-      {total < 100 && (
-        <span className="text-2xs self-start rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-          {shareLeft(rows)}% left
-        </span>
-      )}
+      {/* Hidden rather than unmounted, so the page height never changes mid-drag. */}
+      <span
+        className={cn(
+          "text-2xs self-start rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200",
+          total >= 100 && "invisible",
+        )}
+      >
+        {shareLeft(rows)}% left
+      </span>
     </div>
   );
 }
