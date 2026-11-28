@@ -78,7 +78,6 @@ export function EventModals(args: {
         key={`create-income-${modalKey}`}
         open={createIncomeOpen}
         onOpenChange={onCreateIncomeOpenChange}
-        wallets={wallets}
         onSaved={async () => {
           toast.success("Income saved");
           await onSaved();
@@ -100,7 +99,6 @@ export function EventModals(args: {
         key={`details-income-${modalKey}`}
         open={Boolean(detailsEvent) && detailsIsIncome}
         onOpenChange={closeDetails}
-        wallets={wallets}
         initialEvent={detailsEvent}
         onSaved={() => afterDetails("Income updated")}
         onDeleted={() => afterDetails("Income deleted")}

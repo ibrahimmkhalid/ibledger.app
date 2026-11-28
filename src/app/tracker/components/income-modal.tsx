@@ -1,16 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -32,7 +25,7 @@ import {
   isoToday,
   toDateInputValue,
 } from "@/app/tracker/lib/format";
-import type { TransactionEvent, Wallet } from "@/app/tracker/types";
+import type { TransactionEvent } from "@/app/tracker/types";
 
 function sumIncomeAmount(ev: TransactionEvent) {
   if (ev.children.length > 0) {
@@ -41,33 +34,14 @@ function sumIncomeAmount(ev: TransactionEvent) {
   return Number(ev.amount);
 }
 
-function initialWalletId(
-  initialEvent: TransactionEvent | null | undefined,
-  wallets: Wallet[],
-) {
-  if (!initialEvent) return wallets[0]?.id;
-
-  return (
-    initialEvent.children.find((c) => c.walletId)?.walletId ??
-    initialEvent.walletId
-  );
-}
-
 export function IncomeModal(args: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  wallets: Wallet[];
   initialEvent?: TransactionEvent | null;
   onSaved?: () => void | Promise<void>;
   onDeleted?: () => void | Promise<void>;
 }) {
-  const { open, onOpenChange, wallets, initialEvent, onSaved, onDeleted } =
-    args;
-
-  const walletOptions = useMemo(
-    () => wallets.map((w) => ({ id: w.id, name: w.name })),
-    [wallets],
-  );
+  const { open, onOpenChange, initialEvent, onSaved, onDeleted } = args;
 
   const { busy, error, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
@@ -79,9 +53,6 @@ export function IncomeModal(args: {
   const [description, setDescription] = useState(
     initialEvent?.description ?? "",
   );
-  const [walletId, setWalletId] = useState<string>(() =>
-    String(initialWalletId(initialEvent, wallets) ?? ""),
-  );
   const [amount, setAmount] = useState<string>(() =>
     initialEvent ? String(Math.round(sumIncomeAmount(initialEvent) * 100)) : "",
   );
@@ -90,15 +61,12 @@ export function IncomeModal(args: {
   );
   const dateId = useId();
   const descriptionId = useId();
-  const walletFieldId = useId();
   const amountId = useId();
 
   const readOnly = Boolean(initialEvent) && !editing;
 
   function parseDraftForApi() {
-    const wid = Number(walletId);
     const amt = Number(amount) / 100;
-    if (!wid || Number.isNaN(wid)) throw new Error("Select a wallet");
     if (!amt || Number.isNaN(amt) || amt <= 0) {
       throw new Error("Enter an amount above $0");
     }
@@ -106,7 +74,6 @@ export function IncomeModal(args: {
       type: "income" as const,
       occurredAt,
       description,
-      walletId: wid,
       amount: amt,
       isPending,
     };
@@ -201,28 +168,6 @@ export function IncomeModal(args: {
               }
             >
               <div className="flex flex-col gap-2">
-                <Label htmlFor={walletFieldId}>Wallet</Label>
-                <Select
-                  value={walletId}
-                  onValueChange={(value) =>
-                    setWalletId(value == null ? "" : String(value))
-                  }
-                  disabled={readOnly}
-                >
-                  <SelectTrigger id={walletFieldId} className="w-full min-w-0">
-                    <SelectValue placeholder="Select" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {walletOptions.map((w) => (
-                      <SelectItem key={w.id} value={String(w.id)}>
-                        {w.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-2">
                 <Label htmlFor={amountId}>Amount</Label>
                 <AmountInput
                   id={amountId}
@@ -267,6 +212,10 @@ export function IncomeModal(args: {
                           <div className="min-w-0">
                             <div className="truncate text-sm font-medium">
                               {c.fundName ?? "(fund)"}
+                              <span className="text-muted-foreground font-normal">
+                                {" "}
+                                · {c.walletName ?? "(wallet)"}
+                              </span>
                             </div>
                             <div className="text-muted-foreground text-2xs mt-1">
                               {c.incomePull === null
@@ -292,6 +241,7 @@ export function IncomeModal(args: {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Fund</TableHead>
+                          <TableHead>Wallet</TableHead>
                           <TableHead className="w-[110px]">Share</TableHead>
                           <TableHead className="w-[140px] text-right">
                             Amount
@@ -303,6 +253,7 @@ export function IncomeModal(args: {
                         {initialEvent.children.map((c) => (
                           <TableRow key={c.id}>
                             <TableCell>{c.fundName ?? ""}</TableCell>
+                            <TableCell>{c.walletName ?? ""}</TableCell>
                             <TableCell className="tabular-nums">
                               {c.incomePull === null ? "" : `${c.incomePull}%`}
                             </TableCell>

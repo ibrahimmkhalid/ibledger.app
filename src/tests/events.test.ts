@@ -164,7 +164,7 @@ describe("isIncomeLike", () => {
     ).toBe(false);
   });
 
-  it("rejects allocations spread over more than one wallet", () => {
+  it("accepts allocations spread over more than one wallet", () => {
     const ev = event({
       children: [
         allocation({ id: 1, walletId: 1 }),
@@ -172,6 +172,17 @@ describe("isIncomeLike", () => {
       ],
     });
 
-    expect(isIncomeLike(ev)).toBe(false);
+    expect(isIncomeLike(ev)).toBe(true);
+  });
+
+  it("accepts a $0.00 allocation", () => {
+    const ev = event({
+      children: [
+        allocation({ id: 1, amount: 0.03, incomePull: 80 }),
+        allocation({ id: 2, amount: 0, incomePull: 20 }),
+      ],
+    });
+
+    expect(isIncomeLike(ev)).toBe(true);
   });
 });

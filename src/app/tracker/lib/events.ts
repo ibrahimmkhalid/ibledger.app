@@ -56,11 +56,6 @@ export function isIncomeLike(ev: TransactionEvent) {
   const allocations = ev.children.filter((c) => c.incomePull !== null);
   if (allocations.length === 0) return false;
 
-  const allPositive = allocations.every((c) => Number(c.amount) > 0);
-  if (!allPositive) return false;
-
-  const walletIds = new Set(allocations.map((c) => c.walletId).filter(Boolean));
-  if (walletIds.size !== 1) return false;
-
-  return true;
+  // Small amounts can split to $0.00 postings, so only negatives are out.
+  return allocations.every((c) => Number(c.amount) >= 0);
 }
