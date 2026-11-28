@@ -62,7 +62,7 @@ function ShareCell(args: {
 
   return (
     <TableCell
-      className={cn("min-w-40", readOnly && "bg-muted/50")}
+      className={cn("min-w-40 border-l", readOnly && "bg-muted/50")}
       title={readOnly ? "Lower another cell first" : undefined}
     >
       <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export function IncomeSharesGrid(args: {
           <TableRow className="hover:bg-transparent">
             <TableHead />
             {wallets.map((wallet) => (
-              <TableHead key={wallet.id} className="text-right">
+              <TableHead key={wallet.id} className="border-l text-right">
                 <span
                   className={cn(
                     "inline-flex items-center gap-1.5",
@@ -143,7 +143,7 @@ export function IncomeSharesGrid(args: {
                 </span>
               </TableHead>
             ))}
-            <TableHead className="w-14" />
+            <TableHead className="w-14 border-l" />
           </TableRow>
         </TableHeader>
 
@@ -176,7 +176,7 @@ export function IncomeSharesGrid(args: {
                   onChange={onChange}
                 />
               ))}
-              <TableCell className="w-14 text-right text-sm">
+              <TableCell className="w-14 border-l text-right text-sm">
                 <Total value={fundTotal(fund.id)} />
               </TableCell>
             </TableRow>
@@ -187,11 +187,14 @@ export function IncomeSharesGrid(args: {
           <TableRow className="hover:bg-transparent">
             <TableCell />
             {wallets.map((wallet) => (
-              <TableCell key={wallet.id} className="text-right text-sm">
+              <TableCell
+                key={wallet.id}
+                className="border-l text-right text-sm"
+              >
                 <Total value={walletTotal(wallet.id)} />
               </TableCell>
             ))}
-            <TableCell className="w-14 text-right text-sm">
+            <TableCell className="w-14 border-l text-right text-sm">
               <Total value={total} muted={total < 100} />
             </TableCell>
           </TableRow>
