@@ -30,6 +30,13 @@ import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { OnboardingSkeleton } from "@/app/tracker/components/loading-skeletons";
 import { FieldError } from "@/app/tracker/components/field-error";
 import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
+import { IncomeSharesGrid } from "@/app/tracker/components/income-shares-grid";
+import {
+  STILL_GETS_INCOME_REASON,
+  rowsEqual,
+  totalShare,
+  type IncomeShareRow,
+} from "@/lib/income-shares";
 import { holdsMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Fund, Wallet } from "@/app/tracker/types";
@@ -38,8 +45,11 @@ import {
   ArrowRightIcon,
   PencilIcon,
   PlusIcon,
+  RefreshCwIcon,
   Trash2Icon,
 } from "lucide-react";
+
+const BRING_TO_HUNDRED_REASON = "Bring Income shares to 100% first.";
 
 type FundFormState = {
   name: string;
@@ -126,6 +136,10 @@ export default function OnboardingPage() {
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
+  // null when the rows failed to load. Loaded once, so refresh() keeps the draft.
+  const [savedShares, setSavedShares] = useState<IncomeShareRow[] | null>(null);
+  const [draftShares, setDraftShares] = useState<IncomeShareRow[]>([]);
+  const sharesRequested = useRef(false);
 
   const [createWalletOpen, setCreateWalletOpen] = useState(false);
   const [editWallet, setEditWallet] = useState<Wallet | null>(null);
@@ -154,7 +168,44 @@ export default function OnboardingPage() {
     setEditFund(fund);
   }
 
-  const canFinish = wallets.length > 0 && funds.length > 0;
+  const draftTotal = totalShare(draftShares);
+  const canFinish =
+    wallets.length > 0 &&
+    funds.length > 0 &&
+    savedShares !== null &&
+    draftTotal === 100;
+
+  // A saved row blocks the delete on the server until the draft is saved at 100.
+  function incomeDeleteReason(getsIncome: (row: IncomeShareRow) => boolean) {
+    if (draftShares.some(getsIncome)) return STILL_GETS_INCOME_REASON;
+    if (savedShares?.some(getsIncome) && draftTotal !== 100) {
+      return BRING_TO_HUNDRED_REASON;
+    }
+    return null;
+  }
+
+  async function saveDraftShares() {
+    const res = await apiJson<{ rows: IncomeShareRow[] }>(
+      "/api/income-shares",
+      { method: "PUT", body: JSON.stringify({ rows: draftShares }) },
+    );
+    setSavedShares(res.rows);
+    setDraftShares(res.rows);
+  }
+
+  const loadShares = useCallback(async () => {
+    try {
+      const res = await apiJson<{ rows: IncomeShareRow[] }>(
+        "/api/income-shares",
+      );
+      setSavedShares(res.rows);
+      setDraftShares(res.rows);
+    } catch (e) {
+      toast.error(
+        e instanceof Error ? e.message : "Failed to load income shares",
+      );
+    }
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -170,9 +221,13 @@ export default function OnboardingPage() {
         setStep(boot.onboarding?.required ? "guide" : "setup");
       }
 
+      const firstLoad = !sharesRequested.current;
+      sharesRequested.current = true;
+
       const [walletsRes, fundsRes] = await Promise.all([
         apiJson<{ wallets: Wallet[] }>("/api/wallets"),
         apiJson<{ funds: Fund[] }>("/api/funds"),
+        firstLoad ? loadShares() : null,
       ]);
 
       setWallets(walletsRes.wallets);
@@ -182,7 +237,7 @@ export default function OnboardingPage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, loadShares]);
 
   useEffect(() => {
     // The page fetches itself on the client, so the load flag is set here.
@@ -234,6 +289,9 @@ export default function OnboardingPage() {
 
     setBusy(true);
     try {
+      if (savedShares?.some((row) => row.walletId === wallet.id)) {
+        await saveDraftShares();
+      }
       await apiJson("/api/wallets", {
         method: "DELETE",
         body: JSON.stringify({ id: wallet.id }),
@@ -288,6 +346,9 @@ export default function OnboardingPage() {
 
     setBusy(true);
     try {
+      if (savedShares?.some((row) => row.fundId === fund.id)) {
+        await saveDraftShares();
+      }
       await apiJson("/api/funds", {
         method: "DELETE",
         body: JSON.stringify({ id: fund.id }),
@@ -302,6 +363,18 @@ export default function OnboardingPage() {
   }
 
   async function finishSetup() {
+    if (savedShares && !rowsEqual(savedShares, draftShares)) {
+      setBusy(true);
+      try {
+        await saveDraftShares();
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Failed to save");
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+
     try {
       await apiJson("/api/onboard", {
         method: "POST",
@@ -353,7 +426,10 @@ export default function OnboardingPage() {
             <ArrowLeftIcon data-icon="inline-start" />
             How it works
           </Button>
-          <Button onClick={() => void finishSetup()} disabled={!canFinish}>
+          <Button
+            onClick={() => void finishSetup()}
+            disabled={busy || !canFinish}
+          >
             Finish setup
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
@@ -440,34 +516,50 @@ export default function OnboardingPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                wallets.map((w) => (
-                  <TableRow key={w.id}>
-                    <TableCell className="font-medium">{w.name}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-2 sm:gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openEditWallet(w)}
-                          disabled={busy}
-                          aria-label={`Edit ${w.name}`}
-                        >
-                          <PencilIcon />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => void deleteWallet(w)}
-                          disabled={busy || wallets.length <= 1}
-                          aria-label={`Delete ${w.name}`}
-                          className="text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2Icon />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
+                wallets.map((w) => {
+                  const deleteReason =
+                    wallets.length <= 1
+                      ? "Your last wallet can't be deleted"
+                      : incomeDeleteReason((row) => row.walletId === w.id);
+
+                  return (
+                    <TableRow key={w.id}>
+                      <TableCell className="font-medium">{w.name}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center gap-2 sm:gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEditWallet(w)}
+                            disabled={busy}
+                            aria-label={`Edit ${w.name}`}
+                          >
+                            <PencilIcon />
+                          </Button>
+                          {deleteReason ? (
+                            <UnavailableActionButton
+                              label={`Can't delete ${w.name}`}
+                              reason={deleteReason}
+                            >
+                              <Trash2Icon />
+                            </UnavailableActionButton>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => void deleteWallet(w)}
+                              disabled={busy}
+                              aria-label={`Delete ${w.name}`}
+                              className="text-muted-foreground hover:text-destructive"
+                            >
+                              <Trash2Icon />
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -519,14 +611,18 @@ export default function OnboardingPage() {
                         {f.isSavings
                           ? null
                           : (() => {
-                              const deleteBlocked = holdsMoney(
+                              const deleteReason = holdsMoney(
                                 Number(
                                   f.rawBalanceWithPending ??
                                     f.balanceWithPending,
                                 ),
-                              );
+                              )
+                                ? "Still holds money (including pending). Move it out and clear pending transactions first."
+                                : incomeDeleteReason(
+                                    (row) => row.fundId === f.id,
+                                  );
 
-                              if (!deleteBlocked) {
+                              if (!deleteReason) {
                                 return (
                                   <Button
                                     variant="ghost"
@@ -544,7 +640,7 @@ export default function OnboardingPage() {
                               return (
                                 <UnavailableActionButton
                                   label={`Can't delete ${f.name}`}
-                                  reason="Still holds money (including pending). Move it out and clear pending transactions first."
+                                  reason={deleteReason}
                                 >
                                   <Trash2Icon />
                                 </UnavailableActionButton>
@@ -557,6 +653,39 @@ export default function OnboardingPage() {
               )}
             </TableBody>
           </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-3">
+            <CardTitle>Income shares</CardTitle>
+            {savedShares === null && (
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground text-xs">
+                  Out of date
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void loadShares()}
+                  disabled={busy}
+                >
+                  <RefreshCwIcon />
+                  Refresh
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          <IncomeSharesGrid
+            funds={funds}
+            wallets={wallets}
+            rows={draftShares}
+            disabled={busy || savedShares === null}
+            onChange={setDraftShares}
+          />
         </CardContent>
       </Card>
     </div>
