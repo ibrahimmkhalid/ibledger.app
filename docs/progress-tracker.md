@@ -88,7 +88,7 @@ Notes.
 | G18 | Cash flow log scale unlabeled                | done   | Log stays the default; toggle in the card header. Not in the expanded dialog header.                                      |
 | G17 | Six manual Refresh buttons                   | todo   |                                                                                                                           |
 | G21 | Small touch targets, hover-only explanations | todo   |                                                                                                                           |
-| G23 | Detail control N/A and all-disabled states   | todo   |                                                                                                                           |
+| G23 | Detail control N/A and all-disabled states   | done   |                                                                                                                           |
 | G26 | Analytics and Transactions filters differ    | todo   |                                                                                                                           |
 | G42 | Clear pending has no undo                    | todo   |                                                                                                                           |
 

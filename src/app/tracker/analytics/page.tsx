@@ -50,7 +50,6 @@ import {
 } from "@/app/tracker/analytics/charts";
 import {
   DATE_RANGE_PRESETS,
-  GRANULARITY_EMPTY_LABEL,
   GRANULARITY_LEVELS,
   GROUP_BY_LABELS,
   dateRangeForPreset,
@@ -131,6 +130,14 @@ export default function AnalyticsPage() {
       dataBounds.last,
     ],
   );
+
+  // Only the bucket sizes this range can draw; one or none needs no control.
+  const detailOptions = GRANULARITY_LEVELS.flatMap((level) => {
+    const slot = granularityState.slots[level];
+    return slot.groupBy && !slot.disabled
+      ? [{ value: level, label: GROUP_BY_LABELS[slot.groupBy] }]
+      : [];
+  });
 
   /** The draft with granularity resolved against the range the data covers. */
   const resolvedDraft = useMemo(
@@ -380,24 +387,16 @@ export default function AnalyticsPage() {
                     </Select>
                   </div>
 
-                  <SegmentedControl<GranularityLevel>
-                    label="Detail"
-                    value={resolvedDraft.granularityLevel}
-                    onChange={(granularityLevel) =>
-                      patchFilterDraft({ granularityLevel })
-                    }
-                    options={GRANULARITY_LEVELS.map((level) => {
-                      const slot = granularityState.slots[level];
-                      return {
-                        value: level,
-                        label: slot.groupBy
-                          ? GROUP_BY_LABELS[slot.groupBy]
-                          : GRANULARITY_EMPTY_LABEL,
-                        disabled: slot.disabled,
-                        reason: slot.reason ?? undefined,
-                      };
-                    })}
-                  />
+                  {detailOptions.length > 1 && (
+                    <SegmentedControl<GranularityLevel>
+                      label="Detail"
+                      value={resolvedDraft.granularityLevel}
+                      onChange={(granularityLevel) =>
+                        patchFilterDraft({ granularityLevel })
+                      }
+                      options={detailOptions}
+                    />
+                  )}
 
                   <MultiSelectDropdown
                     label="Funds"
