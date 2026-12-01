@@ -4,6 +4,7 @@ import type {
   TransactionLine,
   Wallet,
 } from "@/app/tracker/types";
+import { holdsMoney } from "@/lib/money";
 
 export function sumWalletDelta(children: TransactionEvent["children"]) {
   return children
@@ -108,4 +109,42 @@ export function markDeletedEntries(
         : line.fundName,
   });
   return events.map((ev) => ({ ...mark(ev), children: ev.children.map(mark) }));
+}
+
+/**
+ * Two opposite lines that differ in wallet, fund or both. Wallet first for a
+ * fund move, so the line reads where the money sits, then what moved.
+ */
+export function eventMove(ev: TransactionEvent) {
+  if (ev.children.length !== 2) return null;
+  const [a, b] = ev.children;
+  if (!holdsMoney(a.amount) || holdsMoney(a.amount + b.amount)) return null;
+
+  const [from, to] = a.amount < 0 ? [a, b] : [b, a];
+  const walletMove = from.walletId !== to.walletId;
+  const fundMove = from.fundId !== to.fundId;
+  if (!walletMove && !fundMove) return null;
+
+  const fromWallet = from.walletName ?? "";
+  const toWallet = to.walletName ?? "";
+  const label =
+    walletMove && fundMove
+      ? `${fromWallet} · ${from.fundName ?? ""} → ${toWallet} · ${to.fundName ?? ""}`
+      : walletMove
+        ? `${fromWallet} → ${toWallet}`
+        : `${fromWallet} · ${from.fundName ?? ""} → ${to.fundName ?? ""}`;
+
+  return { amount: to.amount, label };
+}
+
+/** What went each way in a multi-line event that nets to zero, or null. */
+export function zeroNetGross(ev: TransactionEvent) {
+  if (ev.children.length === 0) return null;
+  const net = ev.children.reduce((sum, c) => sum + Number(c.amount), 0);
+  if (holdsMoney(net)) return null;
+  const gross = ev.children.reduce(
+    (sum, c) => sum + Math.max(0, Number(c.amount)),
+    0,
+  );
+  return holdsMoney(gross) ? gross : null;
 }
