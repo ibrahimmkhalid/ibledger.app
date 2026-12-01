@@ -40,14 +40,13 @@ export function TransactionEventCard(args: {
         <div className="px-3">
           <div className="text-muted-foreground min-w-0 truncate text-xs">
             <span className="tabular-nums">{meta}</span>
-            {ev.isPending && <span> · pending</span>}
           </div>
 
           <div className="mt-0.5 flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
               {/* Three kinds of entry, explained in the how-to-use guide.
                   The title is for pointer users; the meta line above already
-                  spells out "Multiple" and "pending" in text. */}
+                  spells out "Multiple" in text. */}
               {isIncomeLike(ev) ? (
                 <CoinsIcon
                   aria-hidden
@@ -70,16 +69,16 @@ export function TransactionEventCard(args: {
                   <title>Single line</title>
                 </TagIcon>
               )}
-              <div
-                className={
-                  "min-w-0 truncate text-sm font-medium" +
-                  (ev.isPending ? " italic" : "")
-                }
-              >
+              <div className="min-w-0 truncate text-sm font-medium">
                 {ev.description ?? "(no description)"}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap tabular-nums">
+              {ev.isPending && (
+                <span className="text-2xs bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 font-medium">
+                  Pending
+                </span>
+              )}
               {locked && (
                 <LockIcon
                   role="img"
