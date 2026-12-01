@@ -22,6 +22,7 @@ import { apiJson } from "@/app/tracker/lib/api";
 import { useBusy } from "@/app/tracker/components/use-busy";
 import {
   fmtAmount,
+  fmtDateShort,
   isoToday,
   toDateInputValue,
 } from "@/app/tracker/lib/format";
@@ -205,85 +206,102 @@ export function IncomeModal(args: {
           <>
             {error && <div className="text-destructive text-sm">{error}</div>}
 
-            <div
-              className={
-                isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
-              }
-            >
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={dateId}>Date</Label>
-                <Input
-                  id={dateId}
-                  type="date"
-                  value={occurredAt}
-                  onChange={(e) => setOccurredAt(e.target.value)}
-                  disabled={readOnly}
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={descriptionId}>Description</Label>
-                <Input
-                  id={descriptionId}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Paycheck"
-                  disabled={readOnly}
-                />
-              </div>
-            </div>
-
-            <div className={cn("flex flex-col gap-2", isMobile && "mt-3")}>
-              <Label htmlFor={amountId}>Amount</Label>
-              <AmountInput
-                id={amountId}
-                value={amount}
-                onValueChange={setAmount}
-                disabled={readOnly}
-                placeholder="$0.00"
-                autoFocus={!initialEvent}
-              />
-            </div>
-
-            {!readOnly && preview.length > 0 && (
-              <div className={cn("rounded-md border p-3", isMobile && "mt-3")}>
-                <div className="text-sm font-medium">Breakdown</div>
-                <div className="mt-2 flex flex-col gap-1">
-                  {preview.map((row) => (
-                    <div
-                      key={`${row.fundId}:${row.walletId}`}
-                      className="flex items-baseline justify-between gap-3 text-sm"
-                    >
-                      <span className="min-w-0 truncate">
-                        {row.fundName}
-                        <span className="text-muted-foreground">
-                          {" "}
-                          · {row.walletName}
-                        </span>
-                      </span>
-                      <span className="tabular-nums">
-                        {fmtAmount(row.amount)}
-                      </span>
-                    </div>
-                  ))}
+            {readOnly && initialEvent ? (
+              <div className={cn("flex flex-col gap-0.5", isMobile && "mt-3")}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <div className="min-w-0 truncate text-sm font-medium">
+                    {initialEvent.description ?? "(no description)"}
+                  </div>
+                  <div className="text-income text-sm tabular-nums">
+                    {fmtAmount(sumIncomeAmount(initialEvent))}
+                  </div>
+                </div>
+                <div className="text-muted-foreground text-xs">
+                  {fmtDateShort(initialEvent.occurredAt)}
+                  {initialEvent.isPending ? " · Pending" : ""}
                 </div>
               </div>
-            )}
+            ) : (
+              <>
+                <div
+                  className={
+                    isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
+                  }
+                >
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={dateId}>Date</Label>
+                    <Input
+                      id={dateId}
+                      type="date"
+                      value={occurredAt}
+                      onChange={(e) => setOccurredAt(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={descriptionId}>Description</Label>
+                    <Input
+                      id={descriptionId}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="e.g. Paycheck"
+                    />
+                  </div>
+                </div>
 
-            <div
-              className={
-                isMobile
-                  ? "mt-3 flex items-center justify-between rounded-md border px-3 py-2"
-                  : "flex items-center justify-between rounded-md border px-3 py-2"
-              }
-            >
-              <Label htmlFor={pendingId}>Pending</Label>
-              <Switch
-                id={pendingId}
-                checked={isPending}
-                onCheckedChange={setIsPending}
-                disabled={readOnly}
-              />
-            </div>
+                <div className={cn("flex flex-col gap-2", isMobile && "mt-3")}>
+                  <Label htmlFor={amountId}>Amount</Label>
+                  <AmountInput
+                    id={amountId}
+                    value={amount}
+                    onValueChange={setAmount}
+                    placeholder="$0.00"
+                    autoFocus={!initialEvent}
+                  />
+                </div>
+
+                {preview.length > 0 && (
+                  <div
+                    className={cn("rounded-md border p-3", isMobile && "mt-3")}
+                  >
+                    <div className="text-sm font-medium">Breakdown</div>
+                    <div className="mt-2 flex flex-col gap-1">
+                      {preview.map((row) => (
+                        <div
+                          key={`${row.fundId}:${row.walletId}`}
+                          className="flex items-baseline justify-between gap-3 text-sm"
+                        >
+                          <span className="min-w-0 truncate">
+                            {row.fundName}
+                            <span className="text-muted-foreground">
+                              {" "}
+                              · {row.walletName}
+                            </span>
+                          </span>
+                          <span className="tabular-nums">
+                            {fmtAmount(row.amount)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className={
+                    isMobile
+                      ? "mt-3 flex items-center justify-between rounded-md border px-3 py-2"
+                      : "flex items-center justify-between rounded-md border px-3 py-2"
+                  }
+                >
+                  <Label htmlFor={pendingId}>Pending</Label>
+                  <Switch
+                    id={pendingId}
+                    checked={isPending}
+                    onCheckedChange={setIsPending}
+                  />
+                </div>
+              </>
+            )}
 
             {initialEvent && !editing && (
               <div
