@@ -37,7 +37,7 @@ Notes.
 | S3  | Shares have no % unit                       | done   |                                                                                                    |
 | S9  | Finish setup disables with no reason        | done   |                                                                                                    |
 | S4  | Fund and wallet colors collide and shift    | done   | Wallet swatches dropped from the grid only; the Wallets card keeps its swatch as the chart legend. |
-| S7  | Phone grid cuts wallet names at 96px        | todo   |                                                                                                    |
+| S7  | Phone grid cuts wallet names at 96px        | done   |                                                                                                    |
 | S2  | Unsaved Setup drafts vanish on navigation   | todo   |                                                                                                    |
 | S6  | Locked cell reason is a `title` attribute   | todo   |                                                                                                    |
 | S11 | Income breakdown lists Savings first        | todo   |                                                                                                    |
