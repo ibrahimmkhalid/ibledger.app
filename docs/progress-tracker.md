@@ -73,7 +73,7 @@ Notes.
 | G3  | No direct way to move money                     | done   | Placeholder copy: "From and To can't match". Added a Pending switch (defaults on). Guide text is phase 6. |
 | G2  | Zero-net entries read as $0.00                  | done   | Shape-based (C1) with ± gross. Guide text is phase 6.                                                     |
 | G19 | Details view shows disabled inputs              | done   |                                                                                                           |
-| G20 | Dialog errors render at the top                 | todo   |                                                                                                           |
+| G20 | Dialog errors render at the top                 | done   | Error renders in the footer, above the buttons.                                                           |
 | G37 | Default to the wallet and fund used most        | todo   | Migration must be applied by hand pre-push.                                                               |
 
 ## 5. Larger pieces
