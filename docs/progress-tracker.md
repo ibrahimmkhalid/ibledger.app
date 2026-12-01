@@ -22,7 +22,7 @@ Notes.
 
 | ID  | Finding                                                     | Status | Notes |
 | --- | ----------------------------------------------------------- | ------ | ----- |
-| G1  | Details dialog opens with focus on Delete                   | todo   |       |
+| G1  | Details dialog opens with focus on Delete                   | done   |       |
 | G13 | Deleted wallets and funds are unmarked in history           | todo   |       |
 | G14 | Overspent fund shows $0.00 but "still holds money"          | todo   |       |
 | G25 | Entries on a deleted wallet or fund fail on edit; lock them | todo   |       |
