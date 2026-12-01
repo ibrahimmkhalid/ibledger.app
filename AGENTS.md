@@ -33,6 +33,7 @@ status, not tsc's. Don't run a build while a dev server is up; both write
 `.next/` and the dev server then 500s on every route.
 
 To test real user flows, a dedicated dev account exists. Run the
-`dev-real-user` config in `.claude/launch.json` (gitignored) and sign in with
-it; the credentials are local, so ask the owner if you don't have them. That
-account is yours to write through, via the UI or the API, never direct SQL.
+`dev-real-user` config in `.claude/launch.json` and sign in with the
+credentials in `.claude/dev-account.md`. Both are gitignored and local to the
+owner's machine; ask the owner if either is missing. That account is yours to
+write through, via the UI or the API, never direct SQL.
