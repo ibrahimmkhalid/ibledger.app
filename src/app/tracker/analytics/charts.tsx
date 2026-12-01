@@ -71,6 +71,30 @@ function rollingAverageValues(values: number[], windowSize: number) {
     return index >= windowSize - 1 ? sum / windowSize : null;
   });
 }
+export function AverageToggle({
+  value,
+  onChange,
+}: {
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={value}
+      onClick={() => onChange(!value)}
+      className={cn(
+        "border-input text-2xs inline-flex h-6 items-center rounded-md border px-2 font-medium transition-colors",
+        value
+          ? "bg-background text-foreground shadow-sm"
+          : "bg-input/20 dark:bg-input/30 text-muted-foreground hover:text-foreground",
+      )}
+    >
+      Average
+    </button>
+  );
+}
+
 export function TrendModeToggle({
   value,
   onChange,
@@ -624,6 +648,7 @@ export function trendPlot(
   theme: ReturnType<typeof usePlotTheme>,
   height: number,
   mode: TrendMode,
+  showAverage: boolean,
 ) {
   const visible = series
     .filter((item) =>
@@ -648,6 +673,7 @@ export function trendPlot(
       );
       const rollingValues = rollingAverageValues(values, rollingWindow);
       const hasRollingAverageLine =
+        showAverage &&
         rollingValues.filter((value) => value !== null).length >= 2;
 
       const averageTrace = {
