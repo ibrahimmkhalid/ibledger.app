@@ -15,8 +15,8 @@ Tracks the work in `docs/ui-ux-audit.md` and `docs/copy-audit.md`. Each session 
 - Don't touch `src/app/how-to-use/guide.tsx` before phase 6.
 - `git log --oneline 1bfe9fd..` lists what has shipped.
 
-Status is `todo`, `done`, `partial` or `skipped`. Anything other than `todo` or `done` says why in
-Notes.
+Status is `todo`, `done`, `partial`, `skipped` or `blocked`. Anything other than `todo` or `done`
+says why in Notes.
 
 ## 1. Safety
 
@@ -67,14 +67,14 @@ Notes.
 
 ## 4. Entry flows
 
-| ID  | Finding                                         | Status | Notes                                                                                                     |
-| --- | ----------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
-| G5  | Editor shows two description boxes for one line | done   | Also: amount first with an Out/In toggle, Net total and trash only with 2+ lines.                         |
-| G3  | No direct way to move money                     | done   | Placeholder copy: "From and To can't match". Added a Pending switch (defaults on). Guide text is phase 6. |
-| G2  | Zero-net entries read as $0.00                  | done   | Shape-based (C1) with ± gross. Guide text is phase 6.                                                     |
-| G19 | Details view shows disabled inputs              | done   |                                                                                                           |
-| G20 | Dialog errors render at the top                 | done   | Error renders in the footer, above the buttons.                                                           |
-| G37 | Default to the wallet and fund used most        | todo   | Migration must be applied by hand pre-push.                                                               |
+| ID  | Finding                                         | Status  | Notes                                                                                                     |
+| --- | ----------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| G5  | Editor shows two description boxes for one line | done    | Also: amount first with an Out/In toggle, Net total and trash only with 2+ lines.                         |
+| G3  | No direct way to move money                     | done    | Placeholder copy: "From and To can't match". Added a Pending switch (defaults on). Guide text is phase 6. |
+| G2  | Zero-net entries read as $0.00                  | done    | Shape-based (C1) with ± gross. Guide text is phase 6.                                                     |
+| G19 | Details view shows disabled inputs              | done    |                                                                                                           |
+| G20 | Dialog errors render at the top                 | done    | Error renders in the footer, above the buttons.                                                           |
+| G37 | Default to the wallet and fund used most        | blocked | Waiting on the owner. See Open questions.                                                                 |
 
 ## 5. Larger pieces
 
@@ -96,66 +96,130 @@ Notes.
 
 Starts once phases 1 to 5 are done. One commit per ID, and one per guide section.
 
-| ID    | Change                                      | Status | Notes |
-| ----- | ------------------------------------------- | ------ | ----- |
-| C1    | Delete confirm body says history is removed | todo   |       |
-| C2    | Income/Spending become Money in/Money out   | todo   |       |
-| C3    | One balance-not-zero reason                 | todo   |       |
-| C4    | Overspent badge text                        | todo   |       |
-| C5    | Clear pending dialog text                   | todo   |       |
-| C6    | Network and server errors in api.ts         | todo   |       |
-| C7    | "Out of date" becomes "Couldn't load"       | todo   |       |
-| C8    | Cleared date error                          | todo   |       |
-| C9    | Rolling range labels                        | todo   |       |
-| C10   | Line count in cash flow hover               | todo   |       |
-| C11   | Signed-out error                            | todo   |       |
-| C12   | Save, not Confirm or Save changes           | todo   |       |
-| C13   | Add wallet, Add fund                        | todo   |       |
-| C14   | Couldn't, not Failed to                     | todo   |       |
-| C15   | Create and edit toasts                      | todo   |       |
-| C16   | Type filter "Other"                         | todo   |       |
-| C17   | Reset filters                               | todo   |       |
-| C18   | Onboarding "How to use" link                | todo   |       |
-| C19   | Income share delete reason                  | todo   |       |
-| C20   | Every fund needs a name                     | todo   |       |
-| C21   | Filter range errors                         | todo   |       |
-| C22   | Minimum placeholder "Any"                   | todo   |       |
-| C23   | "cash flow" in aria label                   | todo   |       |
-| C24   | "Net:" in trend hover                       | todo   |       |
-| C25   | "Sign up" in both places                    | todo   |       |
-| C26   | Error page heading                          | todo   |       |
-| C27   | Clear all pending dialog text               | todo   |       |
-| C28   | Overview empty state                        | todo   |       |
-| C29   | Income delete confirm                       | todo   |       |
-| C30   | How to use subtitle                         | todo   |       |
-| C31   | Transactions count only above 0             | todo   |       |
-| C32   | Duplicate filter count on Analytics         | todo   |       |
-| C33   | Edit transaction / Edit income titles       | todo   |       |
-| C34   | " · pending" in breakdown                   | todo   |       |
-| C35   | Footer year                                 | todo   |       |
-| C36   | Analytics filter toggle aria-label          | todo   |       |
-| L1    | Landing intro                               | todo   |       |
-| L2    | Landing caption                             | todo   |       |
-| L3    | Landing "both totals match"                 | todo   |       |
-| L4    | Landing income shares                       | todo   |       |
-| L5    | Landing pending                             | todo   |       |
-| L6    | Landing overspent                           | todo   |       |
-| Guide | Wallets and funds                           | todo   |       |
-| Guide | Setting up                                  | todo   |       |
-| Guide | Income shares                               | todo   |       |
-| Guide | Entering amounts                            | todo   |       |
-| Guide | Pending and cleared                         | todo   |       |
-| Guide | Transactions with several lines             | todo   |       |
-| Guide | Reading a transaction card                  | todo   |       |
-| Guide | Moving money                                | todo   |       |
-| Guide | Overspending                                | todo   |       |
-| Guide | Deleting wallets and funds                  | todo   |       |
-| Guide | Analytics (new)                             | todo   |       |
+| ID    | Change                                      | Status  | Notes                                                    |
+| ----- | ------------------------------------------- | ------- | -------------------------------------------------------- |
+| C1    | Delete confirm body says history is removed | done    | Shipped with G13.                                        |
+| C2    | Income/Spending become Money in/Money out   | todo    |                                                          |
+| C3    | One balance-not-zero reason                 | todo    |                                                          |
+| C4    | Overspent badge text                        | todo    |                                                          |
+| C5    | Clear pending dialog text                   | todo    |                                                          |
+| C6    | Network and server errors in api.ts         | todo    |                                                          |
+| C7    | "Out of date" becomes "Couldn't load"       | todo    |                                                          |
+| C8    | Cleared date error                          | todo    |                                                          |
+| C9    | Rolling range labels                        | todo    |                                                          |
+| C10   | Line count in cash flow hover               | todo    |                                                          |
+| C11   | Signed-out error                            | todo    |                                                          |
+| C12   | Save, not Confirm or Save changes           | todo    |                                                          |
+| C13   | Add wallet, Add fund                        | done    | Shipped with G16.                                        |
+| C14   | Couldn't, not Failed to                     | todo    |                                                          |
+| C15   | Create and edit toasts                      | todo    |                                                          |
+| C16   | Type filter "Other"                         | todo    |                                                          |
+| C17   | Reset filters                               | todo    |                                                          |
+| C18   | Onboarding "How to use" link                | todo    |                                                          |
+| C19   | Income share delete reason                  | todo    |                                                          |
+| C20   | Every fund needs a name                     | skipped | Moot: the funds draft and its name check are gone (G16). |
+| C21   | Filter range errors                         | todo    |                                                          |
+| C22   | Minimum placeholder "Any"                   | todo    |                                                          |
+| C23   | "cash flow" in aria label                   | todo    |                                                          |
+| C24   | "Net:" in trend hover                       | todo    |                                                          |
+| C25   | "Sign up" in both places                    | todo    |                                                          |
+| C26   | Error page heading                          | todo    |                                                          |
+| C27   | Clear all pending dialog text               | todo    |                                                          |
+| C28   | Overview empty state                        | todo    |                                                          |
+| C29   | Income delete confirm                       | todo    |                                                          |
+| C30   | How to use subtitle                         | todo    |                                                          |
+| C31   | Transactions count only above 0             | todo    |                                                          |
+| C32   | Duplicate filter count on Analytics         | todo    |                                                          |
+| C33   | Edit transaction / Edit income titles       | todo    |                                                          |
+| C34   | " · pending" in breakdown                   | todo    |                                                          |
+| C35   | Footer year                                 | todo    |                                                          |
+| C36   | Analytics filter toggle aria-label          | todo    |                                                          |
+| L1    | Landing intro                               | todo    |                                                          |
+| L2    | Landing caption                             | todo    |                                                          |
+| L3    | Landing "both totals match"                 | todo    |                                                          |
+| L4    | Landing income shares                       | todo    |                                                          |
+| L5    | Landing pending                             | todo    |                                                          |
+| L6    | Landing overspent                           | todo    |                                                          |
+| Guide | Wallets and funds                           | todo    |                                                          |
+| Guide | Setting up                                  | todo    |                                                          |
+| Guide | Income shares                               | todo    |                                                          |
+| Guide | Entering amounts                            | todo    |                                                          |
+| Guide | Pending and cleared                         | todo    |                                                          |
+| Guide | Transactions with several lines             | todo    |                                                          |
+| Guide | Reading a transaction card                  | todo    |                                                          |
+| Guide | Moving money                                | todo    |                                                          |
+| Guide | Overspending                                | todo    |                                                          |
+| Guide | Deleting wallets and funds                  | todo    |                                                          |
+| Guide | Analytics (new)                             | todo    |                                                          |
 
 ## Open questions for the owner
 
-None yet.
+- G37 is blocked on its migration. It adds three columns to `users`, and `src/lib/auth.ts` and
+  `/api/bootstrap` read users with `db.select().from(users)`, which selects every column in
+  `schema.ts`. Once the schema change is committed, every signed-in request fails until the
+  migration is on the database, and the dev branch is behind a dev server that is usually running.
+  Two ways forward: apply the migration to the dev branch first and then land the code, or cache
+  the defaults in a separate `entry_defaults` table, which no existing query touches. The design
+  notes in the audit are otherwise ready to build.
+
+## Placeholder text added in phases 1 to 5
+
+None of these are in the copy audit yet. Phase 6 should settle each one.
+
+| ID  | Where                                                 | Placeholder                          |
+| --- | ----------------------------------------------------- | ------------------------------------ |
+| S2  | `window.confirm` when leaving Setup with a draft      | `Discard unsaved changes?`           |
+| G3  | Move form error when From and To are the same pair    | `From and To can't match`            |
+| G3  | aria-label on the Transaction / Move switch           | `Kind`                               |
+| G42 | Toast when Undo fails                                 | `Couldn't undo`                      |
+| G16 | Finish setup reason while shares have unsaved changes | `Income shares have unsaved changes` |
+
+## Notes for the copy phase
+
+Phases 1 to 5 moved or removed some of the strings the copy audit points at. Find each by text.
+
+- C1 is done (G13 used the same string).
+- C3: the fund and wallet reasons now live in `deleteReason` in `setup/funds-card.tsx` and
+  `setup/wallets-card.tsx`. Onboarding no longer has its own copy (G16).
+- C12: the Funds card's Confirm and the shares card's Confirm are gone (G16, S8). "Save changes" in
+  `event-modal-actions.tsx` is still there.
+- C13 is done (G16 uses `Add wallet` and `Add fund`).
+- C15: wallet and fund toasts come from `EntriesCard` as `${Noun} created`, `updated`, `deleted`.
+  The Funds card's "Changes saved" is gone.
+- C20 is moot: the funds draft and `/api/funds/sync` are deleted. The add dialog says "Give the
+  fund a name".
+- C31: the count moved beside the Transactions h1 (G32).
+- C32 and C36 are resolved by the shared `FilterPanel` (G26): one "No filters applied" and a
+  labelled Filters toggle.
+- C34: " - pending" is still in the phone breakdown in `transaction-modal.tsx`.
+- S9's `BRING_TO_HUNDRED_REASON` is gone with the old onboarding page (G16).
+- The guide's `ExampleTransaction` in `how-to-use/guide.tsx` still has the old card layout. G11 put
+  the amount on the description row; mirror `ExampleTransactionCard` in `src/app/page.tsx`.
+- The guide's Setup and Income shares sections describe the old funds draft (Confirm, Revert).
+  The copy audit's rewrite covers income shares; the Setting up text should match the wallet-style
+  funds card too.
+
+## Not checked in a browser
+
+Phases 1 to 5 were verified with typecheck, lint and tests only. These are the changes most worth a
+look in the running app, at 1280px and 390px:
+
+- G4: dialogs wrap body and footer in a `display: contents` form. Check the drawer still scrolls
+  and the footer stays pinned.
+- G6: filters, page and page size survive reload and Back; the nav link to Transactions from a
+  filtered view.
+- G16: onboarding from a new account through Finish setup; deleting a fund or wallet that has a
+  share.
+- S7: the phone grid's wallet column uses CSS subgrid.
+- S8: the shares dialog on a phone, and the summary bar.
+- G3: the Move form layout; G5: the line editor with one line and with several.
+- G32: the Transactions list without its card on phones.
+
+Deleting `/api/funds/sync` (G16) leaves the dev server's `.next/types/validator.ts` naming the
+route, so `bun run typecheck` fails locally until the dev server regenerates it or restarts. The
+sources typecheck clean without `.next/types`, which is what CI sees.
 
 ## Session log
 
-- 2026-11-30: tracker added.
+- 2026-11-30: tracker added. Phases 1 to 5 done except G37 (blocked). Phase 6 not started; the copy
+  audit asks for a different implementer.
