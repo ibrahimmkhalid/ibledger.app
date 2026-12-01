@@ -14,8 +14,6 @@ export function EventModalActions(args: {
   onDelete?: () => void;
   onStartEdit?: () => void;
   onCancelEdit?: () => void;
-  onCreate?: () => void;
-  onSaveEdit?: () => void;
   labels?: Partial<{
     create: ReactNode;
     saveEdit: ReactNode;
@@ -29,8 +27,6 @@ export function EventModalActions(args: {
     onDelete,
     onStartEdit,
     onCancelEdit,
-    onCreate,
-    onSaveEdit,
     labels,
   } = args;
 
@@ -86,12 +82,12 @@ export function EventModalActions(args: {
         )}
 
         {!hasInitialEvent && (
-          <Button type="button" onClick={onCreate} disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {labels?.create ?? "Save"}
           </Button>
         )}
         {hasInitialEvent && editing && (
-          <Button type="button" onClick={onSaveEdit} disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {labels?.saveEdit ?? "Save changes"}
           </Button>
         )}

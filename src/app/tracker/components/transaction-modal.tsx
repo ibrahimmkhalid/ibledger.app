@@ -790,6 +790,10 @@ export function TransactionModal(args: {
             {renderLinesEditor(isMobile)}
           </>
         )}
+        onSubmit={() => {
+          if (readOnly) return;
+          void (initialEvent ? saveEdit() : saveCreate());
+        }}
         renderFooter={() => (
           <EventModalActions
             hasInitialEvent={Boolean(initialEvent)}
@@ -799,8 +803,6 @@ export function TransactionModal(args: {
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}
             onCancelEdit={() => setEditing(false)}
-            onCreate={saveCreate}
-            onSaveEdit={saveEdit}
           />
         )}
       />

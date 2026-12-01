@@ -37,6 +37,8 @@ export function ResponsiveModal(args: {
   mobileFooterClassName?: string;
   renderBody: (args: RenderArgs) => ReactNode;
   renderFooter?: (args: RenderArgs) => ReactNode;
+  /** Wraps body and footer in a form, so Enter submits; the footer's primary button is type="submit". */
+  onSubmit?: () => void;
 }) {
   const {
     open,
@@ -49,9 +51,26 @@ export function ResponsiveModal(args: {
     mobileFooterClassName,
     renderBody,
     renderFooter,
+    onSubmit,
   } = args;
 
   const isMobile = useIsMobile();
+
+  // display: contents keeps the form out of the dialog's layout.
+  const withForm = (children: ReactNode) =>
+    onSubmit ? (
+      <form
+        className="contents"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        {children}
+      </form>
+    ) : (
+      children
+    );
 
   if (isMobile) {
     return (
@@ -78,16 +97,23 @@ export function ResponsiveModal(args: {
               </div>
             </DrawerHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
-              {renderBody({ isMobile })}
-            </div>
+            {withForm(
+              <>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+                  {renderBody({ isMobile })}
+                </div>
 
-            {renderFooter && (
-              <DrawerFooter
-                className={cn("shrink-0 border-t p-3", mobileFooterClassName)}
-              >
-                {renderFooter({ isMobile })}
-              </DrawerFooter>
+                {renderFooter && (
+                  <DrawerFooter
+                    className={cn(
+                      "shrink-0 border-t p-3",
+                      mobileFooterClassName,
+                    )}
+                  >
+                    {renderFooter({ isMobile })}
+                  </DrawerFooter>
+                )}
+              </>,
             )}
           </div>
         </DrawerContent>
@@ -105,12 +131,16 @@ export function ResponsiveModal(args: {
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
-        {renderBody({ isMobile })}
+        {withForm(
+          <>
+            {renderBody({ isMobile })}
 
-        {renderFooter && (
-          <DialogFooter className={desktopFooterClassName}>
-            {renderFooter({ isMobile })}
-          </DialogFooter>
+            {renderFooter && (
+              <DialogFooter className={desktopFooterClassName}>
+                {renderFooter({ isMobile })}
+              </DialogFooter>
+            )}
+          </>,
         )}
       </DialogContent>
     </Dialog>
