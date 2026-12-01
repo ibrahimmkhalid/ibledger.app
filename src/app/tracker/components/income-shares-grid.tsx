@@ -178,24 +178,24 @@ export function IncomeSharesGrid(args: {
             {fundLabel(fund)}
             <Total value={fundTotal(fund.id)} />
           </div>
-          {wallets.map((wallet) => {
-            const locked = isLocked(cellArgs(fund, wallet));
-            return (
-              <div
-                key={wallet.id}
-                className={cn(
-                  "flex items-center gap-2 rounded-md pl-5 text-xs",
-                  locked && "bg-muted/50",
-                )}
-                title={locked ? LOCKED_TITLE : undefined}
-              >
-                <span className="flex w-24 shrink-0">
-                  {walletLabel(wallet)}
-                </span>
-                <ShareControl {...cellArgs(fund, wallet)} />
-              </div>
-            );
-          })}
+          <div className="grid grid-cols-[fit-content(40%)_1fr] gap-x-2">
+            {wallets.map((wallet) => {
+              const locked = isLocked(cellArgs(fund, wallet));
+              return (
+                <div
+                  key={wallet.id}
+                  className={cn(
+                    "col-span-2 grid grid-cols-subgrid items-center rounded-md pl-5 text-xs",
+                    locked && "bg-muted/50",
+                  )}
+                  title={locked ? LOCKED_TITLE : undefined}
+                >
+                  <span className="flex min-w-0">{walletLabel(wallet)}</span>
+                  <ShareControl {...cellArgs(fund, wallet)} />
+                </div>
+              );
+            })}
+          </div>
         </div>
       ))}
       <div className="py-2">
