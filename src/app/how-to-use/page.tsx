@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { HowToUseGuide } from "@/app/how-to-use/guide";
 
 export const metadata: Metadata = {
-  title: "How to use ibLedger",
+  title: "How to use",
 };
 
 export default function HowToUsePage() {

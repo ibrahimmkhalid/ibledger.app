@@ -7,7 +7,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { isDevTestingEnabled } from "@/lib/dev-testing";
 
 export const metadata: Metadata = {
-  title: "ibLedger",
+  title: { default: "ibLedger", template: "%s · ibLedger" },
+  description: "Track where your money sits and what it's for.",
 };
 
 export const viewport: Viewport = {
