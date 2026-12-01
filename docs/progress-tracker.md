@@ -60,7 +60,7 @@ Notes.
 | G28 | Income amounts aren't green                            | done   |                                                                                                                 |
 | G30 | Funds card "Previously saved" box                      | done   |                                                                                                                 |
 | G31 | Spending stat red at $0.00; Pending stat unclear       | done   |                                                                                                                 |
-| G41 | Savings changes color on the fund trend chart          | todo   |                                                                                                                 |
+| G41 | Savings changes color on the fund trend chart          | done   | Slate line, no hatch: Plotly lines can't take a pattern.                                                        |
 | G27 | Every browser tab is titled "ibLedger"                 | todo   |                                                                                                                 |
 | G32 | Duplicate "Transactions" heading, card-in-card list    | todo   |                                                                                                                 |
 | G34 | View all button, dead glow, Plotly legend tip          | todo   |                                                                                                                 |

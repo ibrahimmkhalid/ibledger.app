@@ -60,6 +60,7 @@ export type AnalyticsResponse = {
 export type TrendSeries = {
   id: number;
   name: string;
+  isSavings: boolean;
   total: number;
   spending: number;
   income: number;
