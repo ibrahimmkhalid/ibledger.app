@@ -47,7 +47,7 @@ Notes.
 
 | ID  | Finding                                                | Status | Notes |
 | --- | ------------------------------------------------------ | ------ | ----- |
-| G8  | Filter panels open by default                          | todo   |       |
+| G8  | Filter panels open by default                          | done   |       |
 | G4  | Enter does not save in any dialog                      | todo   |       |
 | G9  | Phone header stacks three buttons                      | todo   |       |
 | G36 | Overview wallet order is undefined                     | todo   |       |

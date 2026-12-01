@@ -176,10 +176,7 @@ export default function TransactionsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [events, setEvents] = useState<TransactionEvent[]>([]);
 
-  const [filtersExpanded, setFiltersExpanded] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return window.matchMedia("(min-width: 640px)").matches;
-  });
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [createTransactionOpen, setCreateTransactionOpen] = useState(false);
   const [createIncomeOpen, setCreateIncomeOpen] = useState(false);
   const [detailsEvent, setDetailsEvent] = useState<TransactionEvent | null>(

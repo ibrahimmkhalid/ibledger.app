@@ -86,10 +86,7 @@ export default function AnalyticsPage() {
 
   const [loading, setLoading] = useState(true);
   const [pageLoading, setPageLoading] = useState(false);
-  const [filtersExpanded, setFiltersExpanded] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return window.matchMedia("(min-width: 640px)").matches;
-  });
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [filters, setFilters] = useState<AnalyticsFilters>(() =>
     createDefaultAnalyticsFilters(),
   );
