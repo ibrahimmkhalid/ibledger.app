@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { toast } from "sonner";
+
 import { ShareSlider } from "@/components/ui/share-slider";
 import { Swatch } from "@/components/ui/swatch";
 import {
@@ -40,7 +42,16 @@ type CellArgs = {
   onChange: (rows: IncomeShareRow[]) => void;
 };
 
-const LOCKED_TITLE = "Lower another cell first";
+const LOCKED_REASON = "Shares already total 100%";
+
+function lockedCellProps(locked: boolean) {
+  return locked
+    ? {
+        title: LOCKED_REASON,
+        onClick: () => toast.info(LOCKED_REASON, { id: "share-locked" }),
+      }
+    : {};
+}
 
 function isLocked(args: CellArgs) {
   return cellCeiling(args.rows, args.fund.id, args.wallet.id) === 0;
@@ -188,7 +199,7 @@ export function IncomeSharesGrid(args: {
                     "col-span-2 grid grid-cols-subgrid items-center rounded-md pl-5 text-xs",
                     locked && "bg-muted/50",
                   )}
-                  title={locked ? LOCKED_TITLE : undefined}
+                  {...lockedCellProps(locked)}
                 >
                   <span className="flex min-w-0">{walletLabel(wallet)}</span>
                   <ShareControl {...cellArgs(fund, wallet)} />
@@ -238,7 +249,7 @@ export function IncomeSharesGrid(args: {
                 <TableCell
                   key={wallet.id}
                   className={cn("min-w-40 border-l", locked && "bg-muted/50")}
-                  title={locked ? LOCKED_TITLE : undefined}
+                  {...lockedCellProps(locked)}
                 >
                   <ShareControl {...cellArgs(fund, wallet)} />
                 </TableCell>
