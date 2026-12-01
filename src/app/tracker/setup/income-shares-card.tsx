@@ -16,7 +16,6 @@ import {
   ShareLeftPill,
 } from "@/app/tracker/components/income-shares-grid";
 import { ResponsiveModal } from "@/app/tracker/components/responsive-modal";
-import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
 import type { Fund, Wallet } from "@/app/tracker/types";
 import {
   rowsEqual,
@@ -32,7 +31,6 @@ export function IncomeSharesCard(args: {
   onDraftChange: (rows: IncomeShareRow[]) => void;
   onSaved: (rows: IncomeShareRow[]) => void;
   onRefresh: () => Promise<boolean>;
-  fundsDirty: boolean;
 }) {
   const {
     funds,
@@ -42,7 +40,6 @@ export function IncomeSharesCard(args: {
     onDraftChange,
     onSaved,
     onRefresh,
-    fundsDirty,
   } = args;
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -113,26 +110,14 @@ export function IncomeSharesCard(args: {
                 </Button>
               </>
             )}
-            {fundsDirty ? (
-              <UnavailableActionButton
-                variant="outline"
-                size="sm"
-                label="Edit income shares"
-                reason="Funds have unsaved changes"
-              >
-                <PencilIcon />
-                Edit
-              </UnavailableActionButton>
-            ) : (
-              <Button
-                size="sm"
-                onClick={() => setEditing(true)}
-                disabled={busy || stale}
-              >
-                <PencilIcon />
-                Edit
-              </Button>
-            )}
+            <Button
+              size="sm"
+              onClick={() => setEditing(true)}
+              disabled={busy || stale}
+            >
+              <PencilIcon />
+              Edit
+            </Button>
           </div>
         </div>
       </CardHeader>
