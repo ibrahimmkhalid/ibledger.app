@@ -95,6 +95,46 @@ export function AverageToggle({
   );
 }
 
+function MiniSegmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="border-input bg-input/20 dark:bg-input/30 inline-flex h-6 items-center gap-0.5 rounded-md border p-0.5"
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "text-2xs flex h-full items-center rounded-sm px-2 font-medium transition-colors",
+              active
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TrendModeToggle({
   value,
   onChange,
@@ -105,32 +145,40 @@ export function TrendModeToggle({
   return (
     <div className="flex items-center justify-end gap-2">
       <span className="text-muted-foreground text-2xs font-medium">View</span>
-      <div
-        role="group"
-        aria-label="Trend view"
-        className="border-input bg-input/20 dark:bg-input/30 inline-flex h-6 items-center gap-0.5 rounded-md border p-0.5"
-      >
-        {TREND_MODE_OPTIONS.map((option) => {
-          const active = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                "text-2xs flex h-full items-center rounded-sm px-2 font-medium transition-colors",
-                active
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      <MiniSegmented
+        label="Trend view"
+        options={TREND_MODE_OPTIONS}
+        value={value}
+        onChange={onChange}
+      />
     </div>
+  );
+}
+
+export type CashflowScale = "log" | "linear";
+
+const CASHFLOW_SCALE_OPTIONS: ReadonlyArray<{
+  value: CashflowScale;
+  label: string;
+}> = [
+  { value: "log", label: "Log" },
+  { value: "linear", label: "Linear" },
+];
+
+export function CashflowScaleToggle({
+  value,
+  onChange,
+}: {
+  value: CashflowScale;
+  onChange: (value: CashflowScale) => void;
+}) {
+  return (
+    <MiniSegmented
+      label="Scale"
+      options={CASHFLOW_SCALE_OPTIONS}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 
@@ -418,11 +466,14 @@ export function PlotlyChart({
 export function ExpandableChartCard({
   title,
   description,
+  action,
   children,
   expandedChildren,
 }: {
   title: string;
   description?: string;
+  /** Sits beside the expand button. */
+  action?: React.ReactNode;
   children: React.ReactNode;
   expandedChildren: React.ReactNode;
 }) {
@@ -436,7 +487,8 @@ export function ExpandableChartCard({
           {description ? (
             <CardDescription>{description}</CardDescription>
           ) : null}
-          <CardAction>
+          <CardAction className="flex items-center gap-2">
+            {action}
             <Button
               type="button"
               variant="ghost"
@@ -577,26 +629,30 @@ function cashflowNetHoverText(
 }
 
 // One diverging bar per period showing net movement, so equal-and-opposite
-// flows cancel out. Heights use a signed symlog transform so a $50 day and a
+// flows cancel out. Log heights use a signed symlog transform so a $50 day and a
 // $5k day are both legible.
 export function cashflowNetPlot(
   data: AnalyticsResponse["timeSeries"],
   theme: ReturnType<typeof usePlotTheme>,
   height: number,
+  scale: CashflowScale,
 ) {
   if (data.length === 0) {
     return { data: [], layout: basePlotLayout(theme, height) };
   }
 
   const labels = data.map((point) => point.label);
-  const barValues = data.map((point) => symlogAmount(point.net));
+  const log = scale === "log";
+  const barValues = data.map((point) =>
+    log ? symlogAmount(point.net) : point.net,
+  );
   const barColors = data.map((point) =>
     point.net >= 0 ? theme.income : theme.destructive,
   );
   const hoverText = data.map((point) => cashflowNetHoverText(point, theme));
 
   const maxAbsNet = Math.max(1, ...data.map((point) => Math.abs(point.net)));
-  const yMax = symlogAmount(maxAbsNet);
+  const yMax = log ? symlogAmount(maxAbsNet) : maxAbsNet;
   const yTicks = cashflowAxisTicks(
     maxAbsNet,
     height - CASHFLOW_MARGIN.t - CASHFLOW_MARGIN.b,
@@ -630,9 +686,13 @@ export function cashflowNetPlot(
         title: { text: "" },
         automargin: true,
         range: [-yMax * CASHFLOW_AXIS_PADDING, yMax * CASHFLOW_AXIS_PADDING],
-        tickmode: "array",
-        tickvals: yTicks.tickvals,
-        ticktext: yTicks.ticktext,
+        ...(log
+          ? {
+              tickmode: "array" as const,
+              tickvals: yTicks.tickvals,
+              ticktext: yTicks.ticktext,
+            }
+          : { tickprefix: "$", separatethousands: true }),
         tickfont: mutedTickFont(theme),
         gridcolor: theme.border,
         zeroline: true,
