@@ -51,39 +51,105 @@ type LineDraft = {
   isPending: boolean;
 };
 
-const DIRECTIONS: Direction[] = ["out", "in"];
+const DIRECTIONS: { value: Direction; label: string }[] = [
+  { value: "out", label: "Out" },
+  { value: "in", label: "In" },
+];
 
-function DirectionToggle(args: {
+type Mode = "transaction" | "move";
+
+const MODES: { value: Mode; label: string }[] = [
+  { value: "transaction", label: "Transaction" },
+  { value: "move", label: "Move" },
+];
+
+function SegmentedToggle<T extends string>(args: {
   label: string;
-  value: Direction;
-  onChange: (value: Direction) => void;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
   disabled: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label={args.label}
-      className="border-input bg-input/20 dark:bg-input/30 inline-flex h-10 shrink-0 items-center gap-0.5 rounded-md border p-0.5 sm:pointer-fine:h-7"
+      className="border-input bg-input/20 dark:bg-input/30 inline-flex h-10 w-fit shrink-0 items-center gap-0.5 rounded-md border p-0.5 sm:pointer-fine:h-7"
     >
-      {DIRECTIONS.map((direction) => (
+      {args.options.map((option) => (
         <button
-          key={direction}
+          key={option.value}
           type="button"
-          aria-pressed={args.value === direction}
-          onClick={() => args.onChange(direction)}
+          aria-pressed={args.value === option.value}
+          onClick={() => args.onChange(option.value)}
           disabled={args.disabled}
           className={cn(
-            "flex h-full items-center rounded-sm px-2 text-sm font-medium capitalize transition-colors md:pointer-fine:text-xs",
-            args.value === direction
+            "flex h-full items-center rounded-sm px-2 text-sm font-medium transition-colors md:pointer-fine:text-xs",
+            args.value === option.value
               ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {direction}
+          {option.label}
         </button>
       ))}
     </div>
   );
+}
+
+function EntrySelect(args: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { id: number; name: string }[];
+  disabled: boolean;
+}) {
+  return (
+    <Select
+      value={args.value}
+      onValueChange={args.onChange}
+      disabled={args.disabled}
+    >
+      <SelectTrigger aria-label={args.label} className="w-full min-w-0">
+        <SelectValue placeholder="-" />
+      </SelectTrigger>
+      <SelectContent>
+        {args.options.map((o) => (
+          <SelectItem key={o.id} value={String(o.id)}>
+            {o.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+type MoveDraft = {
+  fromWalletId: string;
+  fromFundId: string;
+  toWalletId: string;
+  toFundId: string;
+  amount: string;
+  isPending: boolean;
+};
+
+function moveLines(move: MoveDraft): LineDraft[] {
+  return [
+    defaultLineDraft({
+      walletId: move.fromWalletId,
+      fundId: move.fromFundId,
+      direction: "out",
+      amount: move.amount,
+      isPending: move.isPending,
+    }),
+    defaultLineDraft({
+      walletId: move.toWalletId,
+      fundId: move.toFundId,
+      direction: "in",
+      amount: move.amount,
+      isPending: move.isPending,
+    }),
+  ];
 }
 
 function makeKey() {
@@ -192,6 +258,24 @@ export function TransactionModal(args: {
   const [lines, setLines] = useState<LineDraft[]>(() =>
     initialLineDrafts(initialEvent, wallets, funds),
   );
+  const [mode, setMode] = useState<Mode>("transaction");
+  const [move, setMove] = useState<MoveDraft>(() => {
+    const [first] = initialLineDrafts(null, wallets, funds);
+    return {
+      fromWalletId: first.walletId,
+      fromFundId: first.fundId,
+      toWalletId: first.walletId,
+      toFundId: first.fundId,
+      amount: "",
+      isPending: true,
+    };
+  });
+  const moveAmountId = useId();
+  const movePendingId = useId();
+
+  function patchMove(patch: Partial<MoveDraft>) {
+    setMove((prev) => ({ ...prev, ...patch }));
+  }
 
   function patchLine(key: string, patch: Partial<LineDraft>) {
     setLines((prev) =>
@@ -226,7 +310,16 @@ export function TransactionModal(args: {
   }
 
   function parseLinesForApi() {
-    const parsed = lines.map((l) => {
+    if (
+      mode === "move" &&
+      move.fromWalletId === move.toWalletId &&
+      move.fromFundId === move.toFundId
+    ) {
+      throw new Error("From and To can't match");
+    }
+
+    const activeLines = mode === "move" ? moveLines(move) : lines;
+    const parsed = activeLines.map((l) => {
       const abs = Number(l.amount) / 100;
       if (Number.isNaN(abs) || abs <= 0) {
         throw new Error("Every line needs an amount above $0");
@@ -243,7 +336,9 @@ export function TransactionModal(args: {
       const signedAmount = l.direction === "out" ? -abs : abs;
 
       const description =
-        lines.length > 1 && l.description.trim() ? l.description.trim() : null;
+        activeLines.length > 1 && l.description.trim()
+          ? l.description.trim()
+          : null;
 
       return {
         transactionId,
@@ -467,6 +562,76 @@ export function TransactionModal(args: {
     );
   }
 
+  function renderMoveForm(isMobile: boolean) {
+    const side = (
+      label: string,
+      walletId: string,
+      fundId: string,
+      onChange: (patch: { walletId?: string; fundId?: string }) => void,
+    ) => (
+      <div className="flex flex-col gap-2">
+        <div className="text-sm font-medium">{label}</div>
+        <div className="grid grid-cols-2 gap-2">
+          <EntrySelect
+            label={`${label} wallet`}
+            value={walletId}
+            onChange={(next) => onChange({ walletId: next })}
+            options={wallets}
+            disabled={busy}
+          />
+          <EntrySelect
+            label={`${label} fund`}
+            value={fundId}
+            onChange={(next) => onChange({ fundId: next })}
+            options={funds}
+            disabled={busy}
+          />
+        </div>
+      </div>
+    );
+
+    return (
+      <div className={cn("grid gap-4", isMobile && "mt-3 gap-3")}>
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          {side("From", move.fromWalletId, move.fromFundId, (p) =>
+            patchMove({
+              fromWalletId: p.walletId ?? move.fromWalletId,
+              fromFundId: p.fundId ?? move.fromFundId,
+            }),
+          )}
+          {side("To", move.toWalletId, move.toFundId, (p) =>
+            patchMove({
+              toWalletId: p.walletId ?? move.toWalletId,
+              toFundId: p.fundId ?? move.toFundId,
+            }),
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={moveAmountId}>Amount</Label>
+            <AmountInput
+              id={moveAmountId}
+              value={move.amount}
+              onValueChange={(amount) => patchMove({ amount })}
+              placeholder="$0.00"
+              disabled={busy}
+              autoFocus
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 self-end rounded-md border px-3 py-2">
+            <Label htmlFor={movePendingId}>Pending</Label>
+            <Switch
+              id={movePendingId}
+              checked={move.isPending}
+              onCheckedChange={(isPending) => patchMove({ isPending })}
+              disabled={busy}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function renderLinesEditor(isMobile: boolean) {
     if (initialEvent && !editing) return null;
 
@@ -474,8 +639,9 @@ export function TransactionModal(args: {
 
     const amountControl = (l: LineDraft, index: number) => (
       <div className="flex min-w-0 items-center gap-2">
-        <DirectionToggle
+        <SegmentedToggle
           label={`Direction for line ${index + 1}`}
+          options={DIRECTIONS}
           value={l.direction}
           onChange={(direction) => patchLine(l.key, { direction })}
           disabled={busy}
@@ -492,51 +658,23 @@ export function TransactionModal(args: {
     );
 
     const walletSelect = (l: LineDraft, index: number) => (
-      <Select
+      <EntrySelect
+        label={`Wallet for line ${index + 1}`}
         value={l.walletId}
-        onValueChange={(value) =>
-          patchLine(l.key, { walletId: value == null ? "" : String(value) })
-        }
+        onChange={(walletId) => patchLine(l.key, { walletId })}
+        options={wallets}
         disabled={busy}
-      >
-        <SelectTrigger
-          aria-label={`Wallet for line ${index + 1}`}
-          className="w-full min-w-0"
-        >
-          <SelectValue placeholder="-" />
-        </SelectTrigger>
-        <SelectContent>
-          {wallets.map((w) => (
-            <SelectItem key={w.id} value={String(w.id)}>
-              {w.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      />
     );
 
     const fundSelect = (l: LineDraft, index: number) => (
-      <Select
+      <EntrySelect
+        label={`Fund for line ${index + 1}`}
         value={l.fundId}
-        onValueChange={(value) =>
-          patchLine(l.key, { fundId: value == null ? "" : String(value) })
-        }
+        onChange={(fundId) => patchLine(l.key, { fundId })}
+        options={funds}
         disabled={busy}
-      >
-        <SelectTrigger
-          aria-label={`Fund for line ${index + 1}`}
-          className="w-full min-w-0"
-        >
-          <SelectValue placeholder="-" />
-        </SelectTrigger>
-        <SelectContent>
-          {funds.map((f) => (
-            <SelectItem key={f.id} value={String(f.id)}>
-              {f.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      />
     );
 
     const descriptionInput = (l: LineDraft, index: number) => (
@@ -666,6 +804,16 @@ export function TransactionModal(args: {
           <>
             {error && <div className="text-destructive text-sm">{error}</div>}
 
+            {!initialEvent && (
+              <SegmentedToggle
+                label="Kind"
+                options={MODES}
+                value={mode}
+                onChange={setMode}
+                disabled={busy}
+              />
+            )}
+
             <div
               className={
                 isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
@@ -693,7 +841,9 @@ export function TransactionModal(args: {
               </div>
             </div>
             {renderBreakdown(isMobile)}
-            {renderLinesEditor(isMobile)}
+            {mode === "move"
+              ? renderMoveForm(isMobile)
+              : renderLinesEditor(isMobile)}
           </>
         )}
         onSubmit={() => {
