@@ -38,7 +38,7 @@ Notes.
 | S9  | Finish setup disables with no reason        | done   |                                                                                                    |
 | S4  | Fund and wallet colors collide and shift    | done   | Wallet swatches dropped from the grid only; the Wallets card keeps its swatch as the chart legend. |
 | S7  | Phone grid cuts wallet names at 96px        | done   |                                                                                                    |
-| S2  | Unsaved Setup drafts vanish on navigation   | todo   |                                                                                                    |
+| S2  | Unsaved Setup drafts vanish on navigation   | done   | Placeholder copy: "Discard unsaved changes?" (window.confirm). In-app back/forward isn't guarded.  |
 | S6  | Locked cell reason is a `title` attribute   | todo   |                                                                                                    |
 | S11 | Income breakdown lists Savings first        | todo   |                                                                                                    |
 | S10 | At 100% the whole grid is hatched           | todo   |                                                                                                    |
