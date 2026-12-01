@@ -58,7 +58,7 @@ Notes.
 | G24 | Trend charts draw nothing for one data point           | done   |                                                                                                                 |
 | G40 | Dotted average lines; hide by default                  | done   |                                                                                                                 |
 | G28 | Income amounts aren't green                            | done   |                                                                                                                 |
-| G30 | Funds card "Previously saved" box                      | todo   |                                                                                                                 |
+| G30 | Funds card "Previously saved" box                      | done   |                                                                                                                 |
 | G31 | Spending stat red at $0.00; Pending stat unclear       | todo   |                                                                                                                 |
 | G41 | Savings changes color on the fund trend chart          | todo   |                                                                                                                 |
 | G27 | Every browser tab is titled "ibLedger"                 | todo   |                                                                                                                 |
