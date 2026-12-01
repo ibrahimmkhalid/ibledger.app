@@ -57,7 +57,7 @@ Notes.
 | G35 | Signing in lands on the marketing page                 | done   | afterSignOutUrl moved to ClerkProvider.                                                                         |
 | G24 | Trend charts draw nothing for one data point           | done   |                                                                                                                 |
 | G40 | Dotted average lines; hide by default                  | done   |                                                                                                                 |
-| G28 | Income amounts aren't green                            | todo   |                                                                                                                 |
+| G28 | Income amounts aren't green                            | done   |                                                                                                                 |
 | G30 | Funds card "Previously saved" box                      | todo   |                                                                                                                 |
 | G31 | Spending stat red at $0.00; Pending stat unclear       | todo   |                                                                                                                 |
 | G41 | Savings changes color on the fund trend chart          | todo   |                                                                                                                 |
