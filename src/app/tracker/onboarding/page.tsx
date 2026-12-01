@@ -52,7 +52,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
-const BRING_TO_HUNDRED_REASON = "Bring Income shares to 100% first.";
+const BRING_TO_HUNDRED_REASON = "Income shares must total 100%";
 
 type FundFormState = {
   name: string;
@@ -428,13 +428,25 @@ export default function OnboardingPage() {
             <ArrowLeftIcon data-icon="inline-start" />
             How it works
           </Button>
-          <Button
-            onClick={() => void finishSetup()}
-            disabled={busy || !canFinish}
-          >
-            Finish setup
-            <ArrowRightIcon data-icon="inline-end" />
-          </Button>
+          {draftTotal !== 100 ? (
+            <UnavailableActionButton
+              variant="outline"
+              size="default"
+              label="Finish setup"
+              reason={BRING_TO_HUNDRED_REASON}
+            >
+              Finish setup
+              <ArrowRightIcon data-icon="inline-end" />
+            </UnavailableActionButton>
+          ) : (
+            <Button
+              onClick={() => void finishSetup()}
+              disabled={busy || !canFinish}
+            >
+              Finish setup
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          )}
         </div>
       </div>
 

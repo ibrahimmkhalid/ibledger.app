@@ -35,7 +35,7 @@ Notes.
 | S8  | Shares move into a dialog (also settles S5) | done   | Draft stays on the page when the dialog closes. |
 | S5  | "% left" sits far from Confirm              | done   | Settled by S8: the pill sits beside Save.       |
 | S3  | Shares have no % unit                       | done   |                                                 |
-| S9  | Finish setup disables with no reason        | todo   |                                                 |
+| S9  | Finish setup disables with no reason        | done   |                                                 |
 | S4  | Fund and wallet colors collide and shift    | todo   |                                                 |
 | S7  | Phone grid cuts wallet names at 96px        | todo   |                                                 |
 | S2  | Unsaved Setup drafts vanish on navigation   | todo   |                                                 |
