@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   check,
   doublePrecision,
@@ -26,6 +27,11 @@ export const users = pgTable("users", {
   username: varchar({ length: 255 }).notNull().unique(),
   email: varchar({ length: 255 }).notNull().unique(),
   onboarded: boolean().default(false),
+  // The wallet and fund new transactions start on: the ones used most,
+  // recomputed once a month. See getEntryDefaults().
+  defaultWalletId: integer().references((): AnyPgColumn => wallets.id),
+  defaultFundId: integer().references((): AnyPgColumn => funds.id),
+  defaultsComputedAt: timestamp(),
   ...timestamps,
 });
 

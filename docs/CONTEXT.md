@@ -94,6 +94,13 @@ the delete guards and overspent badges need the real numbers.
 Savings sorts last in every list. `FUND_DISPLAY_ORDER` is the one ordering;
 spread it into a query rather than writing an `orderBy` by hand.
 
+### Entry defaults
+
+New transactions start on the wallet and fund the user posted to most in the
+last 90 days, income excluded. `getEntryDefaults()` in `src/db/entry-defaults.ts`
+caches the pair on `users` and recomputes it on read once it is 30 days old or
+names a deleted entry, so wallet and fund deletes never touch it.
+
 ## Invariants
 
 Break one of these and the ledger is lying:
@@ -105,7 +112,7 @@ Break one of these and the ledger is lying:
    rather than return numbers it can't reconcile; the route turns that into a 500. A ledger that silently totals wrong is worse than one that errors.
 3. **Every query filters on `userId`.** There is no row-level security. A
    missing filter is one user reading another's ledger.
-4. **`requireUser()` is the only auth door.** Ten of eleven API routes use it.
+4. **`requireUser()` is the only auth door.** Eleven of twelve API routes use it.
    `/api/bootstrap` is the deliberate exception, since it is what creates the
    user row.
 5. **Income shares total exactly 100%,** validated under the advisory lock,

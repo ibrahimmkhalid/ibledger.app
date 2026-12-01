@@ -78,6 +78,7 @@ import type {
   Wallet,
 } from "@/app/tracker/types";
 import { TRANSACTIONS_PAGE_SIZE_OPTIONS } from "@/app/tracker/types";
+import type { EntryDefaults } from "@/lib/entry-defaults";
 import type { IncomeShareRow } from "@/lib/income-shares";
 
 type TransactionsFilterDraft = Omit<
@@ -192,6 +193,7 @@ function TransactionsView() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>([]);
+  const [entryDefaults, setEntryDefaults] = useState<EntryDefaults>();
 
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -353,16 +355,19 @@ function TransactionsView() {
         }
         writeQueryToUrl(next);
 
-        const [walletsRes, fundsRes, sharesRes, eventsRes] = await Promise.all([
-          apiJson<{ wallets: Wallet[] }>("/api/wallets?summary=false"),
-          apiJson<{ funds: Fund[] }>("/api/funds?summary=false"),
-          apiJson<{ rows: IncomeShareRow[] }>("/api/income-shares"),
-          fetchTransactionsPage(next),
-        ]);
+        const [walletsRes, fundsRes, sharesRes, defaultsRes, eventsRes] =
+          await Promise.all([
+            apiJson<{ wallets: Wallet[] }>("/api/wallets?summary=false"),
+            apiJson<{ funds: Fund[] }>("/api/funds?summary=false"),
+            apiJson<{ rows: IncomeShareRow[] }>("/api/income-shares"),
+            apiJson<EntryDefaults>("/api/entry-defaults"),
+            fetchTransactionsPage(next),
+          ]);
 
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
         setIncomeShares(sharesRes.rows);
+        setEntryDefaults(defaultsRes);
         rememberPage(next, eventsRes);
         applyResponse(eventsRes);
         void preloadPages(next, eventsRes);
@@ -571,6 +576,7 @@ function TransactionsView() {
         wallets={wallets}
         funds={funds}
         incomeShares={incomeShares}
+        entryDefaults={entryDefaults}
         modalKey={modalKey}
         createTransactionOpen={createTransactionOpen}
         onCreateTransactionOpenChange={setCreateTransactionOpen}
