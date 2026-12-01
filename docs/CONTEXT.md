@@ -105,7 +105,7 @@ Break one of these and the ledger is lying:
    rather than return numbers it can't reconcile; the route turns that into a 500. A ledger that silently totals wrong is worse than one that errors.
 3. **Every query filters on `userId`.** There is no row-level security. A
    missing filter is one user reading another's ledger.
-4. **`requireUser()` is the only auth door.** Ten of eleven API routes use it.
+4. **`requireUser()` is the only auth door.** Eleven of twelve API routes use it.
    `/api/bootstrap` is the deliberate exception, since it is what creates the
    user row.
 5. **Income shares total exactly 100%,** validated under the advisory lock,

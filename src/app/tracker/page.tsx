@@ -42,6 +42,10 @@ import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
 import { fmtAmount } from "@/app/tracker/lib/format";
+import {
+  toastCleared,
+  type ClearPendingResponse,
+} from "@/app/tracker/lib/pending";
 import { CircleCheckIcon } from "lucide-react";
 import type {
   EventsResponse,
@@ -166,16 +170,12 @@ export default function TrackerPage() {
     if (!ok) return;
 
     try {
-      const { cleared } = await apiJson<{ cleared: number }>(
+      const res = await apiJson<ClearPendingResponse>(
         "/api/transactions/clear-pending",
         { method: "POST" },
       );
       await refresh();
-      toast.success(
-        `Cleared ${cleared.toLocaleString()} pending ${
-          cleared === 1 ? "transaction" : "transactions"
-        }`,
-      );
+      toastCleared(res, () => refresh());
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to clear pending");
     }
