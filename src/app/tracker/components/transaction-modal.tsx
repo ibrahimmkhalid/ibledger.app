@@ -26,7 +26,6 @@ import { EventModalActions } from "@/app/tracker/components/event-modal-actions"
 import { ResponsiveModal } from "@/app/tracker/components/responsive-modal";
 import { AmountInput } from "@/app/tracker/components/amount-input";
 import { useConfirm } from "@/app/tracker/components/confirm-dialog";
-import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
 import { apiJson } from "@/app/tracker/lib/api";
 import { useBusy } from "@/app/tracker/components/use-busy";
 import {
@@ -51,6 +50,41 @@ type LineDraft = {
   amount: string; // absolute
   isPending: boolean;
 };
+
+const DIRECTIONS: Direction[] = ["out", "in"];
+
+function DirectionToggle(args: {
+  label: string;
+  value: Direction;
+  onChange: (value: Direction) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={args.label}
+      className="border-input bg-input/20 dark:bg-input/30 inline-flex h-10 shrink-0 items-center gap-0.5 rounded-md border p-0.5 sm:pointer-fine:h-7"
+    >
+      {DIRECTIONS.map((direction) => (
+        <button
+          key={direction}
+          type="button"
+          aria-pressed={args.value === direction}
+          onClick={() => args.onChange(direction)}
+          disabled={args.disabled}
+          className={cn(
+            "flex h-full items-center rounded-sm px-2 text-sm font-medium capitalize transition-colors md:pointer-fine:text-xs",
+            args.value === direction
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {direction}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function makeKey() {
   return String(Math.random()).slice(2);
@@ -98,7 +132,8 @@ function initialLineDrafts(
         transactionId: l.id,
         walletId: l.walletId ? String(l.walletId) : "",
         fundId: l.fundId ? String(l.fundId) : "",
-        description: l.description ?? "",
+        description:
+          initialEvent.children.length > 0 ? (l.description ?? "") : "",
         direction,
         amount: abs ? String(Math.round(abs * 100)) : "",
         isPending: Boolean(l.isPending),
@@ -164,8 +199,15 @@ export function TransactionModal(args: {
     );
   }
 
+  // A lone line has no description box, so its text moves up or is dropped.
   function removeLine(key: string) {
-    setLines((prev) => prev.filter((l) => l.key !== key));
+    const rest = lines.filter((l) => l.key !== key);
+    if (rest.length !== 1) {
+      setLines(rest);
+      return;
+    }
+    if (!description.trim()) setDescription(rest[0].description);
+    setLines([{ ...rest[0], description: "" }]);
   }
 
   function addLine() {
@@ -200,7 +242,8 @@ export function TransactionModal(args: {
 
       const signedAmount = l.direction === "out" ? -abs : abs;
 
-      const description = l.description.trim() ? l.description.trim() : null;
+      const description =
+        lines.length > 1 && l.description.trim() ? l.description.trim() : null;
 
       return {
         transactionId,
@@ -309,9 +352,6 @@ export function TransactionModal(args: {
     (acc, child) => acc + Number(child.amount),
     0,
   );
-
-  const removeLineReason =
-    lines.length <= 1 ? "A transaction needs at least one line" : null;
 
   function renderTotalRow(label: string, total: number) {
     return (
@@ -430,321 +470,185 @@ export function TransactionModal(args: {
   function renderLinesEditor(isMobile: boolean) {
     if (initialEvent && !editing) return null;
 
+    const multi = lines.length > 1;
+
+    const amountControl = (l: LineDraft, index: number) => (
+      <div className="flex min-w-0 items-center gap-2">
+        <DirectionToggle
+          label={`Direction for line ${index + 1}`}
+          value={l.direction}
+          onChange={(direction) => patchLine(l.key, { direction })}
+          disabled={busy}
+        />
+        <AmountInput
+          aria-label={`Amount for line ${index + 1}`}
+          value={l.amount}
+          onValueChange={(amount) => patchLine(l.key, { amount })}
+          placeholder="$0.00"
+          disabled={busy}
+          autoFocus={!initialEvent && index === 0}
+        />
+      </div>
+    );
+
+    const walletSelect = (l: LineDraft, index: number) => (
+      <Select
+        value={l.walletId}
+        onValueChange={(value) =>
+          patchLine(l.key, { walletId: value == null ? "" : String(value) })
+        }
+        disabled={busy}
+      >
+        <SelectTrigger
+          aria-label={`Wallet for line ${index + 1}`}
+          className="w-full min-w-0"
+        >
+          <SelectValue placeholder="-" />
+        </SelectTrigger>
+        <SelectContent>
+          {wallets.map((w) => (
+            <SelectItem key={w.id} value={String(w.id)}>
+              {w.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+
+    const fundSelect = (l: LineDraft, index: number) => (
+      <Select
+        value={l.fundId}
+        onValueChange={(value) =>
+          patchLine(l.key, { fundId: value == null ? "" : String(value) })
+        }
+        disabled={busy}
+      >
+        <SelectTrigger
+          aria-label={`Fund for line ${index + 1}`}
+          className="w-full min-w-0"
+        >
+          <SelectValue placeholder="-" />
+        </SelectTrigger>
+        <SelectContent>
+          {funds.map((f) => (
+            <SelectItem key={f.id} value={String(f.id)}>
+              {f.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+
+    const descriptionInput = (l: LineDraft, index: number) => (
+      <Input
+        value={l.description}
+        onChange={(e) => patchLine(l.key, { description: e.target.value })}
+        aria-label={`Description for line ${index + 1}`}
+        placeholder="Optional"
+        disabled={busy}
+      />
+    );
+
+    const pendingSwitch = (l: LineDraft, index: number) => (
+      <Switch
+        checked={l.isPending}
+        onCheckedChange={(checked) => patchLine(l.key, { isPending: checked })}
+        aria-label={`Pending for line ${index + 1}`}
+        disabled={busy}
+      />
+    );
+
+    const removeButton = (l: LineDraft, index: number) => (
+      <Button
+        type="button"
+        variant="outline"
+        size={isMobile ? "sm" : "default"}
+        onClick={() => removeLine(l.key)}
+        aria-label={`Remove line ${index + 1}`}
+        disabled={busy}
+      >
+        <Trash2Icon />
+      </Button>
+    );
+
+    const header = (
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-sm font-medium">Lines</div>
+        <Button
+          type="button"
+          variant="outline"
+          size={isMobile ? "sm" : "default"}
+          onClick={addLine}
+          disabled={busy}
+        >
+          Add line
+        </Button>
+      </div>
+    );
+
     if (isMobile) {
       return (
         <div className="mt-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-sm font-medium">Lines</div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addLine}
-              disabled={busy}
-            >
-              Add line
-            </Button>
-          </div>
-
+          {header}
           <div className="mt-3 flex flex-col gap-2">
             {lines.map((l, index) => (
-              <div key={l.key} className="rounded-md border p-2">
+              <div
+                key={l.key}
+                className="flex flex-col gap-2 rounded-md border p-2"
+              >
+                {amountControl(l, index)}
                 <div className="grid grid-cols-2 gap-2">
-                  <Select
-                    value={l.walletId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        walletId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Wallet for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {wallets.map((w) => (
-                        <SelectItem key={w.id} value={String(w.id)}>
-                          {w.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Select
-                    value={l.fundId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        fundId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Fund for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {funds.map((f) => (
-                        <SelectItem key={f.id} value={String(f.id)}>
-                          {f.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {walletSelect(l, index)}
+                  {fundSelect(l, index)}
                 </div>
-
-                <div className="mt-2">
-                  <Input
-                    value={l.description}
-                    onChange={(e) =>
-                      patchLine(l.key, { description: e.target.value })
-                    }
-                    aria-label={`Description for line ${index + 1}`}
-                    placeholder="Description (optional)"
-                    disabled={busy}
-                  />
-                </div>
-
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <Select
-                    value={l.direction}
-                    onValueChange={(value) => {
-                      const dir: Direction = value === "in" ? "in" : "out";
-                      patchLine(l.key, { direction: dir });
-                    }}
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Direction for line ${index + 1}`}
-                      className="w-full min-w-0 capitalize"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="out">Out</SelectItem>
-                      <SelectItem value="in">In</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <AmountInput
-                    aria-label={`Amount for line ${index + 1}`}
-                    value={l.amount}
-                    onValueChange={(amount) => patchLine(l.key, { amount })}
-                    placeholder="$0.00"
-                    disabled={busy}
-                    autoFocus={!initialEvent && index === 0}
-                  />
-                </div>
-
-                <div className="mt-2 flex items-center justify-between gap-2">
+                {multi && descriptionInput(l, index)}
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <div className="text-muted-foreground text-xs">Pending</div>
-                    <Switch
-                      checked={l.isPending}
-                      onCheckedChange={(checked) =>
-                        patchLine(l.key, { isPending: checked })
-                      }
-                      aria-label={`Pending for line ${index + 1}`}
-                      disabled={busy}
-                    />
+                    {pendingSwitch(l, index)}
                   </div>
-
-                  {removeLineReason ? (
-                    <UnavailableActionButton
-                      variant="outline"
-                      size="sm"
-                      label={`Can't remove line ${index + 1}`}
-                      reason={removeLineReason}
-                    >
-                      <Trash2Icon />
-                    </UnavailableActionButton>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => removeLine(l.key)}
-                      aria-label={`Remove line ${index + 1}`}
-                      disabled={busy}
-                    >
-                      <Trash2Icon />
-                    </Button>
-                  )}
+                  {multi && removeButton(l, index)}
                 </div>
               </div>
             ))}
           </div>
-          {renderTotalRow("Net total", draftTotal)}
+          {multi && renderTotalRow("Net total", draftTotal)}
         </div>
       );
     }
 
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-sm font-medium">Lines</div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addLine}
-            disabled={busy}
-          >
-            Add line
-          </Button>
-        </div>
-
+        {header}
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-3/12 min-w-0">Amount</TableHead>
               <TableHead className="w-2/12 min-w-0">Wallet</TableHead>
               <TableHead className="w-2/12 min-w-0">Fund</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="w-1/12 min-w-0">Direction</TableHead>
-              <TableHead className="w-2/12 min-w-0">Amount</TableHead>
+              {multi && <TableHead>Description</TableHead>}
               <TableHead className="w-1/24 min-w-0">Pending</TableHead>
-              <TableHead className="w-1/24 min-w-0"></TableHead>
+              {multi && <TableHead className="w-1/24 min-w-0"></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {lines.map((l, index) => (
               <TableRow key={l.key}>
-                <TableCell>
-                  <Select
-                    value={l.walletId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        walletId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Wallet for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {wallets.map((w) => (
-                        <SelectItem key={w.id} value={String(w.id)}>
-                          {w.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={l.fundId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        fundId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Fund for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {funds.map((f) => (
-                        <SelectItem key={f.id} value={String(f.id)}>
-                          {f.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Input
-                    value={l.description}
-                    onChange={(e) =>
-                      patchLine(l.key, { description: e.target.value })
-                    }
-                    aria-label={`Description for line ${index + 1}`}
-                    placeholder="(optional)"
-                    disabled={busy}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={l.direction}
-                    onValueChange={(value) => {
-                      const dir: Direction = value === "in" ? "in" : "out";
-                      patchLine(l.key, { direction: dir });
-                    }}
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Direction for line ${index + 1}`}
-                      className="w-full min-w-0 capitalize"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="out">Out</SelectItem>
-                      <SelectItem value="in">In</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <AmountInput
-                    aria-label={`Amount for line ${index + 1}`}
-                    value={l.amount}
-                    onValueChange={(amount) => patchLine(l.key, { amount })}
-                    placeholder="$0.00"
-                    disabled={busy}
-                    autoFocus={!initialEvent && index === 0}
-                  />
-                </TableCell>
+                <TableCell>{amountControl(l, index)}</TableCell>
+                <TableCell>{walletSelect(l, index)}</TableCell>
+                <TableCell>{fundSelect(l, index)}</TableCell>
+                {multi && <TableCell>{descriptionInput(l, index)}</TableCell>}
                 <TableCell>
                   <div className="flex items-center justify-center">
-                    <Switch
-                      checked={l.isPending}
-                      onCheckedChange={(checked) =>
-                        patchLine(l.key, { isPending: checked })
-                      }
-                      aria-label={`Pending for line ${index + 1}`}
-                      disabled={busy}
-                    />
+                    {pendingSwitch(l, index)}
                   </div>
                 </TableCell>
-                <TableCell>
-                  {removeLineReason ? (
-                    <UnavailableActionButton
-                      variant="outline"
-                      size="default"
-                      label={`Can't remove line ${index + 1}`}
-                      reason={removeLineReason}
-                    >
-                      <Trash2Icon />
-                    </UnavailableActionButton>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => removeLine(l.key)}
-                      aria-label={`Remove line ${index + 1}`}
-                      disabled={busy}
-                    >
-                      <Trash2Icon />
-                    </Button>
-                  )}
-                </TableCell>
+                {multi && <TableCell>{removeButton(l, index)}</TableCell>}
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        {renderTotalRow("Net total", draftTotal)}
+        {multi && renderTotalRow("Net total", draftTotal)}
       </div>
     );
   }
