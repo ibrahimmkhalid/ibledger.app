@@ -414,7 +414,7 @@ export async function GET(request: NextRequest) {
     }));
 
     function buildSeries(
-      sourceRows: Array<{ id: number; name: string }>,
+      sourceRows: Array<{ id: number; name: string; isSavings?: boolean }>,
       sourceTotals: Map<string, ReturnType<typeof emptyMoney>>,
       periodSource: Map<string, Map<string, ReturnType<typeof emptyMoney>>>,
       startingSource: Map<string, number>,
@@ -429,6 +429,7 @@ export async function GET(request: NextRequest) {
           return {
             id: row.id,
             name: row.name,
+            isSavings: row.isSavings ?? false,
             total: totals.net,
             spending: totals.spending,
             income: totals.income,

@@ -666,7 +666,10 @@ export function trendPlot(
 
   return {
     data: visible.flatMap((item) => {
-      const color = seriesColor(keyToColorIndex(String(item.id))).bg;
+      const color = seriesColor(
+        keyToColorIndex(String(item.id)),
+        item.isSavings,
+      ).bg;
       const x = item.points.map((point) => point.label);
       const values = item.points.map((point) =>
         mode === "raw" ? point.raw : point.cumulative,
