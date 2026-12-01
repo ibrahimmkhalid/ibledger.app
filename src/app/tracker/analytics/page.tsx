@@ -40,6 +40,7 @@ import {
   PlotlyChart,
   SpendingBars,
   StatCard,
+  AverageToggle,
   TrendModeToggle,
   cashflowNetPlot,
   trendPlot,
@@ -97,6 +98,7 @@ export default function AnalyticsPage() {
   const [funds, setFunds] = useState<Fund[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
   const [trendMode, setTrendMode] = useState<TrendMode>("cumulative");
+  const [showAverage, setShowAverage] = useState(false);
   const plotTheme = usePlotTheme();
 
   const dataBounds = useMemo(
@@ -250,6 +252,7 @@ export default function AnalyticsPage() {
     plotTheme,
     360,
     trendMode,
+    showAverage,
   );
   const fundTrendChart = trendPlot(
     analytics?.fundSeries ?? [],
@@ -257,6 +260,7 @@ export default function AnalyticsPage() {
     plotTheme,
     360,
     trendMode,
+    showAverage,
   );
   const cashflowNetTickAxis = { points: timeSeries, groupBy };
   const walletTickAxis = {
@@ -490,7 +494,8 @@ export default function AnalyticsPage() {
         </ExpandableChartCard>
 
         <section className="space-y-2">
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <AverageToggle value={showAverage} onChange={setShowAverage} />
             <TrendModeToggle value={trendMode} onChange={setTrendMode} />
           </div>
           <div className="grid gap-6 xl:grid-cols-2">
