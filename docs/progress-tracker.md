@@ -67,14 +67,14 @@ Notes.
 
 ## 4. Entry flows
 
-| ID  | Finding                                         | Status | Notes                                                                             |
-| --- | ----------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
-| G5  | Editor shows two description boxes for one line | done   | Also: amount first with an Out/In toggle, Net total and trash only with 2+ lines. |
-| G3  | No direct way to move money                     | todo   |                                                                                   |
-| G2  | Zero-net entries read as $0.00                  | todo   |                                                                                   |
-| G19 | Details view shows disabled inputs              | todo   |                                                                                   |
-| G20 | Dialog errors render at the top                 | todo   |                                                                                   |
-| G37 | Default to the wallet and fund used most        | todo   | Migration must be applied by hand pre-push.                                       |
+| ID  | Finding                                         | Status | Notes                                                                                                     |
+| --- | ----------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| G5  | Editor shows two description boxes for one line | done   | Also: amount first with an Out/In toggle, Net total and trash only with 2+ lines.                         |
+| G3  | No direct way to move money                     | done   | Placeholder copy: "From and To can't match". Added a Pending switch (defaults on). Guide text is phase 6. |
+| G2  | Zero-net entries read as $0.00                  | todo   |                                                                                                           |
+| G19 | Details view shows disabled inputs              | todo   |                                                                                                           |
+| G20 | Dialog errors render at the top                 | todo   |                                                                                                           |
+| G37 | Default to the wallet and fund used most        | todo   | Migration must be applied by hand pre-push.                                                               |
 
 ## 5. Larger pieces
 
