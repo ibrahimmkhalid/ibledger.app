@@ -57,22 +57,22 @@ type OverviewResponse = OverviewTotals & EventsResponse;
 function overspentBadge(args: { raw: number; label?: string }) {
   const raw = Number(args.raw);
   if (!Number.isFinite(raw) || raw >= 0) return null;
+  const reason = `This fund went below $0${
+    args.label ? " once pending clears" : ""
+  }; Savings covers the difference.`;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {/* A button so keyboard users can focus it to open the tooltip. */}
+        {/* A button so keyboard and touch users can reach the reason. */}
         <button
           type="button"
+          onClick={() => toast.info(reason)}
           className="text-2xs bg-destructive/10 text-destructive focus-visible:ring-ring inline-flex cursor-help items-center rounded-full px-2 py-0.5 font-semibold focus-visible:ring-2 focus-visible:outline-none"
         >
           Overspent{args.label ? ` (${args.label})` : ""} {fmtAmount(-raw)}
         </button>
       </TooltipTrigger>
-      <TooltipContent>
-        This fund went below $0
-        {args.label ? " once pending clears" : ""}; Savings covers the
-        difference.
-      </TooltipContent>
+      <TooltipContent>{reason}</TooltipContent>
     </Tooltip>
   );
 }
