@@ -79,6 +79,7 @@ import type {
   Wallet,
 } from "@/app/tracker/types";
 import { TRANSACTIONS_PAGE_SIZE_OPTIONS } from "@/app/tracker/types";
+import type { IncomeShareRow } from "@/lib/income-shares";
 
 const DEFAULT_PAGE_SIZE: TransactionsPageSize = 20;
 
@@ -168,6 +169,7 @@ export default function TransactionsPage() {
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
+  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>([]);
 
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -331,14 +333,16 @@ export default function TransactionsPage() {
           return;
         }
 
-        const [walletsRes, fundsRes, eventsRes] = await Promise.all([
+        const [walletsRes, fundsRes, sharesRes, eventsRes] = await Promise.all([
           apiJson<{ wallets: Wallet[] }>("/api/wallets?summary=false"),
           apiJson<{ funds: Fund[] }>("/api/funds?summary=false"),
+          apiJson<{ rows: IncomeShareRow[] }>("/api/income-shares"),
           fetchTransactionsPage(next),
         ]);
 
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
+        setIncomeShares(sharesRes.rows);
         rememberPage(next, eventsRes);
         applyResponse(eventsRes);
         void preloadPages(next, eventsRes);
@@ -551,6 +555,7 @@ export default function TransactionsPage() {
       <EventModals
         wallets={wallets}
         funds={funds}
+        incomeShares={incomeShares}
         modalKey={modalKey}
         createTransactionOpen={createTransactionOpen}
         onCreateTransactionOpenChange={setCreateTransactionOpen}
