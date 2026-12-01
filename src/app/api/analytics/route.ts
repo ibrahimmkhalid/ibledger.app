@@ -23,11 +23,16 @@ import {
 } from "@/app/api/query-params";
 import { requireUser } from "@/lib/auth";
 import { FUND_DISPLAY_ORDER } from "@/lib/fund-order";
+import {
+  isoDate,
+  periodKey,
+  periodKeysBetween,
+  type GroupBy,
+} from "@/app/api/analytics/periods";
 
 type PendingStatus = "all" | "pending" | "cleared";
 type IncomeFilter = "all" | "income" | "not_income";
 type DirectionFilter = "all" | "in" | "out";
-type GroupBy = "day" | "week" | "month";
 
 type PostingRow = {
   id: number;
@@ -112,29 +117,6 @@ function applyAmount(total: ReturnType<typeof emptyMoney>, row: PostingRow) {
     total.spending += Math.abs(amount);
   }
   total.net += amount;
-}
-
-function isoDate(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function startOfWeek(date: Date) {
-  const next = new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-  );
-  const day = next.getUTCDay();
-  const mondayOffset = day === 0 ? -6 : 1 - day;
-  next.setUTCDate(next.getUTCDate() + mondayOffset);
-  return next;
-}
-
-function periodKey(date: Date, groupBy: GroupBy) {
-  if (groupBy === "day") return isoDate(date);
-  if (groupBy === "week") return isoDate(startOfWeek(date));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(
-    2,
-    "0",
-  )}`;
 }
 
 function periodLabel(key: string, groupBy: GroupBy) {
@@ -392,6 +374,18 @@ export async function GET(request: NextRequest) {
       fundPeriod.set(period, fundPeriodTotal);
       walletPeriodTotals.set(wallet.key, walletPeriod);
       fundPeriodTotals.set(fund.key, fundPeriod);
+    }
+
+    // Quiet periods still take a slot, so gaps in time read as gaps.
+    const firstPosting = postingRows[0];
+    const lastPosting = postingRows.at(-1);
+    if (firstPosting && lastPosting) {
+      const keys = periodKeysBetween(
+        startDate ?? new Date(firstPosting.occurredAt),
+        endDate ?? new Date(lastPosting.occurredAt),
+        groupBy,
+      );
+      for (const key of keys) periods.add(key);
     }
 
     const sortedPeriods = Array.from(periods).sort();
