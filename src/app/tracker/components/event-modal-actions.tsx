@@ -3,10 +3,13 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
 
 export function EventModalActions(args: {
   hasInitialEvent: boolean;
   editing: boolean;
+  /** Uses a deleted wallet or fund, so it can be deleted but not edited. */
+  locked?: boolean;
   busy: boolean;
   onDelete?: () => void;
   onStartEdit?: () => void;
@@ -21,6 +24,7 @@ export function EventModalActions(args: {
   const {
     hasInitialEvent,
     editing,
+    locked,
     busy,
     onDelete,
     onStartEdit,
@@ -48,7 +52,18 @@ export function EventModalActions(args: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {hasInitialEvent && !editing && (
+        {hasInitialEvent && !editing && locked && (
+          <UnavailableActionButton
+            variant="outline"
+            size="default"
+            label="Can't edit"
+            reason="Its wallet or fund was deleted"
+            autoFocus
+          >
+            Edit
+          </UnavailableActionButton>
+        )}
+        {hasInitialEvent && !editing && !locked && (
           <Button
             type="button"
             variant="outline"
