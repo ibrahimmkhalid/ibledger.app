@@ -54,6 +54,7 @@ export function EventModalActions(args: {
             variant="outline"
             onClick={onStartEdit}
             disabled={busy}
+            autoFocus
           >
             Edit
           </Button>

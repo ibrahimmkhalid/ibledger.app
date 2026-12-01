@@ -58,13 +58,17 @@ export function useConfirm() {
       }
       renderFooter={() => (
         <>
-          <Button variant="outline" onClick={() => settle(false)}>
+          <Button
+            variant="outline"
+            onClick={() => settle(false)}
+            autoFocus={state.destructive}
+          >
             {state.cancelLabel ?? "Cancel"}
           </Button>
           <Button
             variant={state.destructive ? "destructive-solid" : "default"}
             onClick={() => settle(true)}
-            autoFocus
+            autoFocus={!state.destructive}
           >
             {state.confirmLabel ?? "Confirm"}
           </Button>
