@@ -115,8 +115,9 @@ function FundModal(args: {
           </div>
         </div>
       )}
+      onSubmit={() => void save()}
       renderFooter={() => (
-        <Button type="button" onClick={() => void save()} disabled={busy}>
+        <Button type="submit" disabled={busy}>
           Save
         </Button>
       )}

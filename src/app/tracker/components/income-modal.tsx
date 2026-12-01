@@ -365,6 +365,10 @@ export function IncomeModal(args: {
             )}
           </>
         )}
+        onSubmit={() => {
+          if (readOnly) return;
+          void (initialEvent ? saveEdit() : saveCreate());
+        }}
         renderFooter={() => (
           <EventModalActions
             hasInitialEvent={Boolean(initialEvent)}
@@ -374,8 +378,6 @@ export function IncomeModal(args: {
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}
             onCancelEdit={() => setEditing(false)}
-            onCreate={saveCreate}
-            onSaveEdit={saveEdit}
           />
         )}
       />
