@@ -52,7 +52,7 @@ Notes.
 | G9  | Phone header stacks three buttons                      | done   |                                                                                                                 |
 | G36 | Overview wallet order is undefined                     | done   |                                                                                                                 |
 | G11 | Amount sits on the meta line                           | done   | Landing card mirror updated. The guide's ExampleTransaction mirror still has the old layout; fix it in phase 6. |
-| G12 | Pending is shown only as italics                       | todo   |                                                                                                                 |
+| G12 | Pending is shown only as italics                       | done   |                                                                                                                 |
 | G15 | Add income: half-width amount, focus, unlabeled switch | todo   |                                                                                                                 |
 | G35 | Signing in lands on the marketing page                 | todo   |                                                                                                                 |
 | G24 | Trend charts draw nothing for one data point           | todo   |                                                                                                                 |
