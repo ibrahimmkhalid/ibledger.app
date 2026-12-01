@@ -25,9 +25,7 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -539,7 +537,18 @@ export default function TransactionsPage() {
       {confirmDialog}
       <AddTransactionFab onClick={openCreateTransaction} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-semibold">Transactions</h1>
+        <div className="flex min-w-0 items-baseline gap-3">
+          <h1 className="text-2xl font-semibold">Transactions</h1>
+          <span className="text-muted-foreground truncate text-sm">
+            {totalCount === 0
+              ? activeFilterCount > 0
+                ? "No transactions match your filters"
+                : "No transactions yet"
+              : `${totalCount.toLocaleString()} ${
+                  totalCount === 1 ? "transaction" : "transactions"
+                }`}
+          </span>
+        </div>
         <TrackerActions
           onRefresh={() => void handleRefresh()}
           refreshing={pageLoading}
@@ -563,19 +572,10 @@ export default function TransactionsPage() {
         onSaved={handleSaved}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Transactions</CardTitle>
-          <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center">
-            <CardDescription className="min-w-0">
-              {totalCount === 0
-                ? activeFilterCount > 0
-                  ? "No transactions match your filters"
-                  : "No transactions yet"
-                : `${totalCount.toLocaleString()} ${
-                    totalCount === 1 ? "transaction" : "transactions"
-                  }`}
-            </CardDescription>
+      {/* On phones the list drops its card, so entry cards don't nest. */}
+      <Card className="max-sm:overflow-visible max-sm:bg-transparent max-sm:py-0 max-sm:ring-0">
+        <CardHeader className="max-sm:px-0">
+          <div className="flex min-w-0 items-center">
             {filters.pendingStatus === "pending" && totalCount > 0 ? (
               <Button
                 type="button"
@@ -610,7 +610,7 @@ export default function TransactionsPage() {
             </div>
           </CardAction>
         </CardHeader>
-        <CardContent>
+        <CardContent className="max-sm:px-0">
           <form
             onSubmit={handleFiltersSubmit}
             className="mb-4 rounded-md border"

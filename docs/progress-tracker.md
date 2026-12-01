@@ -62,7 +62,7 @@ Notes.
 | G31 | Spending stat red at $0.00; Pending stat unclear       | done   |                                                                                                                 |
 | G41 | Savings changes color on the fund trend chart          | done   | Slate line, no hatch: Plotly lines can't take a pattern.                                                        |
 | G27 | Every browser tab is titled "ibLedger"                 | done   |                                                                                                                 |
-| G32 | Duplicate "Transactions" heading, card-in-card list    | todo   |                                                                                                                 |
+| G32 | Duplicate "Transactions" heading, card-in-card list    | done   |                                                                                                                 |
 | G34 | View all button, dead glow, Plotly legend tip          | todo   |                                                                                                                 |
 
 ## 4. Entry flows
