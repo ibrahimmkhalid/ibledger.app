@@ -201,7 +201,7 @@ Checked on 2026-11-30 at 1280px with the dev account (`.claude/dev-account.md`),
 `dev-real-user` dev server on port 3000.
 
 Passed: G1, G2 (move), G3, G4 (desktop dialog), G5, G7, G8, G11, G12, G15, G17, G18, G19,
-G20, G23, G24-G26 visuals, G28, G31, G32 (desktop), G34, G35, G36, G37, G39, G40, G42, S1, S2,
+G20, G23, G26, G28, G31, G32 (desktop), G34, G35, G36, G37, G39, G40, G42, S1, S2,
 S3, S4, S6, S8, S10, S11, G16 (add, rename, delete a fund on Setup).
 
 Found and fixed: the Linear cash flow axis read "$−3,000" (commit `9edafb4`).
@@ -228,7 +228,8 @@ Still to check, mostly at 390px (iPhone 12 Pro preset):
 - G13 and G25: add a wallet, give it a net-zero two-line transaction (also checks G2's ±), delete
   the wallet, then check "(deleted)", the lock icon and the dimmed Edit.
 - G16 onboarding at `/tracker/onboarding`: guide step, Setup cards, Finish setup.
-- G43 only shows with more than six funds; G41 Savings colour on the fund trend chart.
+- G43 only shows with more than six funds; G41 Savings colour on the fund trend chart; G24
+  markers on a one-point series.
 
 Test data left on the dev account: a pending $5.00 "AUDIT move" (ABCDEFG → Cash, Nov 30, 2026)
 and a soft-deleted "AUDIT fund 2". Delete the move through the UI when done.
