@@ -40,7 +40,7 @@ Notes.
 | S7  | Phone grid cuts wallet names at 96px        | done   |                                                                                                    |
 | S2  | Unsaved Setup drafts vanish on navigation   | done   | Placeholder copy: "Discard unsaved changes?" (window.confirm). In-app back/forward isn't guarded.  |
 | S6  | Locked cell reason is a `title` attribute   | done   | Tap or click shows a toast; title kept for hover.                                                  |
-| S11 | Income breakdown lists Savings first        | todo   |                                                                                                    |
+| S11 | Income breakdown lists Savings first        | done   | Sorted client side; transaction breakdowns keep entry order.                                       |
 | S10 | At 100% the whole grid is hatched           | todo   |                                                                                                    |
 
 ## 3. Quick general wins
