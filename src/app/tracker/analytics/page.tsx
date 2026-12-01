@@ -3,7 +3,6 @@
 import {
   CheckIcon,
   ChevronDownIcon,
-  ClockIcon,
   ListFilterIcon,
   RefreshCwIcon,
   RotateCcwIcon,
@@ -444,7 +443,7 @@ export default function AnalyticsPage() {
         )}
         aria-busy={pageLoading}
       >
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           <StatCard
             title="Net"
             value={fmtAmount(summary?.net ?? 0)}
@@ -461,13 +460,7 @@ export default function AnalyticsPage() {
             title="Spending"
             value={fmtAmount(summary?.spending ?? 0)}
             icon={<TrendingDownIcon className="size-4" />}
-            tone="spending"
-          />
-          <StatCard
-            title="Pending"
-            value={fmtAmount(summary?.pending ?? 0)}
-            icon={<ClockIcon className="size-4" />}
-            tone="neutral"
+            tone={summary?.spending ? "spending" : "neutral"}
           />
         </div>
 
