@@ -10,6 +10,7 @@ import {
 } from "@/app/tracker/lib/events";
 import { fmtAmount, fmtDateShort } from "@/app/tracker/lib/format";
 import type { TransactionEvent } from "@/app/tracker/types";
+import { cn } from "@/lib/utils";
 
 import { CoinsIcon, LockIcon, TagIcon, TagsIcon } from "lucide-react";
 
@@ -86,7 +87,12 @@ export function TransactionEventCard(args: {
                   className="text-muted-foreground size-3 shrink-0"
                 />
               )}
-              <span className={net < 0 ? "text-destructive" : ""}>
+              <span
+                className={cn(
+                  net < 0 && "text-destructive",
+                  isIncomeLike(ev) && "text-income",
+                )}
+              >
                 {fmtAmount(net)}
               </span>
             </div>
