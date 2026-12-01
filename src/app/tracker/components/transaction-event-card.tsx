@@ -38,23 +38,9 @@ export function TransactionEventCard(args: {
         className="group-hover:bg-muted/30 group-focus-visible:bg-muted/30 min-h-11 gap-1 py-1.5"
       >
         <div className="px-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <div className="text-muted-foreground min-w-0 truncate text-xs">
-              <span className="tabular-nums">{meta}</span>
-              {ev.isPending && <span> · pending</span>}
-            </div>
-            <div className="flex items-center gap-1 text-sm tabular-nums">
-              {locked && (
-                <LockIcon
-                  role="img"
-                  aria-label="Locked"
-                  className="text-muted-foreground size-3 shrink-0"
-                />
-              )}
-              <span className={net < 0 ? "text-destructive" : ""}>
-                {fmtAmount(net)}
-              </span>
-            </div>
+          <div className="text-muted-foreground min-w-0 truncate text-xs">
+            <span className="tabular-nums">{meta}</span>
+            {ev.isPending && <span> · pending</span>}
           </div>
 
           <div className="mt-0.5 flex items-start justify-between gap-3">
@@ -92,6 +78,18 @@ export function TransactionEventCard(args: {
               >
                 {ev.description ?? "(no description)"}
               </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap tabular-nums">
+              {locked && (
+                <LockIcon
+                  role="img"
+                  aria-label="Locked"
+                  className="text-muted-foreground size-3 shrink-0"
+                />
+              )}
+              <span className={net < 0 ? "text-destructive" : ""}>
+                {fmtAmount(net)}
+              </span>
             </div>
           </div>
         </div>
