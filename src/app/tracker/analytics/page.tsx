@@ -40,6 +40,7 @@ import {
   SpendingBars,
   StatCard,
   AverageToggle,
+  HiddenSeriesNote,
   TrendModeToggle,
   cashflowNetPlot,
   trendPlot,
@@ -512,6 +513,7 @@ export default function AnalyticsPage() {
                 tickAxis={walletTickAxis}
                 ariaLabel="Wallet trend chart"
               />
+              <HiddenSeriesNote hidden={walletTrendChart.hidden} />
             </ExpandableChartCard>
 
             <ExpandableChartCard
@@ -534,6 +536,7 @@ export default function AnalyticsPage() {
                 tickAxis={fundTickAxis}
                 ariaLabel="Fund trend chart"
               />
+              <HiddenSeriesNote hidden={fundTrendChart.hidden} />
             </ExpandableChartCard>
           </div>
         </section>
