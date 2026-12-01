@@ -13,5 +13,5 @@ export function AuthProvider({ children, devTesting }: AuthProviderProps) {
     return <>{children}</>;
   }
 
-  return <ClerkProvider>{children}</ClerkProvider>;
+  return <ClerkProvider afterSignOutUrl="/">{children}</ClerkProvider>;
 }
