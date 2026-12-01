@@ -742,10 +742,13 @@ export function TransactionModal(args: {
                 </div>
                 {multi && descriptionInput(l, index)}
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="text-muted-foreground text-xs">Pending</div>
+                  {/* The label is the hit area: 44px tall, not the 16px switch. */}
+                  <label className="flex min-h-11 items-center gap-2">
+                    <span className="text-muted-foreground text-xs">
+                      Pending
+                    </span>
                     {pendingSwitch(l, index)}
-                  </div>
+                  </label>
                   {multi && removeButton(l, index)}
                 </div>
               </div>
