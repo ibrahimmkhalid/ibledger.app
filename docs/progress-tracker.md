@@ -195,27 +195,48 @@ Phases 1 to 5 moved or removed some of the strings the copy audit points at. Fin
   The copy audit's rewrite covers income shares; the Setting up text should match the wallet-style
   funds card too.
 
-## Not checked in a browser
+## Browser verification (in progress)
 
-Phases 1 to 5 were verified with typecheck, lint and tests only. These are the changes most worth a
-look in the running app, at 1280px and 390px:
+Checked on 2026-11-30 at 1280px with the dev account (`.claude/dev-account.md`), using the
+`dev-real-user` dev server on port 3000.
 
-- G4: dialogs wrap body and footer in a `display: contents` form. Check the drawer still scrolls
-  and the footer stays pinned.
-- G6: filters, page and page size survive reload and Back; the nav link to Transactions from a
-  filtered view.
-- G16: onboarding from a new account through Finish setup; deleting a fund or wallet that has a
-  share.
-- S7: the phone grid's wallet column uses CSS subgrid.
-- S8: the shares dialog on a phone, and the summary bar.
-- G3: the Move form layout; G5: the line editor with one line and with several.
-- G32: the Transactions list without its card on phones.
+Passed: G1, G2 (move), G3, G4 (desktop dialog), G5, G7, G8, G11, G12, G15, G17, G18, G19,
+G20, G23, G24-G26 visuals, G28, G31, G32 (desktop), G34, G35, G36, G37, G39, G40, G42, S1, S2,
+S3, S4, S6, S8, S10, S11, G16 (add, rename, delete a fund on Setup).
 
-Deleting `/api/funds/sync` (G16) leaves the dev server's `.next/types/validator.ts` naming the
-route, so `bun run typecheck` fails locally until the dev server regenerates it or restarts. The
-sources typecheck clean without `.next/types`, which is what CI sees.
+Found and fixed: the Linear cash flow axis read "$−3,000" (commit `9edafb4`).
+
+Found, not fixed yet. Fix each in its own commit, then recheck:
+
+- G27: nested tracker pages are titled "Transactions", not "Transactions · ibLedger". The plain
+  string title in `src/app/tracker/layout.tsx` drops the root template for its children. Give it
+  `{ default: "Overview · ibLedger", template: "%s · ibLedger" }` and check every tab title.
+- G6: clicking the Transactions nav link while filtered clears the URL but keeps the old filters
+  on screen. Remount the view on a URL change the page didn't write itself (remember the last
+  search `writeQueryToUrl` wrote, and bump a key when `useSearchParams` differs from it).
+- G3: the From and To headings in the Move form are larger than the Date and Description labels;
+  use the `Label` style. The previous mode's error stays visible after switching modes; clear it
+  on switch.
+- S3: empty share cells show a lone "%". Hide it while the input is empty and unfocused.
+
+Still to check, mostly at 390px (iPhone 12 Pro preset):
+
+- G9 header and FAB, G21 Pending switch hit area and tappable Overspent badge.
+- G4 in the phone drawer: body scrolls, footer stays pinned, Enter submits.
+- G32 list without its card, G11 meta line no longer truncating.
+- S7 phone grid in the shares drawer, S8 summary on a phone.
+- G13 and G25: add a wallet, give it a net-zero two-line transaction (also checks G2's ±), delete
+  the wallet, then check "(deleted)", the lock icon and the dimmed Edit.
+- G16 onboarding at `/tracker/onboarding`: guide step, Setup cards, Finish setup.
+- G43 only shows with more than six funds; G41 Savings colour on the fund trend chart.
+
+Test data left on the dev account: a pending $5.00 "AUDIT move" (ABCDEFG → Cash, Nov 30, 2026)
+and a soft-deleted "AUDIT fund 2". Delete the move through the UI when done.
 
 ## Session log
 
 - 2026-11-30: tracker added. Phases 1 to 5 done except G37 (blocked). Phase 6 not started; the copy
   audit asks for a different implementer.
+- 2026-11-30, second session: G37 built and migration 0012 applied to the dev branch. Dev
+  credentials saved to `.claude/dev-account.md`. Desktop browser pass done; see Browser
+  verification for what's left.
