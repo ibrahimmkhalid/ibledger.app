@@ -84,7 +84,7 @@ Notes.
 | G7  | Overview rows link to filtered Transactions  | done   |                                                                                                                           |
 | G16 | Setup and onboarding use four editing models | todo   |                                                                                                                           |
 | G39 | Analytics drops empty periods                | done   | Fills from the range start (or first posting) to the range end (or last posting); nothing when the range has no postings. |
-| G43 | Trend charts drop series after the sixth     | todo   |                                                                                                                           |
+| G43 | Trend charts drop series after the sixth     | done   | Keeps the six largest, notes "+n more" under the inline chart (not the expanded one).                                     |
 | G18 | Cash flow log scale unlabeled                | todo   |                                                                                                                           |
 | G17 | Six manual Refresh buttons                   | todo   |                                                                                                                           |
 | G21 | Small touch targets, hover-only explanations | todo   |                                                                                                                           |

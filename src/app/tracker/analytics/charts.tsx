@@ -651,21 +651,23 @@ export function trendPlot(
   mode: TrendMode,
   showAverage: boolean,
 ) {
-  const visible = series
-    .filter((item) =>
-      item.points.some((point) =>
-        mode === "raw" ? point.raw !== 0 : point.value !== 0,
-      ),
-    )
-    .slice(0, 6);
+  // The route sorts by size, so the six kept are the largest.
+  const withData = series.filter((item) =>
+    item.points.some((point) =>
+      mode === "raw" ? point.raw !== 0 : point.value !== 0,
+    ),
+  );
+  const visible = withData.slice(0, 6);
+  const hidden = withData.length - visible.length;
   if (visible.length === 0 || (visible[0]?.points.length ?? 0) === 0) {
-    return { data: [], layout: basePlotLayout(theme, height) };
+    return { data: [], layout: basePlotLayout(theme, height), hidden: 0 };
   }
 
   const rollingWindow = ROLLING_AVERAGE_WINDOWS[groupBy];
   const valueLabel = mode === "raw" ? "Balance" : "Net change";
 
   return {
+    hidden,
     data: visible.flatMap((item) => {
       const color = seriesColor(
         keyToColorIndex(String(item.id)),
@@ -744,6 +746,11 @@ export function trendPlot(
       },
     } satisfies PlotParams["layout"],
   };
+}
+
+export function HiddenSeriesNote({ hidden }: { hidden: number }) {
+  if (hidden === 0) return null;
+  return <p className="text-muted-foreground text-2xs mt-1">+{hidden} more</p>;
 }
 
 export function SpendingBars({
