@@ -36,6 +36,7 @@ import {
 } from "@/app/tracker/lib/format";
 import { cn } from "@/lib/utils";
 import type { Fund, TransactionEvent, Wallet } from "@/app/tracker/types";
+import type { EntryDefaults } from "@/lib/entry-defaults";
 
 import { Trash2Icon } from "lucide-react";
 
@@ -174,6 +175,7 @@ function initialLineDrafts(
   initialEvent: TransactionEvent | null | undefined,
   wallets: Wallet[],
   funds: Fund[],
+  defaults: EntryDefaults | undefined,
 ): LineDraft[] {
   if (initialEvent) {
     const eventLines =
@@ -208,9 +210,11 @@ function initialLineDrafts(
     });
   }
 
-  const defaultWalletId = wallets[0]?.id;
+  const defaultWalletId = defaults?.walletId ?? wallets[0]?.id;
   const preferredFundId =
-    funds.find((f) => !f.isSavings)?.id ?? funds.find((f) => f.isSavings)?.id;
+    defaults?.fundId ??
+    funds.find((f) => !f.isSavings)?.id ??
+    funds.find((f) => f.isSavings)?.id;
 
   return [
     defaultLineDraft({
@@ -229,6 +233,8 @@ export function TransactionModal(args: {
   wallets: Wallet[];
   funds: Fund[];
   initialEvent?: TransactionEvent | null;
+  /** Where a new transaction's first line starts. */
+  defaults?: EntryDefaults;
   locked?: boolean;
   onSaved?: () => void | Promise<void>;
   onDeleted?: () => void | Promise<void>;
@@ -239,6 +245,7 @@ export function TransactionModal(args: {
     wallets,
     funds,
     initialEvent,
+    defaults,
     locked,
     onSaved,
     onDeleted,
@@ -257,11 +264,11 @@ export function TransactionModal(args: {
   const dateId = useId();
   const descriptionId = useId();
   const [lines, setLines] = useState<LineDraft[]>(() =>
-    initialLineDrafts(initialEvent, wallets, funds),
+    initialLineDrafts(initialEvent, wallets, funds, defaults),
   );
   const [mode, setMode] = useState<Mode>("transaction");
   const [move, setMove] = useState<MoveDraft>(() => {
-    const [first] = initialLineDrafts(null, wallets, funds);
+    const [first] = initialLineDrafts(null, wallets, funds, defaults);
     return {
       fromWalletId: first.walletId,
       fromFundId: first.fundId,

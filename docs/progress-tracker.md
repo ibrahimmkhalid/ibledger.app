@@ -67,14 +67,14 @@ says why in Notes.
 
 ## 4. Entry flows
 
-| ID  | Finding                                         | Status  | Notes                                                                                                     |
-| --- | ----------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| G5  | Editor shows two description boxes for one line | done    | Also: amount first with an Out/In toggle, Net total and trash only with 2+ lines.                         |
-| G3  | No direct way to move money                     | done    | Placeholder copy: "From and To can't match". Added a Pending switch (defaults on). Guide text is phase 6. |
-| G2  | Zero-net entries read as $0.00                  | done    | Shape-based (C1) with ± gross. Guide text is phase 6.                                                     |
-| G19 | Details view shows disabled inputs              | done    |                                                                                                           |
-| G20 | Dialog errors render at the top                 | done    | Error renders in the footer, above the buttons.                                                           |
-| G37 | Default to the wallet and fund used most        | blocked | Waiting on the owner. See Open questions.                                                                 |
+| ID  | Finding                                         | Status | Notes                                                                                                     |
+| --- | ----------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| G5  | Editor shows two description boxes for one line | done   | Also: amount first with an Out/In toggle, Net total and trash only with 2+ lines.                         |
+| G3  | No direct way to move money                     | done   | Placeholder copy: "From and To can't match". Added a Pending switch (defaults on). Guide text is phase 6. |
+| G2  | Zero-net entries read as $0.00                  | done   | Shape-based (C1) with ± gross. Guide text is phase 6.                                                     |
+| G19 | Details view shows disabled inputs              | done   |                                                                                                           |
+| G20 | Dialog errors render at the top                 | done   | Error renders in the footer, above the buttons.                                                           |
+| G37 | Default to the wallet and fund used most        | done   | Migration 0012 applied to the dev branch. Apply it to prod before pushing.                                |
 
 ## 5. Larger pieces
 
@@ -152,15 +152,11 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | Guide | Deleting wallets and funds                  | todo    |                                                          |
 | Guide | Analytics (new)                             | todo    |                                                          |
 
-## Open questions for the owner
+## Before pushing
 
-- G37 is blocked on its migration. It adds three columns to `users`, and `src/lib/auth.ts` and
-  `/api/bootstrap` read users with `db.select().from(users)`, which selects every column in
-  `schema.ts`. Once the schema change is committed, every signed-in request fails until the
-  migration is on the database, and the dev branch is behind a dev server that is usually running.
-  Two ways forward: apply the migration to the dev branch first and then land the code, or cache
-  the defaults in a separate `entry_defaults` table, which no existing query touches. The design
-  notes in the audit are otherwise ready to build.
+- Apply `drizzle/0012_entry_defaults.sql` (G37) to the prod branch first. The dev branch already
+  has it. `src/lib/auth.ts` reads users with `select()`, so prod code without the columns fails
+  every signed-in request.
 
 ## Placeholder text added in phases 1 to 5
 

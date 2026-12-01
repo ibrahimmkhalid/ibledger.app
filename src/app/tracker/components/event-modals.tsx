@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { isIncomeLike, usesDeletedEntry } from "@/app/tracker/lib/events";
 import type { Fund, TransactionEvent, Wallet } from "@/app/tracker/types";
+import type { EntryDefaults } from "@/lib/entry-defaults";
 import type { IncomeShareRow } from "@/lib/income-shares";
 
 const TransactionModal = dynamic(
@@ -27,6 +28,7 @@ export function EventModals(args: {
   wallets: Wallet[];
   funds: Fund[];
   incomeShares: IncomeShareRow[];
+  entryDefaults: EntryDefaults | undefined;
   /** Changes on every opening; remounts the modals so their forms start fresh. */
   modalKey: number;
   createTransactionOpen: boolean;
@@ -41,6 +43,7 @@ export function EventModals(args: {
     wallets,
     funds,
     incomeShares,
+    entryDefaults,
     modalKey,
     createTransactionOpen,
     onCreateTransactionOpenChange,
@@ -74,6 +77,7 @@ export function EventModals(args: {
         onOpenChange={onCreateTransactionOpenChange}
         wallets={wallets}
         funds={funds}
+        defaults={entryDefaults}
         onSaved={async () => {
           toast.success("Transaction saved");
           await onSaved();
