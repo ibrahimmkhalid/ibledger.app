@@ -78,19 +78,19 @@ Notes.
 
 ## 5. Larger pieces
 
-| ID  | Finding                                      | Status | Notes |
-| --- | -------------------------------------------- | ------ | ----- |
-| G6  | Transaction filters in the URL               | todo   |       |
-| G7  | Overview rows link to filtered Transactions  | todo   |       |
-| G16 | Setup and onboarding use four editing models | todo   |       |
-| G39 | Analytics drops empty periods                | todo   |       |
-| G43 | Trend charts drop series after the sixth     | todo   |       |
-| G18 | Cash flow log scale unlabeled                | todo   |       |
-| G17 | Six manual Refresh buttons                   | todo   |       |
-| G21 | Small touch targets, hover-only explanations | todo   |       |
-| G23 | Detail control N/A and all-disabled states   | todo   |       |
-| G26 | Analytics and Transactions filters differ    | todo   |       |
-| G42 | Clear pending has no undo                    | todo   |       |
+| ID  | Finding                                      | Status | Notes                                                                                                    |
+| --- | -------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- |
+| G6  | Transaction filters in the URL               | done   | URL read once on mount, written with history.replaceState on each load. Apply/Applied kept; no debounce. |
+| G7  | Overview rows link to filtered Transactions  | todo   |                                                                                                          |
+| G16 | Setup and onboarding use four editing models | todo   |                                                                                                          |
+| G39 | Analytics drops empty periods                | todo   |                                                                                                          |
+| G43 | Trend charts drop series after the sixth     | todo   |                                                                                                          |
+| G18 | Cash flow log scale unlabeled                | todo   |                                                                                                          |
+| G17 | Six manual Refresh buttons                   | todo   |                                                                                                          |
+| G21 | Small touch targets, hover-only explanations | todo   |                                                                                                          |
+| G23 | Detail control N/A and all-disabled states   | todo   |                                                                                                          |
+| G26 | Analytics and Transactions filters differ    | todo   |                                                                                                          |
+| G42 | Clear pending has no undo                    | todo   |                                                                                                          |
 
 ## 6. Copy
 

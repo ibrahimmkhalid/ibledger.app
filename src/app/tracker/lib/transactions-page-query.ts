@@ -1,5 +1,9 @@
 import { apiJson } from "@/app/tracker/lib/api";
-import type { EventsResponse, TransactionsPageSize } from "@/app/tracker/types";
+import {
+  TRANSACTIONS_PAGE_SIZE_OPTIONS,
+  type EventsResponse,
+  type TransactionsPageSize,
+} from "@/app/tracker/types";
 
 export const TRANSACTIONS_PRELOAD_RADIUS = 1;
 
@@ -33,6 +37,8 @@ export const DEFAULT_TRANSACTIONS_FILTERS: TransactionsPageFilters = {
   income: "all",
   direction: "all",
 };
+
+export const DEFAULT_TRANSACTIONS_PAGE_SIZE: TransactionsPageSize = 20;
 
 export type TransactionsPageQuery = {
   page: number;
@@ -95,6 +101,75 @@ export function appendTransactionFilterParams(
     params.set("pendingStatus", filters.pendingStatus);
   if (filters.income !== "all") params.set("income", filters.income);
   if (filters.direction !== "all") params.set("direction", filters.direction);
+}
+
+function pick<T extends string>(
+  value: string | null,
+  options: readonly T[],
+  fallback: T,
+): T {
+  return options.find((option) => option === value) ?? fallback;
+}
+
+function parseAmount(value: string | null) {
+  const n = value === null ? NaN : Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+function parseIsoDate(value: string | null) {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
+}
+
+/** Reads the page's own URL. Anything malformed falls back to the default. */
+export function transactionsQueryFromParams(
+  params: Pick<URLSearchParams, "get">,
+): TransactionsPageQuery {
+  const page = Number(params.get("page"));
+  const pageSize = Number(params.get("pageSize"));
+  const ids = (value: string | null) =>
+    value ? value.split(",").map(Number) : [];
+
+  return {
+    // 1-based in the URL, 0-based everywhere else.
+    page: Number.isInteger(page) && page > 1 ? page - 1 : 0,
+    pageSize:
+      TRANSACTIONS_PAGE_SIZE_OPTIONS.find((size) => size === pageSize) ??
+      DEFAULT_TRANSACTIONS_PAGE_SIZE,
+    filters: normalizeTransactionsFilters({
+      search: params.get("search") ?? "",
+      fundIds: ids(params.get("fundIds")),
+      walletIds: ids(params.get("walletIds")),
+      minAmount: parseAmount(params.get("minAmount")),
+      maxAmount: parseAmount(params.get("maxAmount")),
+      startDate: parseIsoDate(params.get("startDate")),
+      endDate: parseIsoDate(params.get("endDate")),
+      pendingStatus: pick(
+        params.get("pendingStatus"),
+        ["all", "pending", "cleared"],
+        "all",
+      ),
+      income: pick(
+        params.get("income"),
+        ["all", "income", "not_income"],
+        "all",
+      ),
+      direction: pick(params.get("direction"), ["all", "in", "out"], "all"),
+    }),
+  };
+}
+
+/** The page's own URL query string, without defaults. */
+export function transactionsQueryToSearch(query: TransactionsPageQuery) {
+  const params = new URLSearchParams();
+  if (query.page > 0) params.set("page", String(query.page + 1));
+  if (query.pageSize !== DEFAULT_TRANSACTIONS_PAGE_SIZE) {
+    params.set("pageSize", String(query.pageSize));
+  }
+  appendTransactionFilterParams(
+    params,
+    normalizeTransactionsFilters(query.filters),
+  );
+  return params.toString();
 }
 
 export function buildTransactionsPageUrl(query: TransactionsPageQuery): string {
