@@ -109,10 +109,6 @@ export default function Home() {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="bg-[radial-gradient(closest-side,theme(colors.primary/22),transparent)] dark:bg-[radial-gradient(closest-side,theme(colors.primary/16),transparent)] absolute -top-32 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full blur-3xl" />
-      </div>
-
       <section className="mx-auto w-full max-w-3xl px-4 pt-20 pb-16 text-center sm:pt-28">
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Where your money sits.

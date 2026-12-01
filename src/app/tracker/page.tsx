@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -339,11 +340,8 @@ export default function TrackerPage() {
         <CardHeader>
           <CardTitle>Recent transactions</CardTitle>
           <CardAction>
-            <Button
-              variant="outline"
-              onClick={() => router.push("/tracker/transactions")}
-            >
-              View all
+            <Button variant="outline" asChild>
+              <Link href="/tracker/transactions">View all</Link>
             </Button>
           </CardAction>
         </CardHeader>

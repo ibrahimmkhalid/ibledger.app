@@ -63,7 +63,7 @@ Notes.
 | G41 | Savings changes color on the fund trend chart          | done   | Slate line, no hatch: Plotly lines can't take a pattern.                                                        |
 | G27 | Every browser tab is titled "ibLedger"                 | done   |                                                                                                                 |
 | G32 | Duplicate "Transactions" heading, card-in-card list    | done   |                                                                                                                 |
-| G34 | View all button, dead glow, Plotly legend tip          | todo   |                                                                                                                 |
+| G34 | View all button, dead glow, Plotly legend tip          | done   |                                                                                                                 |
 
 ## 4. Entry flows
 
