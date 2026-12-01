@@ -803,8 +803,6 @@ export function TransactionModal(args: {
         desktopFooterClassName="flex items-center justify-between gap-2"
         renderBody={({ isMobile }) => (
           <>
-            {error && <div className="text-destructive text-sm">{error}</div>}
-
             {!initialEvent && (
               <SegmentedToggle
                 label="Kind"
@@ -866,6 +864,7 @@ export function TransactionModal(args: {
             editing={editing}
             locked={locked}
             busy={busy}
+            error={error}
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}
             onCancelEdit={() => setEditing(false)}

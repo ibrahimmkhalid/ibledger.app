@@ -204,8 +204,6 @@ export function IncomeModal(args: {
         desktopFooterClassName="flex items-center justify-between gap-2"
         renderBody={({ isMobile }) => (
           <>
-            {error && <div className="text-destructive text-sm">{error}</div>}
-
             {readOnly && initialEvent ? (
               <div className={cn("flex flex-col gap-0.5", isMobile && "mt-3")}>
                 <div className="flex items-baseline justify-between gap-3">
@@ -390,6 +388,7 @@ export function IncomeModal(args: {
             editing={editing}
             locked={locked}
             busy={busy}
+            error={error}
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}
             onCancelEdit={() => setEditing(false)}
