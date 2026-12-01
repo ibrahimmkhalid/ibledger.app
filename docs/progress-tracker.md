@@ -86,7 +86,7 @@ Notes.
 | G39 | Analytics drops empty periods                | done   | Fills from the range start (or first posting) to the range end (or last posting); nothing when the range has no postings. |
 | G43 | Trend charts drop series after the sixth     | done   | Keeps the six largest, notes "+n more" under the inline chart (not the expanded one).                                     |
 | G18 | Cash flow log scale unlabeled                | done   | Log stays the default; toggle in the card header. Not in the expanded dialog header.                                      |
-| G17 | Six manual Refresh buttons                   | todo   |                                                                                                                           |
+| G17 | Six manual Refresh buttons                   | done   | Setup cards show Refresh only after a failed load; Overview, Transactions and Analytics keep one each.                    |
 | G21 | Small touch targets, hover-only explanations | todo   |                                                                                                                           |
 | G23 | Detail control N/A and all-disabled states   | done   |                                                                                                                           |
 | G26 | Analytics and Transactions filters differ    | todo   |                                                                                                                           |

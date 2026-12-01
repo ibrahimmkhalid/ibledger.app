@@ -3,13 +3,7 @@
 import { useState } from "react";
 
 import { toast } from "sonner";
-import {
-  CheckIcon,
-  PlusIcon,
-  RefreshCwIcon,
-  RotateCcwIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { CheckIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -212,7 +206,7 @@ export function FundsCard(args: {
               <PlusIcon />
               Add fund
             </Button>
-            {dirty ? (
+            {dirty && (
               <Button
                 variant="outline"
                 size="sm"
@@ -221,16 +215,6 @@ export function FundsCard(args: {
               >
                 <RotateCcwIcon />
                 Revert
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void onReload()}
-                disabled={busy}
-              >
-                <RefreshCwIcon />
-                Refresh
               </Button>
             )}
             <Button

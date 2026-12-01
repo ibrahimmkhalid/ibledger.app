@@ -98,17 +98,21 @@ export function IncomeSharesCard(args: {
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             {stale && (
-              <span className="text-muted-foreground text-xs">Out of date</span>
+              <>
+                <span className="text-muted-foreground text-xs">
+                  Out of date
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void refresh()}
+                  disabled={busy}
+                >
+                  <RefreshCwIcon />
+                  Refresh
+                </Button>
+              </>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refresh()}
-              disabled={busy}
-            >
-              <RefreshCwIcon />
-              Refresh
-            </Button>
             {fundsDirty ? (
               <UnavailableActionButton
                 variant="outline"
