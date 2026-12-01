@@ -31,7 +31,7 @@ Notes.
 
 | ID  | Finding                                     | Status | Notes |
 | --- | ------------------------------------------- | ------ | ----- |
-| S1  | Add income shows no preview of the split    | todo   |       |
+| S1  | Add income shows no preview of the split    | done   |       |
 | S8  | Shares move into a dialog (also settles S5) | todo   |       |
 | S5  | "% left" sits far from Confirm              | todo   |       |
 | S3  | Shares have no % unit                       | todo   |       |

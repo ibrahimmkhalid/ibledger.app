@@ -49,6 +49,7 @@ import type {
   TransactionEvent,
   Wallet,
 } from "@/app/tracker/types";
+import type { IncomeShareRow } from "@/lib/income-shares";
 
 type OverviewResponse = OverviewTotals & EventsResponse;
 
@@ -86,6 +87,7 @@ export default function TrackerPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [events, setEvents] = useState<TransactionEvent[]>([]);
+  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>([]);
 
   const [createTransactionOpen, setCreateTransactionOpen] = useState(false);
   const [createIncomeOpen, setCreateIncomeOpen] = useState(false);
@@ -124,14 +126,16 @@ export default function TrackerPage() {
           return;
         }
 
-        const overview = await apiJson<OverviewResponse>(
-          "/api/tracker/overview",
-        );
+        const [overview, shares] = await Promise.all([
+          apiJson<OverviewResponse>("/api/tracker/overview"),
+          apiJson<{ rows: IncomeShareRow[] }>("/api/income-shares"),
+        ]);
 
         setWallets(overview.wallets);
         setFunds(overview.funds);
         setTotals(overview);
         setEvents(overview.events);
+        setIncomeShares(shares.rows);
       } catch (e) {
         toast.error(
           e instanceof Error
@@ -209,6 +213,7 @@ export default function TrackerPage() {
       <EventModals
         wallets={wallets}
         funds={funds}
+        incomeShares={incomeShares}
         modalKey={modalKey}
         createTransactionOpen={createTransactionOpen}
         onCreateTransactionOpenChange={setCreateTransactionOpen}

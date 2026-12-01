@@ -13,7 +13,7 @@ export const STILL_GETS_INCOME_REASON =
 export const FUND_LOCK_NAMESPACE = 0x66756e64;
 
 /** Row order: fund id, then wallet id. */
-export function sortRows(rows: IncomeShareRow[]) {
+export function sortRows<T extends IncomeShareRow>(rows: T[]) {
   return [...rows].sort(
     (a, b) => a.fundId - b.fundId || a.walletId - b.walletId,
   );
@@ -164,6 +164,16 @@ export function splitIncome(amount: number, shares: number[]) {
   );
   parts[leftover] = cents - others;
   return parts.map((part) => part / 100);
+}
+
+/** Splits an amount over rows in row order, as the income routes do. */
+export function splitRows<T extends IncomeShareRow>(amount: number, rows: T[]) {
+  const sorted = sortRows(rows);
+  const amounts = splitIncome(
+    amount,
+    sorted.map((row) => row.share),
+  );
+  return sorted.map((row, i) => ({ ...row, amount: amounts[i] }));
 }
 
 /** Throws when an income event's shares can't be split again on edit. */

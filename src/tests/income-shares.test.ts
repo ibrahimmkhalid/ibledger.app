@@ -9,6 +9,7 @@ import {
   incomeSharesError,
   sliderShare,
   splitIncome,
+  splitRows,
   type IncomeShareRow,
 } from "@/lib/income-shares";
 
@@ -173,6 +174,19 @@ describe("splitIncome", () => {
 
   it("gives a tie to the first row", () => {
     expect(splitIncome(0.01, [50, 50])).toEqual([0.01, 0]);
+  });
+});
+
+describe("splitRows", () => {
+  it("splits in row order, whatever order the rows come in", () => {
+    const rows = [
+      { fundId: 2, walletId: 1, share: 50 },
+      { fundId: 1, walletId: 1, share: 50 },
+    ];
+    expect(splitRows(0.01, rows)).toEqual([
+      { fundId: 1, walletId: 1, share: 50, amount: 0.01 },
+      { fundId: 2, walletId: 1, share: 50, amount: 0 },
+    ]);
   });
 });
 

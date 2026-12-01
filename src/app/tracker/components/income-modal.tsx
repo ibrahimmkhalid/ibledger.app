@@ -25,7 +25,40 @@ import {
   isoToday,
   toDateInputValue,
 } from "@/app/tracker/lib/format";
-import type { TransactionEvent } from "@/app/tracker/types";
+import { cn } from "@/lib/utils";
+import type { Fund, TransactionEvent, Wallet } from "@/app/tracker/types";
+import { splitRows, type IncomeShareRow } from "@/lib/income-shares";
+
+type NamedShare = IncomeShareRow & { fundName: string; walletName: string };
+
+function namedShares(args: {
+  initialEvent: TransactionEvent | null | undefined;
+  incomeShares: IncomeShareRow[];
+  wallets: Wallet[];
+  funds: Fund[];
+}): NamedShare[] {
+  const { initialEvent, incomeShares, wallets, funds } = args;
+  if (initialEvent) {
+    return initialEvent.children.flatMap((c) =>
+      c.incomePull !== null && c.fundId !== null && c.walletId !== null
+        ? [
+            {
+              fundId: c.fundId,
+              walletId: c.walletId,
+              share: c.incomePull,
+              fundName: c.fundName ?? "",
+              walletName: c.walletName ?? "",
+            },
+          ]
+        : [],
+    );
+  }
+  return incomeShares.map((row) => ({
+    ...row,
+    fundName: funds.find((f) => f.id === row.fundId)?.name ?? "",
+    walletName: wallets.find((w) => w.id === row.walletId)?.name ?? "",
+  }));
+}
 
 function sumIncomeAmount(ev: TransactionEvent) {
   if (ev.children.length > 0) {
@@ -38,11 +71,24 @@ export function IncomeModal(args: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialEvent?: TransactionEvent | null;
+  incomeShares: IncomeShareRow[];
+  wallets: Wallet[];
+  funds: Fund[];
   locked?: boolean;
   onSaved?: () => void | Promise<void>;
   onDeleted?: () => void | Promise<void>;
 }) {
-  const { open, onOpenChange, initialEvent, locked, onSaved, onDeleted } = args;
+  const {
+    open,
+    onOpenChange,
+    initialEvent,
+    incomeShares,
+    wallets,
+    funds,
+    locked,
+    onSaved,
+    onDeleted,
+  } = args;
 
   const { busy, error, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
@@ -65,6 +111,12 @@ export function IncomeModal(args: {
   const amountId = useId();
 
   const readOnly = Boolean(initialEvent) && !editing;
+
+  const amountDollars = Number(amount) / 100;
+  const preview = splitRows(
+    Number.isFinite(amountDollars) ? amountDollars : 0,
+    namedShares({ initialEvent, incomeShares, wallets, funds }),
+  );
 
   function parseDraftForApi() {
     const amt = Number(amount) / 100;
@@ -179,6 +231,31 @@ export function IncomeModal(args: {
                 />
               </div>
             </div>
+
+            {!readOnly && preview.length > 0 && (
+              <div className={cn("rounded-md border p-3", isMobile && "mt-3")}>
+                <div className="text-sm font-medium">Breakdown</div>
+                <div className="mt-2 flex flex-col gap-1">
+                  {preview.map((row) => (
+                    <div
+                      key={`${row.fundId}:${row.walletId}`}
+                      className="flex items-baseline justify-between gap-3 text-sm"
+                    >
+                      <span className="min-w-0 truncate">
+                        {row.fundName}
+                        <span className="text-muted-foreground">
+                          {" "}
+                          · {row.walletName}
+                        </span>
+                      </span>
+                      <span className="tabular-nums">
+                        {fmtAmount(row.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div
               className={
