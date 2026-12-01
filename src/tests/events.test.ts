@@ -6,6 +6,8 @@ import {
   computeEventFundName,
   computeEventWalletName,
   isIncomeLike,
+  markDeletedEntries,
+  usesDeletedEntry,
 } from "@/app/tracker/lib/events";
 
 const line = (over: Partial<TransactionLine>): TransactionLine => ({
@@ -184,5 +186,49 @@ describe("isIncomeLike", () => {
     });
 
     expect(isIncomeLike(ev)).toBe(true);
+  });
+});
+
+describe("deleted wallets and funds", () => {
+  const live = { wallets: [{ id: 1 }], funds: [{ id: 5 }] };
+
+  it("marks a deleted wallet's name on a single-line event", () => {
+    const ev = event({
+      walletId: 2,
+      walletName: "Old card",
+      fundId: 5,
+      fundName: "Rent",
+    });
+
+    const [marked] = markDeletedEntries([ev], live);
+    expect(marked.walletName).toBe("Old card (deleted)");
+    expect(marked.fundName).toBe("Rent");
+    expect(usesDeletedEntry(ev, live)).toBe(true);
+  });
+
+  it("marks a deleted fund on one line of several", () => {
+    const ev = event({
+      children: [
+        line({ id: 1, walletId: 1, walletName: "Cash", fundId: 5 }),
+        line({ id: 2, walletId: 1, fundId: 6, fundName: "Trip" }),
+      ],
+    });
+
+    const [marked] = markDeletedEntries([ev], live);
+    expect(marked.children.map((c) => c.fundName)).toEqual([
+      null,
+      "Trip (deleted)",
+    ]);
+    expect(marked.children[0].walletName).toBe("Cash");
+    expect(usesDeletedEntry(ev, live)).toBe(true);
+  });
+
+  it("leaves an event on live entries alone", () => {
+    const ev = event({
+      children: [line({ walletId: 1, walletName: "Cash", fundId: 5 })],
+    });
+
+    expect(markDeletedEntries([ev], live)).toEqual([ev]);
+    expect(usesDeletedEntry(ev, live)).toBe(false);
   });
 });
