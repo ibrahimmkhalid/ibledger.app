@@ -538,6 +538,7 @@ export function TransactionModal(args: {
                     onValueChange={(amount) => patchLine(l.key, { amount })}
                     placeholder="$0.00"
                     disabled={busy}
+                    autoFocus={!initialEvent && index === 0}
                   />
                 </div>
 
@@ -702,6 +703,7 @@ export function TransactionModal(args: {
                     onValueChange={(amount) => patchLine(l.key, { amount })}
                     placeholder="$0.00"
                     disabled={busy}
+                    autoFocus={!initialEvent && index === 0}
                   />
                 </TableCell>
                 <TableCell>
