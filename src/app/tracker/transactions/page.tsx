@@ -52,6 +52,10 @@ import { TransactionsPagination } from "@/app/tracker/components/transactions-pa
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
+import {
+  toastCleared,
+  type ClearPendingResponse,
+} from "@/app/tracker/lib/pending";
 import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
 import {
   DEFAULT_TRANSACTIONS_FILTERS,
@@ -477,7 +481,7 @@ function TransactionsView() {
         params,
         normalizeTransactionsFilters(filters),
       );
-      const { cleared } = await apiJson<{ cleared: number }>(
+      const res = await apiJson<ClearPendingResponse>(
         `/api/transactions/clear-pending?${params.toString()}`,
         { method: "POST" },
       );
@@ -493,11 +497,13 @@ function TransactionsView() {
         { page: 0, pageSize, filters: nextFilters },
         { fullScreen: false },
       );
-      toast.success(
-        `Cleared ${cleared.toLocaleString()} pending ${
-          cleared === 1 ? "transaction" : "transactions"
-        }`,
-      );
+      toastCleared(res, async () => {
+        clearPageCache();
+        await refresh(
+          { page: 0, pageSize, filters: nextFilters },
+          { fullScreen: false },
+        );
+      });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to clear pending");
     }

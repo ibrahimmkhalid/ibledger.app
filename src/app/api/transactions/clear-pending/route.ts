@@ -10,7 +10,8 @@ import { requireUser } from "@/lib/auth";
 /**
  * Settles pending transactions, filtered by the same query params as
  * GET /api/transactions. No params clears the whole ledger. Responds with
- * `{ cleared }`, the number of events settled.
+ * `{ cleared, ids }`: the number of events settled, and every row it touched
+ * so POST /api/transactions/mark-pending can undo it.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -48,13 +49,13 @@ export async function POST(request: NextRequest) {
           ),
         ),
       )
-      .returning({ parentId: transactions.parentId });
+      .returning({ id: transactions.id, parentId: transactions.parentId });
 
     // Children come back too, and the caller asked how many events moved, so
     // count what the update actually touched.
     const cleared = settled.filter((row) => row.parentId === null).length;
 
-    return NextResponse.json({ cleared });
+    return NextResponse.json({ cleared, ids: settled.map((row) => row.id) });
   } catch (error) {
     if (error instanceof BadRequestError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
