@@ -49,7 +49,7 @@ function isLocked(args: CellArgs) {
 function Total(args: { value: number; muted?: boolean }) {
   return (
     <span className={cn("tabular-nums", args.muted && "text-muted-foreground")}>
-      {args.value === 0 ? "" : args.value}
+      {args.value === 0 ? "" : `${args.value}%`}
     </span>
   );
 }
@@ -128,6 +128,7 @@ function ShareControl(args: CellArgs) {
           readOnly && "cursor-default",
         )}
       />
+      <span className="text-muted-foreground -ml-1.5 text-xs">%</span>
     </div>
   );
 }
