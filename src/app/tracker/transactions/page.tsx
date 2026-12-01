@@ -8,18 +8,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
 } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  CircleCheckIcon,
-  ListFilterIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { CircleCheckIcon, RotateCcwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +34,7 @@ import { cn } from "@/lib/utils";
 import {
   AmountAndAccountFilters,
   DateRangeFilters,
+  FilterPanel,
   FilterSearchField,
   StatusTypeDirectionControls,
   countActiveTransactionFilters,
@@ -456,14 +450,6 @@ function TransactionsView() {
     );
   }, [clearPageCache, pageSize, refresh]);
 
-  const handleFiltersSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      void applyFilters();
-    },
-    [applyFilters],
-  );
-
   const handleRefresh = useCallback(() => {
     clearPageCache();
     void refresh({ page, pageSize, filters }, { fullScreen: false });
@@ -547,10 +533,6 @@ function TransactionsView() {
     disabled: pageLoading,
     onPageChange: (targetPage: number) => void goToPage(targetPage),
   };
-  const activeFilterLabel =
-    activeFilterCount === 0
-      ? "No filters applied"
-      : `${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} applied`;
   const showPagination = totalPages > 1;
 
   return (
@@ -632,112 +614,48 @@ function TransactionsView() {
           </CardAction>
         </CardHeader>
         <CardContent className="max-sm:px-0">
-          <form
-            onSubmit={handleFiltersSubmit}
-            className="mb-4 rounded-md border"
+          <FilterPanel
+            expanded={filtersExpanded}
+            onExpandedChange={setFiltersExpanded}
+            activeCount={activeFilterCount}
+            dirty={filtersDirty}
+            busy={pageLoading}
+            resetDisabled={activeFilterCount === 0 && !filtersDirty}
+            onApply={() => void applyFilters()}
+            onReset={() => void resetFilters()}
+            className="mb-4"
           >
-            <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-expanded={filtersExpanded}
-                aria-controls="transactions-filters-panel"
-                onClick={() => setFiltersExpanded((expanded) => !expanded)}
-                className="-ml-1.5 gap-1.5"
-              >
-                <ListFilterIcon />
-                Filters
-                {activeFilterCount > 0 && (
-                  <span className="text-2xs bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full font-semibold tabular-nums">
-                    {activeFilterCount}
-                  </span>
-                )}
-                <ChevronDownIcon
-                  className={cn(
-                    "text-muted-foreground transition-transform duration-200",
-                    filtersExpanded && "rotate-180",
-                  )}
-                />
-              </Button>
-              {!filtersExpanded && (
-                <span className="text-muted-foreground truncate text-xs">
-                  {activeFilterLabel}
-                </span>
-              )}
+            <FilterSearchField
+              id={searchId}
+              value={filterDraft.search}
+              onChange={(search) => patchFilterDraft({ search })}
+            />
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <StatusTypeDirectionControls
+                draft={filterDraft}
+                onPatch={patchFilterDraft}
+              />
             </div>
 
-            <div
-              id="transactions-filters-panel"
-              inert={!filtersExpanded}
-              className={cn(
-                "grid transition-[grid-template-rows] duration-200 ease-in-out",
-                filtersExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-              )}
-            >
-              <div className="overflow-hidden">
-                <div className="space-y-3 p-3 pt-2">
-                  <FilterSearchField
-                    id={searchId}
-                    value={filterDraft.search}
-                    onChange={(search) => patchFilterDraft({ search })}
-                  />
-
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <StatusTypeDirectionControls
-                      draft={filterDraft}
-                      onPatch={patchFilterDraft}
-                    />
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <DateRangeFilters
-                      draft={filterDraft}
-                      onPatch={patchFilterDraft}
-                      startDateId={startDateId}
-                      endDateId={endDateId}
-                    />
-                  </div>
-
-                  <AmountAndAccountFilters
-                    draft={filterDraft}
-                    onPatch={patchFilterDraft}
-                    funds={funds}
-                    wallets={wallets}
-                    minAmountId={minAmountId}
-                    maxAmountId={maxAmountId}
-                  />
-
-                  <div className="border-border flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="submit"
-                        disabled={pageLoading || !filtersDirty}
-                      >
-                        <CheckIcon />
-                        {filtersDirty ? "Apply" : "Applied"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => void resetFilters()}
-                        disabled={
-                          pageLoading ||
-                          (activeFilterCount === 0 && !filtersDirty)
-                        }
-                      >
-                        <RotateCcwIcon />
-                        Reset
-                      </Button>
-                      <span className="text-muted-foreground text-xs">
-                        {activeFilterLabel}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <DateRangeFilters
+                draft={filterDraft}
+                onPatch={patchFilterDraft}
+                startDateId={startDateId}
+                endDateId={endDateId}
+              />
             </div>
-          </form>
+
+            <AmountAndAccountFilters
+              draft={filterDraft}
+              onPatch={patchFilterDraft}
+              funds={funds}
+              wallets={wallets}
+              minAmountId={minAmountId}
+              maxAmountId={maxAmountId}
+            />
+          </FilterPanel>
 
           {showPagination && <TransactionsPagination {...paginationProps} />}
 
