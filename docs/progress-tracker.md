@@ -89,7 +89,7 @@ Notes.
 | G17 | Six manual Refresh buttons                   | done   | Setup cards show Refresh only after a failed load; Overview, Transactions and Analytics keep one each.                    |
 | G21 | Small touch targets, hover-only explanations | done   |                                                                                                                           |
 | G23 | Detail control N/A and all-disabled states   | done   |                                                                                                                           |
-| G26 | Analytics and Transactions filters differ    | todo   |                                                                                                                           |
+| G26 | Analytics and Transactions filters differ    | done   | FilterPanel in filter-controls.tsx; Analytics loses its Filters card.                                                     |
 | G42 | Clear pending has no undo                    | todo   |                                                                                                                           |
 
 ## 6. Copy

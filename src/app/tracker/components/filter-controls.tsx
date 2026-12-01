@@ -1,8 +1,14 @@
 "use client";
 
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ListFilterIcon,
+  RotateCcwIcon,
+  SearchIcon,
+} from "lucide-react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { AmountInput } from "@/app/tracker/components/amount-input";
@@ -462,5 +468,113 @@ export function AmountAndAccountFilters(args: {
         />
       </div>
     </div>
+  );
+}
+
+/** The collapsible filter form both Transactions and Analytics use. */
+export function FilterPanel(args: {
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  activeCount: number;
+  dirty: boolean;
+  busy: boolean;
+  /** Reset has nothing to undo: no filters applied and none drafted. */
+  resetDisabled: boolean;
+  onApply: () => void;
+  onReset: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const {
+    expanded,
+    onExpandedChange,
+    activeCount,
+    dirty,
+    busy,
+    resetDisabled,
+    onApply,
+    onReset,
+    className,
+    children,
+  } = args;
+  const panelId = useId();
+  const activeLabel =
+    activeCount === 0
+      ? "No filters applied"
+      : `${activeCount} filter${activeCount === 1 ? "" : "s"} applied`;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply();
+      }}
+      className={cn("rounded-md border", className)}
+    >
+      <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => onExpandedChange(!expanded)}
+          className="-ml-1.5 gap-1.5"
+        >
+          <ListFilterIcon />
+          Filters
+          {activeCount > 0 && (
+            <span className="text-2xs bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full font-semibold tabular-nums">
+              {activeCount}
+            </span>
+          )}
+          <ChevronDownIcon
+            className={cn(
+              "text-muted-foreground transition-transform duration-200",
+              expanded && "rotate-180",
+            )}
+          />
+        </Button>
+        {!expanded && (
+          <span className="text-muted-foreground truncate text-xs">
+            {activeLabel}
+          </span>
+        )}
+      </div>
+
+      <div
+        id={panelId}
+        inert={!expanded}
+        className={cn(
+          "grid transition-[grid-template-rows] duration-200 ease-in-out",
+          expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
+      >
+        <div className="overflow-hidden">
+          <div className="space-y-3 p-3 pt-2">
+            {children}
+
+            <div className="border-border flex flex-wrap items-center gap-2 border-t pt-3">
+              <Button type="submit" disabled={busy || !dirty}>
+                <CheckIcon />
+                {dirty ? "Apply" : "Applied"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onReset}
+                disabled={busy || resetDisabled}
+              >
+                <RotateCcwIcon />
+                Reset
+              </Button>
+              <span className="text-muted-foreground text-xs">
+                {activeLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
   );
 }

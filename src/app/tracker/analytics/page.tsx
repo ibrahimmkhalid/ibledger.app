@@ -1,11 +1,7 @@
 "use client";
 
 import {
-  CheckIcon,
-  ChevronDownIcon,
-  ListFilterIcon,
   RefreshCwIcon,
-  RotateCcwIcon,
   TrendingDownIcon,
   TrendingUpDownIcon,
   TrendingUpIcon,
@@ -15,14 +11,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -73,6 +62,7 @@ import type {
   TrendMode,
 } from "@/app/tracker/analytics/types";
 import {
+  FilterPanel,
   FilterSearchField,
   MultiSelectDropdown,
   SegmentedControl,
@@ -292,11 +282,6 @@ export default function AnalyticsPage() {
       : summary && summary.net < 0
         ? "spending"
         : "neutral";
-  const activeFilterLabel =
-    activeFilterCount === 0
-      ? "No filters applied"
-      : `${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} applied`;
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -313,136 +298,75 @@ export default function AnalyticsPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
-          <CardDescription>{activeFilterLabel}</CardDescription>
-          <CardAction>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-expanded={filtersExpanded}
-              aria-controls="analytics-filters-panel"
-              onClick={() => setFiltersExpanded((expanded) => !expanded)}
+      <FilterPanel
+        expanded={filtersExpanded}
+        onExpandedChange={setFiltersExpanded}
+        activeCount={activeFilterCount}
+        dirty={filtersDirty}
+        busy={pageLoading}
+        resetDisabled={isDefaultAnalyticsFilters(filters) && !filtersDirty}
+        onApply={() => void applyFilters()}
+        onReset={() => void resetFilters()}
+      >
+        <FilterSearchField
+          id={searchId}
+          value={filterDraft.search}
+          onChange={(search) => patchFilterDraft({ search })}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={dateRangeId}>Date range</Label>
+            <Select
+              value={filterDraft.datePreset}
+              onValueChange={(value) =>
+                patchFilterDraft({
+                  datePreset: value as DateRangePreset,
+                  ...dateRangeForPreset(value as DateRangePreset),
+                })
+              }
             >
-              <ListFilterIcon />
-              {activeFilterCount > 0 && (
-                <span className="bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums">
-                  {activeFilterCount}
-                </span>
-              )}
-              <ChevronDownIcon
-                className={cn(
-                  "text-muted-foreground transition-transform duration-200",
-                  filtersExpanded && "rotate-180",
-                )}
-              />
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void applyFilters();
-            }}
-            id="analytics-filters-panel"
-            inert={!filtersExpanded}
-            className={cn(
-              "grid transition-[grid-template-rows] duration-200 ease-in-out",
-              filtersExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-            )}
-          >
-            <div className="overflow-hidden">
-              <div className="flex flex-col gap-3">
-                <FilterSearchField
-                  id={searchId}
-                  value={filterDraft.search}
-                  onChange={(search) => patchFilterDraft({ search })}
-                />
+              <SelectTrigger id={dateRangeId} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DATE_RANGE_PRESETS.map((preset) => (
+                  <SelectItem key={preset.value} value={preset.value}>
+                    {preset.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor={dateRangeId}>Date range</Label>
-                    <Select
-                      value={filterDraft.datePreset}
-                      onValueChange={(value) =>
-                        patchFilterDraft({
-                          datePreset: value as DateRangePreset,
-                          ...dateRangeForPreset(value as DateRangePreset),
-                        })
-                      }
-                    >
-                      <SelectTrigger id={dateRangeId} className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {DATE_RANGE_PRESETS.map((preset) => (
-                          <SelectItem key={preset.value} value={preset.value}>
-                            {preset.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+          {detailOptions.length > 1 && (
+            <SegmentedControl<GranularityLevel>
+              label="Detail"
+              value={resolvedDraft.granularityLevel}
+              onChange={(granularityLevel) =>
+                patchFilterDraft({ granularityLevel })
+              }
+              options={detailOptions}
+            />
+          )}
 
-                  {detailOptions.length > 1 && (
-                    <SegmentedControl<GranularityLevel>
-                      label="Detail"
-                      value={resolvedDraft.granularityLevel}
-                      onChange={(granularityLevel) =>
-                        patchFilterDraft({ granularityLevel })
-                      }
-                      options={detailOptions}
-                    />
-                  )}
+          <MultiSelectDropdown
+            label="Funds"
+            allLabel="All funds"
+            options={funds}
+            selectedIds={filterDraft.fundIds}
+            onChange={(fundIds) => patchFilterDraft({ fundIds })}
+          />
 
-                  <MultiSelectDropdown
-                    label="Funds"
-                    allLabel="All funds"
-                    options={funds}
-                    selectedIds={filterDraft.fundIds}
-                    onChange={(fundIds) => patchFilterDraft({ fundIds })}
-                  />
-
-                  <MultiSelectDropdown
-                    label="Wallets"
-                    allLabel="All wallets"
-                    options={wallets}
-                    selectedIds={filterDraft.walletIds}
-                    onChange={(walletIds) => patchFilterDraft({ walletIds })}
-                  />
-                </div>
-              </div>
-
-              <div className="border-border mt-3 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="submit" disabled={pageLoading || !filtersDirty}>
-                    <CheckIcon />
-                    {filtersDirty ? "Apply" : "Applied"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => void resetFilters()}
-                    disabled={
-                      pageLoading ||
-                      (isDefaultAnalyticsFilters(filters) && !filtersDirty)
-                    }
-                  >
-                    <RotateCcwIcon />
-                    Reset
-                  </Button>
-                </div>
-                <span className="text-muted-foreground text-xs">
-                  {activeFilterLabel}
-                </span>
-              </div>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <MultiSelectDropdown
+            label="Wallets"
+            allLabel="All wallets"
+            options={wallets}
+            selectedIds={filterDraft.walletIds}
+            onChange={(walletIds) => patchFilterDraft({ walletIds })}
+          />
+        </div>
+      </FilterPanel>
 
       <div
         className={cn(
