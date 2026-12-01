@@ -309,19 +309,21 @@ export function WalletsCard(args: {
             <CardTitle>Wallets</CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               {stale && (
-                <span className="text-muted-foreground text-xs">
-                  Out of date
-                </span>
+                <>
+                  <span className="text-muted-foreground text-xs">
+                    Out of date
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void reload()}
+                    disabled={busy}
+                  >
+                    <RefreshCwIcon />
+                    Refresh
+                  </Button>
+                </>
               )}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void reload()}
-                disabled={busy}
-              >
-                <RefreshCwIcon />
-                Refresh
-              </Button>
               <Button size="sm" onClick={openCreate} disabled={locked}>
                 <PlusIcon />
                 New wallet
