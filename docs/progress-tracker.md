@@ -81,7 +81,7 @@ Notes.
 | ID  | Finding                                      | Status | Notes                                                                                                    |
 | --- | -------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- |
 | G6  | Transaction filters in the URL               | done   | URL read once on mount, written with history.replaceState on each load. Apply/Applied kept; no debounce. |
-| G7  | Overview rows link to filtered Transactions  | todo   |                                                                                                          |
+| G7  | Overview rows link to filtered Transactions  | done   |                                                                                                          |
 | G16 | Setup and onboarding use four editing models | todo   |                                                                                                          |
 | G39 | Analytics drops empty periods                | todo   |                                                                                                          |
 | G43 | Trend charts drop series after the sixth     | todo   |                                                                                                          |
