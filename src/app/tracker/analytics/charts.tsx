@@ -340,6 +340,7 @@ const PLOT_CONFIG: PlotParams["config"] = {
   displaylogo: false,
   scrollZoom: false,
   displayModeBar: false,
+  showTips: false,
   modeBarButtonsToRemove: ["lasso2d", "select2d"],
   toImageButtonOptions: {
     format: "png",
