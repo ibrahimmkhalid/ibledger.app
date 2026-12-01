@@ -1,4 +1,9 @@
-import type { TransactionEvent } from "@/app/tracker/types";
+import type {
+  Fund,
+  TransactionEvent,
+  TransactionLine,
+  Wallet,
+} from "@/app/tracker/types";
 
 export function sumWalletDelta(children: TransactionEvent["children"]) {
   return children
@@ -58,4 +63,49 @@ export function isIncomeLike(ev: TransactionEvent) {
 
   // Small amounts can split to $0.00 postings, so only negatives are out.
   return allocations.every((c) => Number(c.amount) >= 0);
+}
+
+type LiveEntries = { wallets: Pick<Wallet, "id">[]; funds: Pick<Fund, "id">[] };
+
+type LineRefs = Pick<
+  TransactionLine,
+  "walletId" | "walletName" | "fundId" | "fundName"
+>;
+
+function isGone(id: number | null, liveIds: Set<number>) {
+  return id !== null && !liveIds.has(id);
+}
+
+function liveIdSets(live: LiveEntries) {
+  return {
+    walletIds: new Set(live.wallets.map((w) => w.id)),
+    fundIds: new Set(live.funds.map((f) => f.id)),
+  };
+}
+
+export function usesDeletedEntry(ev: TransactionEvent, live: LiveEntries) {
+  const { walletIds, fundIds } = liveIdSets(live);
+  const lines: LineRefs[] = ev.children.length > 0 ? ev.children : [ev];
+  return lines.some(
+    (l) => isGone(l.walletId, walletIds) || isGone(l.fundId, fundIds),
+  );
+}
+
+export function markDeletedEntries(
+  events: TransactionEvent[],
+  live: LiveEntries,
+): TransactionEvent[] {
+  const { walletIds, fundIds } = liveIdSets(live);
+  const mark = <T extends LineRefs>(line: T): T => ({
+    ...line,
+    walletName:
+      line.walletName && isGone(line.walletId, walletIds)
+        ? `${line.walletName} (deleted)`
+        : line.walletName,
+    fundName:
+      line.fundName && isGone(line.fundId, fundIds)
+        ? `${line.fundName} (deleted)`
+        : line.fundName,
+  });
+  return events.map((ev) => ({ ...mark(ev), children: ev.children.map(mark) }));
 }

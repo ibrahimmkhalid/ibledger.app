@@ -280,8 +280,7 @@ export default function OnboardingPage() {
   async function deleteWallet(wallet: Wallet) {
     const ok = await confirm({
       title: `Delete "${wallet.name}"?`,
-      description:
-        "This wallet and its history will be removed. You can't undo this.",
+      description: "Its past transactions stay. You can't undo this.",
       confirmLabel: "Delete wallet",
       destructive: true,
     });
@@ -338,7 +337,7 @@ export default function OnboardingPage() {
   async function deleteFund(fund: Fund) {
     const ok = await confirm({
       title: `Delete "${fund.name}"?`,
-      description: "This fund will be removed. You can't undo this.",
+      description: "Its past transactions stay. You can't undo this.",
       confirmLabel: "Delete fund",
       destructive: true,
     });

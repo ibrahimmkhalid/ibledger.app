@@ -39,6 +39,7 @@ import { useConfirm } from "@/app/tracker/components/confirm-dialog";
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
+import { markDeletedEntries } from "@/app/tracker/lib/events";
 import { fmtAmount } from "@/app/tracker/lib/format";
 import { CircleCheckIcon } from "lucide-react";
 import type {
@@ -351,7 +352,10 @@ export default function TrackerPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
-              {events.slice(0, 10).map((ev) => (
+              {markDeletedEntries(events.slice(0, 10), {
+                wallets,
+                funds,
+              }).map((ev) => (
                 <TransactionEventCard
                   key={ev.id}
                   event={ev}
