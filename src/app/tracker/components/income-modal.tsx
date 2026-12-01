@@ -121,6 +121,7 @@ export function IncomeModal(args: {
   const dateId = useId();
   const descriptionId = useId();
   const amountId = useId();
+  const pendingId = useId();
 
   const readOnly = Boolean(initialEvent) && !editing;
 
@@ -231,21 +232,16 @@ export function IncomeModal(args: {
               </div>
             </div>
 
-            <div
-              className={
-                isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
-              }
-            >
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={amountId}>Amount</Label>
-                <AmountInput
-                  id={amountId}
-                  value={amount}
-                  onValueChange={setAmount}
-                  disabled={readOnly}
-                  placeholder="$0.00"
-                />
-              </div>
+            <div className={cn("flex flex-col gap-2", isMobile && "mt-3")}>
+              <Label htmlFor={amountId}>Amount</Label>
+              <AmountInput
+                id={amountId}
+                value={amount}
+                onValueChange={setAmount}
+                disabled={readOnly}
+                placeholder="$0.00"
+                autoFocus={!initialEvent}
+              />
             </div>
 
             {!readOnly && preview.length > 0 && (
@@ -280,8 +276,9 @@ export function IncomeModal(args: {
                   : "flex items-center justify-between rounded-md border px-3 py-2"
               }
             >
-              <div className="text-sm font-medium">Pending</div>
+              <Label htmlFor={pendingId}>Pending</Label>
               <Switch
+                id={pendingId}
                 checked={isPending}
                 onCheckedChange={setIsPending}
                 disabled={readOnly}
