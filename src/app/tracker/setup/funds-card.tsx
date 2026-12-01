@@ -67,6 +67,9 @@ function canDeleteFund(
   if (d.isSavings) return { ok: false, reason: "Savings can't be deleted" };
   if (!d.id) return { ok: true };
   const raw = Number(d.rawBalanceWithPending ?? d.balanceWithPending);
+  if (holdsMoney(raw) && raw < 0) {
+    return { ok: false, reason: `Overspent by ${fmtAmount(-raw)}` };
+  }
   if (holdsMoney(raw)) {
     return {
       ok: false,

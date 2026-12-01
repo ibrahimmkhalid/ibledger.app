@@ -20,12 +20,12 @@ Notes.
 
 ## 1. Safety
 
-| ID  | Finding                                                     | Status | Notes |
-| --- | ----------------------------------------------------------- | ------ | ----- |
-| G1  | Details dialog opens with focus on Delete                   | done   |       |
-| G13 | Deleted wallets and funds are unmarked in history           | done   |       |
-| G14 | Overspent fund shows $0.00 but "still holds money"          | todo   |       |
-| G25 | Entries on a deleted wallet or fund fail on edit; lock them | todo   |       |
+| ID  | Finding                                                     | Status | Notes                                     |
+| --- | ----------------------------------------------------------- | ------ | ----------------------------------------- |
+| G1  | Details dialog opens with focus on Delete                   | done   |                                           |
+| G13 | Deleted wallets and funds are unmarked in history           | done   |                                           |
+| G14 | Overspent fund shows $0.00 but "still holds money"          | done   | Setup only; onboarding is rebuilt in G16. |
+| G25 | Entries on a deleted wallet or fund fail on edit; lock them | todo   |                                           |
 
 ## 2. Income shares
 
