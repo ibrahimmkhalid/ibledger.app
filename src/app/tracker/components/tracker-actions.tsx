@@ -19,11 +19,17 @@ export function TrackerActions(props: {
         variant="outline"
         onClick={props.onRefresh}
         disabled={props.disabled || props.refreshing}
+        aria-label="Refresh"
       >
         <RefreshCwIcon className={cn(props.refreshing && "animate-spin")} />
-        Refresh
+        <span className="hidden sm:inline">Refresh</span>
       </Button>
-      <Button onClick={props.onAddTransaction} disabled={props.disabled}>
+      {/* Phones have the floating button instead. */}
+      <Button
+        onClick={props.onAddTransaction}
+        disabled={props.disabled}
+        className="hidden sm:inline-flex"
+      >
         <PlusIcon />
         Add transaction
       </Button>
