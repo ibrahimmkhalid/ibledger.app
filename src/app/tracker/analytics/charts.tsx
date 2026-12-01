@@ -561,6 +561,20 @@ const MIN_TICK_GAP_PX = 14;
 const CASHFLOW_AXIS_PADDING = 1.08;
 const CASHFLOW_MARGIN = { t: 10, r: 20, b: 52, l: 74 };
 
+// About three round ticks a side, labelled like the log axis.
+function linearAxisTicks(maxAmount: number) {
+  const rough = maxAmount / 3;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step =
+    [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? rough;
+  const count = Math.floor((maxAmount * CASHFLOW_AXIS_PADDING) / step);
+  const values = Array.from(
+    { length: count * 2 + 1 },
+    (_, i) => (i - count) * step,
+  );
+  return { tickvals: values, ticktext: values.map(compactAxisAmount) };
+}
+
 function cashflowAxisTicks(maxAmount: number, plotHeightPx: number) {
   const candidates = [
     10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000,
@@ -653,10 +667,12 @@ export function cashflowNetPlot(
 
   const maxAbsNet = Math.max(1, ...data.map((point) => Math.abs(point.net)));
   const yMax = log ? symlogAmount(maxAbsNet) : maxAbsNet;
-  const yTicks = cashflowAxisTicks(
-    maxAbsNet,
-    height - CASHFLOW_MARGIN.t - CASHFLOW_MARGIN.b,
-  );
+  const yTicks = log
+    ? cashflowAxisTicks(
+        maxAbsNet,
+        height - CASHFLOW_MARGIN.t - CASHFLOW_MARGIN.b,
+      )
+    : linearAxisTicks(maxAbsNet);
 
   return {
     data: [
@@ -686,13 +702,9 @@ export function cashflowNetPlot(
         title: { text: "" },
         automargin: true,
         range: [-yMax * CASHFLOW_AXIS_PADDING, yMax * CASHFLOW_AXIS_PADDING],
-        ...(log
-          ? {
-              tickmode: "array" as const,
-              tickvals: yTicks.tickvals,
-              ticktext: yTicks.ticktext,
-            }
-          : { tickprefix: "$", separatethousands: true }),
+        tickmode: "array",
+        tickvals: yTicks.tickvals,
+        ticktext: yTicks.ticktext,
         tickfont: mutedTickFont(theme),
         gridcolor: theme.border,
         zeroline: true,
