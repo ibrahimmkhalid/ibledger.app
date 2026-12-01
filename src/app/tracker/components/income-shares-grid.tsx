@@ -56,7 +56,7 @@ function Total(args: { value: number; muted?: boolean }) {
 
 function EntryLabel(args: {
   name: string;
-  color: string;
+  color?: string;
   hatched?: boolean;
   muted: boolean;
 }) {
@@ -67,7 +67,7 @@ function EntryLabel(args: {
         args.muted && "text-muted-foreground",
       )}
     >
-      <Swatch color={args.color} hatched={args.hatched} />
+      {args.color && <Swatch color={args.color} hatched={args.hatched} />}
       <span className="truncate">{args.name}</span>
     </span>
   );
@@ -159,11 +159,7 @@ export function IncomeSharesGrid(args: {
     />
   );
   const walletLabel = (wallet: GridWallet) => (
-    <EntryLabel
-      name={wallet.name}
-      color={seriesColorForKey(String(wallet.id)).bg}
-      muted={walletTotal(wallet.id) === 0}
-    />
+    <EntryLabel name={wallet.name} muted={walletTotal(wallet.id) === 0} />
   );
   const cellArgs = (fund: GridFund, wallet: GridWallet): CellArgs => ({
     fund,

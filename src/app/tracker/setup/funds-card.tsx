@@ -266,7 +266,11 @@ export function FundsCard(args: {
                 <TableRow key={f.key}>
                   <TableCell>
                     <Swatch
-                      color={seriesColorForKey(f.key, f.isSavings).bg}
+                      color={
+                        f.id
+                          ? seriesColorForKey(String(f.id), f.isSavings).bg
+                          : "var(--border)"
+                      }
                       hatched={f.isSavings}
                     />
                   </TableCell>
