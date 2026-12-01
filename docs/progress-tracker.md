@@ -50,7 +50,7 @@ Notes.
 | G8  | Filter panels open by default                          | done   |                                                          |
 | G4  | Enter does not save in any dialog                      | done   | Dialogs only. Enter in a Setup fund name is left to G16. |
 | G9  | Phone header stacks three buttons                      | done   |                                                          |
-| G36 | Overview wallet order is undefined                     | todo   |                                                          |
+| G36 | Overview wallet order is undefined                     | done   |                                                          |
 | G11 | Amount sits on the meta line                           | todo   |                                                          |
 | G12 | Pending is shown only as italics                       | todo   |                                                          |
 | G15 | Add income: half-width amount, focus, unlabeled switch | todo   |                                                          |

@@ -56,7 +56,8 @@ export async function GET() {
             ),
           )
           .where(and(eq(wallets.userId, user.id), isNull(wallets.deletedAt)))
-          .groupBy(wallets.id, wallets.name),
+          .groupBy(wallets.id, wallets.name)
+          .orderBy(asc(wallets.id)),
         db
           .select({
             id: transactions.id,
