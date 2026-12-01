@@ -38,10 +38,11 @@ export function IncomeModal(args: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialEvent?: TransactionEvent | null;
+  locked?: boolean;
   onSaved?: () => void | Promise<void>;
   onDeleted?: () => void | Promise<void>;
 }) {
-  const { open, onOpenChange, initialEvent, onSaved, onDeleted } = args;
+  const { open, onOpenChange, initialEvent, locked, onSaved, onDeleted } = args;
 
   const { busy, error, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
@@ -275,6 +276,7 @@ export function IncomeModal(args: {
           <EventModalActions
             hasInitialEvent={Boolean(initialEvent)}
             editing={editing}
+            locked={locked}
             busy={busy}
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}

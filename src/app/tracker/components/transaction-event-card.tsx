@@ -11,13 +11,14 @@ import {
 import { fmtAmount, fmtDateShort } from "@/app/tracker/lib/format";
 import type { TransactionEvent } from "@/app/tracker/types";
 
-import { CoinsIcon, TagIcon, TagsIcon } from "lucide-react";
+import { CoinsIcon, LockIcon, TagIcon, TagsIcon } from "lucide-react";
 
 export function TransactionEventCard(args: {
   event: TransactionEvent;
+  locked: boolean;
   onClick: () => void;
 }) {
-  const { event: ev, onClick } = args;
+  const { event: ev, locked, onClick } = args;
 
   const net = computeEventDisplayAmount(ev);
   const walletName = computeEventWalletName(ev);
@@ -42,7 +43,14 @@ export function TransactionEventCard(args: {
               <span className="tabular-nums">{meta}</span>
               {ev.isPending && <span> · pending</span>}
             </div>
-            <div className="text-sm tabular-nums">
+            <div className="flex items-center gap-1 text-sm tabular-nums">
+              {locked && (
+                <LockIcon
+                  role="img"
+                  aria-label="Locked"
+                  className="text-muted-foreground size-3 shrink-0"
+                />
+              )}
               <span className={net < 0 ? "text-destructive" : ""}>
                 {fmtAmount(net)}
               </span>

@@ -39,7 +39,7 @@ import { useConfirm } from "@/app/tracker/components/confirm-dialog";
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
-import { markDeletedEntries } from "@/app/tracker/lib/events";
+import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
 import { fmtAmount } from "@/app/tracker/lib/format";
 import { CircleCheckIcon } from "lucide-react";
 import type {
@@ -359,6 +359,7 @@ export default function TrackerPage() {
                 <TransactionEventCard
                   key={ev.id}
                   event={ev}
+                  locked={usesDeletedEntry(ev, { wallets, funds })}
                   onClick={() => openDetails(ev)}
                 />
               ))}

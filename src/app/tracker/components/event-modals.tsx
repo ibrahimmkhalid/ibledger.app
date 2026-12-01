@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 
-import { isIncomeLike } from "@/app/tracker/lib/events";
+import { isIncomeLike, usesDeletedEntry } from "@/app/tracker/lib/events";
 import type { Fund, TransactionEvent, Wallet } from "@/app/tracker/types";
 
 const TransactionModal = dynamic(
@@ -49,6 +49,9 @@ export function EventModals(args: {
   } = args;
 
   const detailsIsIncome = detailsEvent ? isIncomeLike(detailsEvent) : false;
+  const detailsLocked = detailsEvent
+    ? usesDeletedEntry(detailsEvent, { wallets, funds })
+    : false;
 
   const closeDetails = (open: boolean) => {
     if (!open) onDetailsEventChange(null);
@@ -91,6 +94,7 @@ export function EventModals(args: {
         wallets={wallets}
         funds={funds}
         initialEvent={detailsEvent}
+        locked={detailsLocked}
         onSaved={() => afterDetails("Transaction updated")}
         onDeleted={() => afterDetails("Transaction deleted")}
       />
@@ -100,6 +104,7 @@ export function EventModals(args: {
         open={Boolean(detailsEvent) && detailsIsIncome}
         onOpenChange={closeDetails}
         initialEvent={detailsEvent}
+        locked={detailsLocked}
         onSaved={() => afterDetails("Income updated")}
         onDeleted={() => afterDetails("Income deleted")}
       />

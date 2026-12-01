@@ -127,6 +127,7 @@ export function TransactionModal(args: {
   wallets: Wallet[];
   funds: Fund[];
   initialEvent?: TransactionEvent | null;
+  locked?: boolean;
   onSaved?: () => void | Promise<void>;
   onDeleted?: () => void | Promise<void>;
 }) {
@@ -136,6 +137,7 @@ export function TransactionModal(args: {
     wallets,
     funds,
     initialEvent,
+    locked,
     onSaved,
     onDeleted,
   } = args;
@@ -792,6 +794,7 @@ export function TransactionModal(args: {
           <EventModalActions
             hasInitialEvent={Boolean(initialEvent)}
             editing={editing}
+            locked={locked}
             busy={busy}
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}

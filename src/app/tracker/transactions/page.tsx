@@ -59,7 +59,7 @@ import { TransactionsPagination } from "@/app/tracker/components/transactions-pa
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
-import { markDeletedEntries } from "@/app/tracker/lib/events";
+import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
 import {
   DEFAULT_TRANSACTIONS_FILTERS,
   appendTransactionFilterParams,
@@ -750,6 +750,7 @@ export default function TransactionsPage() {
                 <TransactionEventCard
                   key={ev.id}
                   event={ev}
+                  locked={usesDeletedEntry(ev, { wallets, funds })}
                   onClick={() => openDetails(ev)}
                 />
               ))
