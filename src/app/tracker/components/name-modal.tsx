@@ -9,37 +9,35 @@ import { Label } from "@/components/ui/label";
 import { ResponsiveModal } from "@/app/tracker/components/responsive-modal";
 import { cn } from "@/lib/utils";
 
-export type WalletFormState = {
-  name: string;
-};
-
-export function WalletModal(args: {
+/** Names a new wallet or fund. */
+export function NameModal(args: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  initial?: WalletFormState;
+  noun: "wallet" | "fund";
+  placeholder: string;
   busy: boolean;
   /** Rejecting shows the reason inline; the caller need not toast it. */
-  onSave: (data: WalletFormState) => void | Promise<void>;
+  onSave: (name: string) => void | Promise<void>;
 }) {
-  const { open, onOpenChange, title, initial, busy, onSave } = args;
-  const [name, setName] = useState(initial?.name ?? "");
+  const { open, onOpenChange, title, noun, placeholder, busy, onSave } = args;
+  const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const nameId = useId();
   const nameErrorId = useId();
 
   async function save() {
     if (!name.trim()) {
-      setNameError("Give the wallet a name");
+      setNameError(`Give the ${noun} a name`);
       return;
     }
 
     setNameError(null);
     try {
-      await onSave({ name });
+      await onSave(name);
     } catch (error) {
       setNameError(
-        error instanceof Error ? error.message : "Couldn't save this wallet",
+        error instanceof Error ? error.message : `Couldn't save this ${noun}`,
       );
     }
   }
@@ -61,7 +59,7 @@ export function WalletModal(args: {
                 setName(e.target.value);
                 setNameError(null);
               }}
-              placeholder="e.g. Checking"
+              placeholder={placeholder}
               aria-invalid={nameError ? true : undefined}
               aria-describedby={nameError ? nameErrorId : undefined}
               className={cn(nameError && "border-destructive")}
