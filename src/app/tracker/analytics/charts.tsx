@@ -670,7 +670,8 @@ export function trendPlot(
 
       const mainTrace = {
         type: "scatter" as const,
-        mode: "lines" as const,
+        // A line needs two points; a dot shows the lone one.
+        mode: x.length < 3 ? "lines+markers" : "lines",
         name: item.name,
         x,
         y: values,

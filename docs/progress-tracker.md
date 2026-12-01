@@ -55,7 +55,7 @@ Notes.
 | G12 | Pending is shown only as italics                       | done   |                                                                                                                 |
 | G15 | Add income: half-width amount, focus, unlabeled switch | done   |                                                                                                                 |
 | G35 | Signing in lands on the marketing page                 | done   | afterSignOutUrl moved to ClerkProvider.                                                                         |
-| G24 | Trend charts draw nothing for one data point           | todo   |                                                                                                                 |
+| G24 | Trend charts draw nothing for one data point           | done   |                                                                                                                 |
 | G40 | Dotted average lines; hide by default                  | todo   |                                                                                                                 |
 | G28 | Income amounts aren't green                            | todo   |                                                                                                                 |
 | G30 | Funds card "Previously saved" box                      | todo   |                                                                                                                 |
