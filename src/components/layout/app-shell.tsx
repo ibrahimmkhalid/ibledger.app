@@ -178,12 +178,12 @@ export function AppShell(args: {
             ) : (
               <>
                 <SignedOut>
-                  <SignInButton>
+                  <SignInButton forceRedirectUrl="/tracker">
                     <Button variant="outline" size="sm">
                       Sign in
                     </Button>
                   </SignInButton>
-                  <SignUpButton>
+                  <SignUpButton forceRedirectUrl="/tracker">
                     <Button size="sm">Sign up</Button>
                   </SignUpButton>
                 </SignedOut>
@@ -199,7 +199,7 @@ export function AppShell(args: {
                       Open your ledger
                     </Link>
                   )}
-                  <UserButton afterSignOutUrl="/" />
+                  <UserButton />
                 </SignedIn>
               </>
             )}

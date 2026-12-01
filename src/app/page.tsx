@@ -72,12 +72,12 @@ function PrimaryCta() {
         </Button>
       </SignedIn>
       <SignedOut>
-        <SignUpButton>
+        <SignUpButton forceRedirectUrl="/tracker">
           <Button size="lg" className={heroCtaClass}>
             Start your ledger
           </Button>
         </SignUpButton>
-        <SignInButton>
+        <SignInButton forceRedirectUrl="/tracker">
           <Button variant="outline" size="lg" className={heroCtaClass}>
             Sign in
           </Button>
