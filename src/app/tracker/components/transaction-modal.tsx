@@ -30,6 +30,7 @@ import { apiJson } from "@/app/tracker/lib/api";
 import { useBusy } from "@/app/tracker/components/use-busy";
 import {
   fmtAmount,
+  fmtDateShort,
   isoToday,
   toDateInputValue,
 } from "@/app/tracker/lib/format";
@@ -814,32 +815,41 @@ export function TransactionModal(args: {
               />
             )}
 
-            <div
-              className={
-                isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
-              }
-            >
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={dateId}>Date</Label>
-                <Input
-                  id={dateId}
-                  type="date"
-                  value={occurredAt}
-                  onChange={(e) => setOccurredAt(e.target.value)}
-                  disabled={readOnly}
-                />
+            {readOnly && initialEvent ? (
+              <div className={cn("flex flex-col gap-0.5", isMobile && "mt-3")}>
+                <div className="text-sm font-medium">
+                  {initialEvent.description ?? "(no description)"}
+                </div>
+                <div className="text-muted-foreground text-xs">
+                  {fmtDateShort(initialEvent.occurredAt)}
+                </div>
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={descriptionId}>Description</Label>
-                <Input
-                  id={descriptionId}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Grocery run"
-                  disabled={readOnly}
-                />
+            ) : (
+              <div
+                className={
+                  isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
+                }
+              >
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={dateId}>Date</Label>
+                  <Input
+                    id={dateId}
+                    type="date"
+                    value={occurredAt}
+                    onChange={(e) => setOccurredAt(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={descriptionId}>Description</Label>
+                  <Input
+                    id={descriptionId}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="e.g. Grocery run"
+                  />
+                </div>
               </div>
-            </div>
+            )}
             {renderBreakdown(isMobile)}
             {mode === "move"
               ? renderMoveForm(isMobile)
