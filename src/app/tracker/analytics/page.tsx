@@ -40,6 +40,8 @@ import {
   SpendingBars,
   StatCard,
   AverageToggle,
+  CashflowScaleToggle,
+  type CashflowScale,
   HiddenSeriesNote,
   TrendModeToggle,
   cashflowNetPlot,
@@ -99,6 +101,7 @@ export default function AnalyticsPage() {
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
   const [trendMode, setTrendMode] = useState<TrendMode>("cumulative");
   const [showAverage, setShowAverage] = useState(false);
+  const [cashflowScale, setCashflowScale] = useState<CashflowScale>("log");
   const plotTheme = usePlotTheme();
 
   const dataBounds = useMemo(
@@ -245,7 +248,12 @@ export default function AnalyticsPage() {
   const summary = analytics?.summary;
   const groupBy = analytics?.groupBy ?? "month";
   const timeSeries = analytics?.timeSeries ?? [];
-  const cashflowNetChart = cashflowNetPlot(timeSeries, plotTheme, 360);
+  const cashflowNetChart = cashflowNetPlot(
+    timeSeries,
+    plotTheme,
+    360,
+    cashflowScale,
+  );
   const walletTrendChart = trendPlot(
     analytics?.walletSeries ?? [],
     groupBy,
@@ -467,6 +475,12 @@ export default function AnalyticsPage() {
 
         <ExpandableChartCard
           title="Cash flow"
+          action={
+            <CashflowScaleToggle
+              value={cashflowScale}
+              onChange={setCashflowScale}
+            />
+          }
           expandedChildren={
             <PlotlyChart
               data={cashflowNetChart.data}
