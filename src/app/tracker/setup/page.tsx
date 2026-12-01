@@ -22,6 +22,7 @@ export default function SetupPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   // Bumping this remounts FundsCard, which is how its draft is reseeded.
   const [fundsVersion, setFundsVersion] = useState(0);
+  const [fundsDirty, setFundsDirty] = useState(false);
   // null when the rows failed to load.
   const [savedShares, setSavedShares] = useState<IncomeShareRow[] | null>(null);
   const [draftShares, setDraftShares] = useState<IncomeShareRow[]>([]);
@@ -33,6 +34,7 @@ export default function SetupPage() {
       const res = await apiJson<{ funds: Fund[] }>("/api/funds");
       setFunds(res.funds);
       setFundsVersion((n) => n + 1);
+      setFundsDirty(false);
       return true;
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to load funds");
@@ -115,6 +117,8 @@ export default function SetupPage() {
         serverFunds={funds}
         incomeFundIds={incomeFundIds}
         draftShares={draftShares}
+        dirty={fundsDirty}
+        onDirtyChange={setFundsDirty}
         onReload={loadFunds}
       />
       <WalletsCard
@@ -130,6 +134,7 @@ export default function SetupPage() {
         onDraftChange={setDraftShares}
         onSaved={saveShares}
         onRefresh={loadShares}
+        fundsDirty={fundsDirty}
       />
     </div>
   );

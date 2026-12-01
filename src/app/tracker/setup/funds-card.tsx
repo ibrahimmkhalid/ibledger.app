@@ -91,14 +91,22 @@ export function FundsCard(args: {
   /** Funds with a row in the saved or draft income shares. */
   incomeFundIds: Set<number>;
   draftShares: IncomeShareRow[];
+  dirty: boolean;
+  onDirtyChange: (dirty: boolean) => void;
   onReload: () => Promise<boolean>;
 }) {
-  const { serverFunds, incomeFundIds, draftShares, onReload } = args;
+  const {
+    serverFunds,
+    incomeFundIds,
+    draftShares,
+    dirty,
+    onDirtyChange: setDirty,
+    onReload,
+  } = args;
 
   const [initialDrafts] = useState(() => serverFunds.map(fundToDraft));
   const [draftFunds, setDraftFunds] = useState<DraftFund[]>(initialDrafts);
   const [deletedIds, setDeletedIds] = useState<number[]>([]);
-  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
 
   /** Display order: non-savings first, savings last. */

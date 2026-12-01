@@ -29,19 +29,19 @@ Notes.
 
 ## 2. Income shares
 
-| ID  | Finding                                     | Status | Notes |
-| --- | ------------------------------------------- | ------ | ----- |
-| S1  | Add income shows no preview of the split    | done   |       |
-| S8  | Shares move into a dialog (also settles S5) | todo   |       |
-| S5  | "% left" sits far from Confirm              | todo   |       |
-| S3  | Shares have no % unit                       | todo   |       |
-| S9  | Finish setup disables with no reason        | todo   |       |
-| S4  | Fund and wallet colors collide and shift    | todo   |       |
-| S7  | Phone grid cuts wallet names at 96px        | todo   |       |
-| S2  | Unsaved Setup drafts vanish on navigation   | todo   |       |
-| S6  | Locked cell reason is a `title` attribute   | todo   |       |
-| S11 | Income breakdown lists Savings first        | todo   |       |
-| S10 | At 100% the whole grid is hatched           | todo   |       |
+| ID  | Finding                                     | Status | Notes                                           |
+| --- | ------------------------------------------- | ------ | ----------------------------------------------- |
+| S1  | Add income shows no preview of the split    | done   |                                                 |
+| S8  | Shares move into a dialog (also settles S5) | done   | Draft stays on the page when the dialog closes. |
+| S5  | "% left" sits far from Confirm              | done   | Settled by S8: the pill sits beside Save.       |
+| S3  | Shares have no % unit                       | todo   |                                                 |
+| S9  | Finish setup disables with no reason        | todo   |                                                 |
+| S4  | Fund and wallet colors collide and shift    | todo   |                                                 |
+| S7  | Phone grid cuts wallet names at 96px        | todo   |                                                 |
+| S2  | Unsaved Setup drafts vanish on navigation   | todo   |                                                 |
+| S6  | Locked cell reason is a `title` attribute   | todo   |                                                 |
+| S11 | Income breakdown lists Savings first        | todo   |                                                 |
+| S10 | At 100% the whole grid is hatched           | todo   |                                                 |
 
 ## 3. Quick general wins
 
