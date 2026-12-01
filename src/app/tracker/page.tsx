@@ -278,7 +278,14 @@ export default function TrackerPage() {
               <TableBody>
                 {wallets.map((w) => (
                   <TableRow key={w.id}>
-                    <TableCell>{w.name}</TableCell>
+                    <TableCell>
+                      <Link
+                        href={`/tracker/transactions?walletIds=${w.id}`}
+                        className="hover:underline"
+                      >
+                        {w.name}
+                      </Link>
+                    </TableCell>
                     <TableCell className="text-right text-sm tabular-nums">
                       <ClearedWithPending
                         cleared={w.balance}
@@ -309,7 +316,12 @@ export default function TrackerPage() {
                   <TableRow key={f.id}>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span>{f.name}</span>
+                        <Link
+                          href={`/tracker/transactions?fundIds=${f.id}`}
+                          className="hover:underline"
+                        >
+                          {f.name}
+                        </Link>
                         {!f.isSavings &&
                           (overspentBadge({
                             raw: Number(f.rawBalance ?? f.balance),
