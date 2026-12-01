@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -10,7 +11,7 @@ import {
   type FormEvent,
 } from "react";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   CheckIcon,
@@ -66,6 +67,8 @@ import {
   normalizeTransactionsFilters,
   transactionsFiltersCacheKey,
   transactionsPageCacheKey,
+  transactionsQueryFromParams,
+  transactionsQueryToSearch,
   type TransactionsPageFilters,
   type TransactionsPageQuery,
 } from "@/app/tracker/lib/transactions-page-query";
@@ -78,8 +81,6 @@ import type {
 } from "@/app/tracker/types";
 import { TRANSACTIONS_PAGE_SIZE_OPTIONS } from "@/app/tracker/types";
 import type { IncomeShareRow } from "@/lib/income-shares";
-
-const DEFAULT_PAGE_SIZE: TransactionsPageSize = 20;
 
 type TransactionsFilterDraft = Omit<
   TransactionsPageFilters,
@@ -144,7 +145,25 @@ function applyEventsResponse(
   setters.setPageSize(response.pageSize as TransactionsPageSize);
 }
 
+function writeQueryToUrl(query: TransactionsPageQuery) {
+  const search = transactionsQueryToSearch(query);
+  window.history.replaceState(
+    null,
+    "",
+    search ? `?${search}` : window.location.pathname,
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it.
 export default function TransactionsPage() {
+  return (
+    <Suspense fallback={<TransactionsSkeleton />}>
+      <TransactionsView />
+    </Suspense>
+  );
+}
+
+function TransactionsView() {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
   const pageSizeId = useId();
@@ -157,13 +176,20 @@ export default function TransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [pageLoading, setPageLoading] = useState(false);
 
-  const [filters, setFilters] = useState<TransactionsPageFilters>(
-    DEFAULT_TRANSACTIONS_FILTERS,
+  // The URL is read once; after that the page writes it.
+  const searchParams = useSearchParams();
+  const [initialQuery] = useState(() =>
+    transactionsQueryFromParams(searchParams),
   );
-  const [filterDraft, setFilterDraft] =
-    useState<TransactionsFilterDraft>(DEFAULT_FILTER_DRAFT);
-  const [pageSize, setPageSize] =
-    useState<TransactionsPageSize>(DEFAULT_PAGE_SIZE);
+  const [filters, setFilters] = useState<TransactionsPageFilters>(
+    initialQuery.filters,
+  );
+  const [filterDraft, setFilterDraft] = useState<TransactionsFilterDraft>(() =>
+    filtersToDraft(initialQuery.filters),
+  );
+  const [pageSize, setPageSize] = useState<TransactionsPageSize>(
+    initialQuery.pageSize,
+  );
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
@@ -327,6 +353,7 @@ export default function TransactionsPage() {
           redirected = true;
           return;
         }
+        writeQueryToUrl(next);
 
         const [walletsRes, fundsRes, sharesRes, eventsRes] = await Promise.all([
           apiJson<{ wallets: Wallet[] }>("/api/wallets?summary=false"),
@@ -365,6 +392,7 @@ export default function TransactionsPage() {
         pageSize,
         filters,
       };
+      writeQueryToUrl(query);
 
       const cached = pageCacheRef.current.get(transactionsPageCacheKey(query));
       if (cached) {
@@ -497,14 +525,7 @@ export default function TransactionsPage() {
   useEffect(() => {
     // The page fetches itself on the client, so the load flag is set here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refresh(
-      {
-        page: 0,
-        pageSize: DEFAULT_PAGE_SIZE,
-        filters: DEFAULT_TRANSACTIONS_FILTERS,
-      },
-      { fullScreen: true },
-    );
+    void refresh(initialQuery, { fullScreen: true });
     // Mount-only initial load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
