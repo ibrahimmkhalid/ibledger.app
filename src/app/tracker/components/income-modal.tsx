@@ -60,6 +60,18 @@ function namedShares(args: {
   }));
 }
 
+/** Funds-list order, so Savings comes last; a deleted fund goes after it. */
+function sortByFund<T extends { fundId: number | null }>(
+  rows: T[],
+  funds: Fund[],
+) {
+  const rank = (fundId: number | null) => {
+    const i = funds.findIndex((f) => f.id === fundId);
+    return i === -1 ? funds.length : i;
+  };
+  return [...rows].sort((a, b) => rank(a.fundId) - rank(b.fundId));
+}
+
 function sumIncomeAmount(ev: TransactionEvent) {
   if (ev.children.length > 0) {
     return ev.children.reduce((acc, c) => acc + Number(c.amount), 0);
@@ -113,10 +125,14 @@ export function IncomeModal(args: {
   const readOnly = Boolean(initialEvent) && !editing;
 
   const amountDollars = Number(amount) / 100;
-  const preview = splitRows(
-    Number.isFinite(amountDollars) ? amountDollars : 0,
-    namedShares({ initialEvent, incomeShares, wallets, funds }),
+  const preview = sortByFund(
+    splitRows(
+      Number.isFinite(amountDollars) ? amountDollars : 0,
+      namedShares({ initialEvent, incomeShares, wallets, funds }),
+    ),
+    funds,
   );
+  const breakdown = sortByFund(initialEvent?.children ?? [], funds);
 
   function parseDraftForApi() {
     const amt = Number(amount) / 100;
@@ -284,7 +300,7 @@ export function IncomeModal(args: {
 
                 {isMobile ? (
                   <div className="mt-3 flex flex-col gap-2">
-                    {initialEvent.children.map((c) => (
+                    {breakdown.map((c) => (
                       <div key={c.id} className="rounded-md border px-2 py-2">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -328,7 +344,7 @@ export function IncomeModal(args: {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {initialEvent.children.map((c) => (
+                        {breakdown.map((c) => (
                           <TableRow key={c.id}>
                             <TableCell>{c.fundName ?? ""}</TableCell>
                             <TableCell>{c.walletName ?? ""}</TableCell>
