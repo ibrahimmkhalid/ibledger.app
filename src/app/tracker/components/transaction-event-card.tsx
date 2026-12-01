@@ -6,13 +6,21 @@ import {
   computeEventDisplayAmount,
   computeEventFundName,
   computeEventWalletName,
+  eventMove,
   isIncomeLike,
+  zeroNetGross,
 } from "@/app/tracker/lib/events";
 import { fmtAmount, fmtDateShort } from "@/app/tracker/lib/format";
 import type { TransactionEvent } from "@/app/tracker/types";
 import { cn } from "@/lib/utils";
 
-import { CoinsIcon, LockIcon, TagIcon, TagsIcon } from "lucide-react";
+import {
+  ArrowLeftRightIcon,
+  CoinsIcon,
+  LockIcon,
+  TagIcon,
+  TagsIcon,
+} from "lucide-react";
 
 export function TransactionEventCard(args: {
   event: TransactionEvent;
@@ -22,9 +30,12 @@ export function TransactionEventCard(args: {
   const { event: ev, locked, onClick } = args;
 
   const net = computeEventDisplayAmount(ev);
-  const walletName = computeEventWalletName(ev);
-  const fundName = computeEventFundName(ev);
-  const meta = [fmtDateShort(ev.occurredAt), walletName, fundName]
+  const move = eventMove(ev);
+  const gross = move ? null : zeroNetGross(ev);
+  const places = move
+    ? [move.label]
+    : [computeEventWalletName(ev), computeEventFundName(ev)];
+  const meta = [fmtDateShort(ev.occurredAt), ...places]
     .filter(Boolean)
     .join(" · ");
 
@@ -48,7 +59,13 @@ export function TransactionEventCard(args: {
               {/* Three kinds of entry, explained in the how-to-use guide.
                   The title is for pointer users; the meta line above already
                   spells out "Multiple" in text. */}
-              {isIncomeLike(ev) ? (
+              {move ? (
+                <ArrowLeftRightIcon
+                  role="img"
+                  aria-label="Move"
+                  className="text-muted-foreground mt-[2px] size-3.5 shrink-0 opacity-65"
+                />
+              ) : isIncomeLike(ev) ? (
                 <CoinsIcon
                   aria-hidden
                   className="text-muted-foreground mt-[2px] size-3.5 shrink-0 opacity-65"
@@ -87,14 +104,20 @@ export function TransactionEventCard(args: {
                   className="text-muted-foreground size-3 shrink-0"
                 />
               )}
-              <span
-                className={cn(
-                  net < 0 && "text-destructive",
-                  isIncomeLike(ev) && "text-income",
-                )}
-              >
-                {fmtAmount(net)}
-              </span>
+              {move ? (
+                <span>{fmtAmount(move.amount)}</span>
+              ) : gross !== null ? (
+                <span>±{fmtAmount(gross)}</span>
+              ) : (
+                <span
+                  className={cn(
+                    net < 0 && "text-destructive",
+                    isIncomeLike(ev) && "text-income",
+                  )}
+                >
+                  {fmtAmount(net)}
+                </span>
+              )}
             </div>
           </div>
         </div>
