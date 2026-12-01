@@ -32,7 +32,7 @@ export function ShareSlider(args: {
     <div
       aria-hidden
       className={cn(
-        "relative h-6 min-w-24 flex-1 select-none",
+        "group relative h-6 min-w-24 flex-1 select-none",
         !inert && "cursor-pointer",
       )}
       style={{ touchAction: "none" }}
@@ -60,7 +60,7 @@ export function ShareSlider(args: {
           }}
         />
         <div
-          className="text-foreground/15 absolute inset-y-0 right-0"
+          className="text-foreground/8 group-hover:text-foreground/15 absolute inset-y-0 right-0"
           style={{
             left: `${ceiling}%`,
             backgroundImage: LOCKED_HATCH,
