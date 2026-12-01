@@ -270,19 +270,23 @@ export function IncomeSharesGrid(args: {
     </Table>
   );
 
-  return (
-    <div className="flex flex-col gap-3">
-      {grid}
+  return grid;
+}
 
-      {/* Hidden rather than unmounted, so the page height never changes mid-drag. */}
-      <span
-        className={cn(
-          "text-2xs self-start rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200",
-          total >= 100 && "invisible",
-        )}
-      >
-        {shareLeft(rows)}% left
-      </span>
-    </div>
+/** Hidden rather than unmounted at 100, so nothing around it shifts mid-drag. */
+export function ShareLeftPill(args: {
+  rows: IncomeShareRow[];
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "text-2xs rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200",
+        totalShare(args.rows) >= 100 && "invisible",
+        args.className,
+      )}
+    >
+      {shareLeft(args.rows)}% left
+    </span>
   );
 }

@@ -30,7 +30,10 @@ import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { OnboardingSkeleton } from "@/app/tracker/components/loading-skeletons";
 import { FieldError } from "@/app/tracker/components/field-error";
 import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
-import { IncomeSharesGrid } from "@/app/tracker/components/income-shares-grid";
+import {
+  IncomeSharesGrid,
+  ShareLeftPill,
+} from "@/app/tracker/components/income-shares-grid";
 import {
   STILL_GETS_INCOME_REASON,
   rowsEqual,
@@ -677,7 +680,7 @@ export default function OnboardingPage() {
             )}
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-3">
           <IncomeSharesGrid
             funds={funds}
             wallets={wallets}
@@ -685,6 +688,7 @@ export default function OnboardingPage() {
             disabled={busy || savedShares === null}
             onChange={setDraftShares}
           />
+          <ShareLeftPill rows={draftShares} className="self-start" />
         </CardContent>
       </Card>
     </div>
