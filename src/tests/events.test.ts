@@ -8,6 +8,7 @@ import {
   eventMove,
   isIncomeLike,
   markDeletedEntries,
+  scopeToEntries,
   usesDeletedEntry,
   zeroNetGross,
 } from "@/app/tracker/lib/events";
@@ -324,5 +325,34 @@ describe("zeroNetGross", () => {
       ],
     });
     expect(zeroNetGross(ev)).toBeCloseTo(0.3, 10);
+  });
+});
+
+describe("scopeToEntries", () => {
+  const paycheck = event({
+    children: [
+      line({ id: 1, walletId: 1, fundId: 5, amount: 700, incomePull: 70 }),
+      line({ id: 2, walletId: 2, fundId: 6, amount: 300, incomePull: 30 }),
+    ],
+  });
+
+  it("keeps only the lines a fund filter matches", () => {
+    const scoped = scopeToEntries(paycheck, { walletIds: [], fundIds: [6] });
+    expect(computeEventDisplayAmount(scoped)).toBe(300);
+  });
+
+  it("needs a line to match the wallet and fund filters both", () => {
+    const scope = { walletIds: [1], fundIds: [6] };
+    expect(scopeToEntries(paycheck, scope)).toBe(paycheck);
+  });
+
+  it("leaves a move whole", () => {
+    const move = event({
+      children: [
+        line({ id: 1, walletId: 1, fundId: 5, amount: -30 }),
+        line({ id: 2, walletId: 2, fundId: 5, amount: 30 }),
+      ],
+    });
+    expect(scopeToEntries(move, { walletIds: [2], fundIds: [] })).toBe(move);
   });
 });
