@@ -7,6 +7,8 @@ import {
   inArray,
   isNull,
   lt,
+  max,
+  min,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -269,8 +271,8 @@ export async function GET(request: NextRequest) {
           .where(and(...baseConditions, lt(transactions.occurredAt, startDate)))
       : Promise.resolve([]);
 
-    const [walletRows, fundRows, postingRows, startingRows] = await Promise.all(
-      [
+    const [walletRows, fundRows, postingRows, startingRows, ledgerBounds] =
+      await Promise.all([
         db
           .select({ id: wallets.id, name: wallets.name })
           .from(wallets)
@@ -315,8 +317,22 @@ export async function GET(request: NextRequest) {
           .where(and(...rangedConditions))
           .orderBy(asc(transactions.occurredAt), asc(transactions.id)),
         startingRowsPromise,
-      ],
-    );
+        // The whole ledger's dates, so a search can't change the Detail sizes.
+        db
+          .select({
+            first: min(transactions.occurredAt),
+            last: max(transactions.occurredAt),
+          })
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.userId, user.id),
+              eq(transactions.isPosting, true),
+              isNull(transactions.deletedAt),
+            ),
+          )
+          .then((rows) => rows[0]),
+      ]);
 
     const walletTotals = new Map<string, ReturnType<typeof emptyMoney>>();
     const fundTotals = new Map<string, ReturnType<typeof emptyMoney>>();
@@ -492,8 +508,8 @@ export async function GET(request: NextRequest) {
       range: {
         startDate: startDate ? isoDate(startDate) : null,
         endDate: endDate ? isoDate(endDate) : null,
-        firstTransactionAt: postingRows[0]?.occurredAt ?? null,
-        lastTransactionAt: postingRows.at(-1)?.occurredAt ?? null,
+        ledgerFirstAt: ledgerBounds?.first ?? null,
+        ledgerLastAt: ledgerBounds?.last ?? null,
       },
       summary,
       timeSeries,
