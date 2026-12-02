@@ -18,5 +18,5 @@ export function useBusy() {
     }
   }
 
-  return { busy, error, runWithBusy };
+  return { busy, error, clearError: () => setError(null), runWithBusy };
 }
