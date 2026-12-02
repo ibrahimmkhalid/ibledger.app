@@ -103,22 +103,36 @@ export function IncomeModal(args: {
     onDeleted,
   } = args;
 
-  const { busy, error, runWithBusy } = useBusy();
+  const { busy, error, clearError, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
 
-  const [occurredAt, setOccurredAt] = useState(() =>
-    initialEvent ? toDateInputValue(initialEvent.occurredAt) : isoToday(),
-  );
-  const [description, setDescription] = useState(
-    initialEvent?.description ?? "",
-  );
-  const [amount, setAmount] = useState<string>(() =>
-    initialEvent ? String(Math.round(sumIncomeAmount(initialEvent) * 100)) : "",
-  );
-  const [isPending, setIsPending] = useState(
-    initialEvent ? Boolean(initialEvent.isPending) : false,
-  );
+  // The draft as the dialog opens; Cancel goes back to it.
+  const startDraft = () => ({
+    occurredAt: initialEvent
+      ? toDateInputValue(initialEvent.occurredAt)
+      : isoToday(),
+    description: initialEvent?.description ?? "",
+    amount: initialEvent
+      ? String(Math.round(sumIncomeAmount(initialEvent) * 100))
+      : "",
+    isPending: initialEvent ? Boolean(initialEvent.isPending) : false,
+  });
+  const [start] = useState(startDraft);
+  const [occurredAt, setOccurredAt] = useState(start.occurredAt);
+  const [description, setDescription] = useState(start.description);
+  const [amount, setAmount] = useState(start.amount);
+  const [isPending, setIsPending] = useState(start.isPending);
+
+  function cancelEdit() {
+    const fresh = startDraft();
+    setOccurredAt(fresh.occurredAt);
+    setDescription(fresh.description);
+    setAmount(fresh.amount);
+    setIsPending(fresh.isPending);
+    clearError();
+    setEditing(false);
+  }
   const dateId = useId();
   const descriptionId = useId();
   const amountId = useId();
@@ -391,7 +405,7 @@ export function IncomeModal(args: {
             error={error}
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}
-            onCancelEdit={() => setEditing(false)}
+            onCancelEdit={cancelEdit}
           />
         )}
       />
