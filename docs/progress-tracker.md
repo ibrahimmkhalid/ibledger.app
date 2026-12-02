@@ -195,44 +195,40 @@ Phases 1 to 5 moved or removed some of the strings the copy audit points at. Fin
   The copy audit's rewrite covers income shares; the Setting up text should match the wallet-style
   funds card too.
 
-## Browser verification (in progress)
+## Browser verification
 
-Checked on 2026-11-30 at 1280px with the dev account (`.claude/dev-account.md`), using the
-`dev-real-user` dev server on port 3000.
+Checked with the dev account (`.claude/dev-account.md`) on the `dev-real-user` dev server, at
+1280px on 2026-11-30 and at 390px (iPhone 12 Pro preset) on 2026-12-01.
 
-Passed: G1, G2 (move), G3, G4 (desktop dialog), G5, G7, G8, G11, G12, G15, G17, G18, G19,
-G20, G23, G26, G28, G31, G32 (desktop), G34, G35, G36, G37, G39, G40, G42, S1, S2,
-S3, S4, S6, S8, S10, S11, G16 (add, rename, delete a fund on Setup).
+Passed on desktop: G1, G2, G3, G4, G5, G6, G7, G8, G11, G12, G15, G16, G17, G18, G19, G20, G23,
+G26, G27, G28, G31, G32, G34, G35, G36, G37, G39, G40, G42, S1, S2, S3, S4, S6, S8, S10, S11.
 
-Found and fixed: the Linear cash flow axis read "$−3,000" (commit `9edafb4`).
+Passed on a phone: G2 (±), G4, G9, G11, G13, G16 (guide, setup, Finish setup and its unsaved
+shares reason), G21, G24, G25, G32, G41, G43, S3, S7, S8, S9.
 
-Found, not fixed yet. Fix each in its own commit, then recheck:
+Found and fixed, one commit each:
 
-- G27: nested tracker pages are titled "Transactions", not "Transactions · ibLedger". The plain
-  string title in `src/app/tracker/layout.tsx` drops the root template for its children. Give it
-  `{ default: "Overview · ibLedger", template: "%s · ibLedger" }` and check every tab title.
-- G6: clicking the Transactions nav link while filtered clears the URL but keeps the old filters
-  on screen. Remount the view on a URL change the page didn't write itself (remember the last
-  search `writeQueryToUrl` wrote, and bump a key when `useSearchParams` differs from it).
-- G3: the From and To headings in the Move form are larger than the Date and Description labels;
-  use the `Label` style. The previous mode's error stays visible after switching modes; clear it
-  on switch.
-- S3: empty share cells show a lone "%". Hide it while the input is empty and unfocused.
+- The Linear cash flow axis read "$−3,000" (`9edafb4`).
+- G27: nested tracker pages lost the "· ibLedger" suffix (`029550e`).
+- G6: the Transactions nav link cleared the URL but kept the old filters (`eb3830d`).
+- G3: From and To headings were larger than the other labels, and an error from one mode stayed
+  after switching to the other (`d6aa8c7`).
+- S3: empty share cells showed a lone "%" (`2ba7648`).
+- The wallet and fund trend axes read "$−200" (`7b194aa`).
 
-Still to check, mostly at 390px (iPhone 12 Pro preset):
+Not checked in a browser: G14 (the Overspent reason on a fund's delete button).
 
-- G9 header and FAB, G21 Pending switch hit area and tappable Overspent badge.
-- G4 in the phone drawer: body scrolls, footer stays pinned, Enter submits.
-- G32 list without its card, G11 meta line no longer truncating.
-- S7 phone grid in the shares drawer, S8 summary on a phone.
-- G13 and G25: add a wallet, give it a net-zero two-line transaction (also checks G2's ±), delete
-  the wallet, then check "(deleted)", the lock icon and the dimmed Edit.
-- G16 onboarding at `/tracker/onboarding`: guide step, Setup cards, Finish setup.
-- G43 only shows with more than six funds; G41 Savings colour on the fund trend chart; G24
-  markers on a one-point series.
+Left as is, for the owner to decide:
 
-Test data left on the dev account: a pending $5.00 "AUDIT move" (ABCDEFG → Cash, Nov 30, 2026)
-and a soft-deleted "AUDIT fund 2". Delete the move through the UI when done.
+- Analytics, not from this work: the Detail options come from the date span of the last
+  response. After a search narrows the data, Detail can show a size the chart isn't using, and
+  Apply turns on again right after applying. Seen with "Market run", All time, Monthly.
+- A transaction that uses a deleted entry opens with focus on the dimmed Edit, so its tooltip
+  shows at once. On a phone it touches the right edge of the screen.
+- The wallet and fund names on the Overview are 14px-tall links on a phone.
+
+The dev account is back to its starting data: wallets ABCDEFG and Cash, funds Groceries, Rent
+and Savings, 15 transactions. The AUDIT wallet and funds made for these checks are soft-deleted.
 
 ## Session log
 
@@ -241,3 +237,6 @@ and a soft-deleted "AUDIT fund 2". Delete the move through the UI when done.
 - 2026-11-30, second session: G37 built and migration 0012 applied to the dev branch. Dev
   credentials saved to `.claude/dev-account.md`. Desktop browser pass done; see Browser
   verification for what's left.
+- 2026-12-01: fixed G27, G6, G3 and S3 from the desktop pass, plus negative ticks on the trend
+  axes. Phone pass and the remaining flows done. Phases 1 to 5 are verified except G14 in
+  the browser; phase 6 (copy) is ready for its implementer.
