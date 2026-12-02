@@ -715,6 +715,11 @@ export function cashflowNetPlot(
   };
 }
 
+/** Legend entries don't wrap, so a long name would run off the chart. */
+function legendName(name: string) {
+  return name.length > 24 ? `${name.slice(0, 23)}…` : name;
+}
+
 export function trendPlot(
   series: TrendSeries[],
   /** Ids in the order the wallet or fund list shows them, for colours. */
@@ -775,7 +780,7 @@ export function trendPlot(
         type: "scatter" as const,
         // A line needs two points; a dot shows the lone one.
         mode: x.length < 3 ? "lines+markers" : "lines",
-        name: item.name,
+        name: legendName(item.name),
         x,
         y: values,
         legendgroup: item.name,
