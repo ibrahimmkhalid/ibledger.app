@@ -166,6 +166,29 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | Guide | Deleting wallets and funds                  | todo    |                                                          |
 | Guide | Analytics (new)                             | todo    |                                                          |
 
+## 7. Review follow-ups
+
+From the second review and the load test, written up in `docs/review-followups.md`. Done before
+phase 6.
+
+| ID  | Finding                                             | Status  | Notes                                                    |
+| --- | --------------------------------------------------- | ------- | -------------------------------------------------------- |
+| R14 | Clerk rate limits broke routes under load           | done    | `3b6b3ea`. Found by the load test.                       |
+| R2  | Series colours collide                              | done    | `c7f13dd`.                                               |
+| R1  | Analytics counts moves as income and spending       | done    | `9edd190`.                                               |
+| R6  | Moves and income start pending                      | done    | `0aa7a49`. Owner decision: both start cleared.           |
+| R5  | Move form opens with From and To the same           | done    | `10229bd`.                                               |
+| R3  | Details dialog shows $0.00 for moves; edit as lines | done    | `75e3fc2`.                                               |
+| R13 | Stale "Three kinds of entry" comment                | done    | Removed with R3.                                         |
+| R8  | Cancel keeps the abandoned draft                    | done    | `9d69255`.                                               |
+| R4  | Filters show multi-line entries at full amount      | done    | `647bf4c`. Min and max still compare the full amount.    |
+| R7  | Entry defaults cache an empty count; count moves    | done    | `39d5838`.                                               |
+| R9  | Phone Transactions list starts 390px down           | done    | `455c09a`. Desktop layout not re-checked in the browser. |
+| R10 | Setup summary shows an unsaved shares draft         | done    | `c5b6dbe`.                                               |
+| R11 | Analytics Refresh fills a row on phones             | done    | `18e5653`.                                               |
+| R12 | Trend legends cut off long names                    | done    | `dd29a30`.                                               |
+| —   | Name the hidden trend series                        | skipped | Owner decision: the "+n more" count is enough.           |
+
 ## Placeholder text added in phases 1 to 5
 
 None of these are in the copy audit yet. Phase 6 should settle each one.
@@ -202,6 +225,10 @@ Phases 1 to 5 moved or removed some of the strings the copy audit points at. Fin
 - The guide's Setup and Income shares sections describe the old funds draft (Confirm, Revert).
   The copy audit's rewrite covers income shares; the Setting up text should match the wallet-style
   funds card too.
+
+- Phase 7 changed behaviour the guide describes: moves and income start cleared, Edit on a move
+  opens the Move form, filtered cards show only the matching lines, and Analytics leaves moves
+  out of income and spending. See "For phase 6" in `docs/review-followups.md`.
 
 ## Browser verification
 
@@ -253,3 +280,7 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
 - 2026-12-01, later: the locked Edit tooltip no longer opens on its own, the Overview and footer
   links have larger tap areas, and G14 passed. Phases 1 to 5 are verified. The Analytics Detail
   control waits on the owner.
+- 2026-12-01, review: a second UI/UX pass and a load test with 1,931 simulated transactions
+  (`docs/review-followups.md`). The load test found Clerk rate limiting every API request (R14).
+  R1 to R14 done, one commit each. Sim and QA data deleted; the dev account is back to its
+  starting data.
