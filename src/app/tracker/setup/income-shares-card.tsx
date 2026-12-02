@@ -49,10 +49,12 @@ export function IncomeSharesCard(args: {
   const canSave = dirty && totalShare(draftShares) === 100;
 
   const fundIds = funds.map((f) => f.id);
-  // Funds first, then wallets, in the order the lists show them.
+  // The saved split, funds first, then wallets, in the order the lists show
+  // them. A draft left in the closed dialog only shows as the badge.
+  const shown = savedShares ?? draftShares;
   const summary = funds.flatMap((fund) =>
     wallets.flatMap((wallet) => {
-      const row = draftShares.find(
+      const row = shown.find(
         (r) => r.fundId === fund.id && r.walletId === wallet.id,
       );
       return row ? [{ fund, wallet, share: row.share }] : [];
