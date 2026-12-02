@@ -15,12 +15,7 @@ import { toast } from "sonner";
 import { CircleCheckIcon, RotateCcwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -609,9 +604,9 @@ function TransactionsView() {
 
       {/* On phones the list drops its card, so entry cards don't nest. */}
       <Card className="max-sm:overflow-visible max-sm:bg-transparent max-sm:py-0 max-sm:ring-0">
-        <CardHeader className="max-sm:px-0">
-          <div className="flex min-w-0 items-center">
-            {filters.pendingStatus === "pending" && totalCount > 0 ? (
+        {filters.pendingStatus === "pending" && totalCount > 0 && (
+          <CardHeader className="max-sm:px-0">
+            <div className="flex min-w-0 items-center">
               <Button
                 type="button"
                 onClick={() => void clearFilteredPending()}
@@ -620,31 +615,9 @@ function TransactionsView() {
                 <CircleCheckIcon />
                 Clear {totalCount.toLocaleString()} pending
               </Button>
-            ) : null}
-          </div>
-
-          <CardAction>
-            <div className="flex items-center gap-2">
-              <Label htmlFor={pageSizeId}>Per page</Label>
-              <Select
-                value={String(pageSize)}
-                onValueChange={handlePageSizeChange}
-                disabled={pageLoading}
-              >
-                <SelectTrigger id={pageSizeId} size="sm" className="min-w-16">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {TRANSACTIONS_PAGE_SIZE_OPTIONS.map((option) => (
-                    <SelectItem key={option} value={String(option)}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
-          </CardAction>
-        </CardHeader>
+          </CardHeader>
+        )}
         <CardContent className="max-sm:px-0">
           <FilterPanel
             expanded={filtersExpanded}
@@ -689,12 +662,16 @@ function TransactionsView() {
             />
           </FilterPanel>
 
-          {showPagination && <TransactionsPagination {...paginationProps} />}
+          {/* Phones keep only the pager under the list. */}
+          {showPagination && (
+            <div className="mb-4 max-sm:hidden">
+              <TransactionsPagination {...paginationProps} />
+            </div>
+          )}
 
           <div
             className={cn(
               "flex flex-col gap-1.5",
-              showPagination ? "mt-4" : "",
               pageLoading && "pointer-events-none opacity-60",
             )}
           >
@@ -730,11 +707,30 @@ function TransactionsView() {
             )}
           </div>
 
-          {showPagination && (
-            <div className="mt-4">
-              <TransactionsPagination {...paginationProps} />
-            </div>
-          )}
+          <div className="mt-4 flex flex-col gap-3">
+            {showPagination && <TransactionsPagination {...paginationProps} />}
+            {totalCount > TRANSACTIONS_PAGE_SIZE_OPTIONS[0] && (
+              <div className="flex items-center justify-end gap-2">
+                <Label htmlFor={pageSizeId}>Per page</Label>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={handlePageSizeChange}
+                  disabled={pageLoading}
+                >
+                  <SelectTrigger id={pageSizeId} size="sm" className="min-w-16">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {TRANSACTIONS_PAGE_SIZE_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={String(option)}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>
