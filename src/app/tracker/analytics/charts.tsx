@@ -808,8 +808,8 @@ export function trendPlot(
       yaxis: {
         title: { text: valueLabel },
         automargin: true,
-        tickprefix: "$",
-        separatethousands: true,
+        // Negatives in parentheses. No type letter, so Plotly keeps it as is.
+        tickformat: "($,",
         tickfont: mutedTickFont(theme),
         gridcolor: theme.border,
         zeroline: true,
