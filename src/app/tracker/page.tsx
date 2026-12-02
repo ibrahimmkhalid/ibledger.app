@@ -59,6 +59,9 @@ import type { IncomeShareRow } from "@/lib/income-shares";
 
 type OverviewResponse = OverviewTotals & EventsResponse;
 
+// Padding widens the tap area; the negative margins keep the row's size.
+const entryLinkClass = "-mx-2 -my-2.5 inline-block px-2 py-2.5 hover:underline";
+
 function overspentBadge(args: { raw: number; label?: string }) {
   const raw = Number(args.raw);
   if (!Number.isFinite(raw) || raw >= 0) return null;
@@ -286,7 +289,7 @@ export default function TrackerPage() {
                     <TableCell>
                       <Link
                         href={`/tracker/transactions?walletIds=${w.id}`}
-                        className="hover:underline"
+                        className={entryLinkClass}
                       >
                         {w.name}
                       </Link>
@@ -323,7 +326,7 @@ export default function TrackerPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/tracker/transactions?fundIds=${f.id}`}
-                          className="hover:underline"
+                          className={entryLinkClass}
                         >
                           {f.name}
                         </Link>
