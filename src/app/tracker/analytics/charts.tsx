@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fmtAmount } from "@/app/tracker/lib/format";
-import { keyToColorIndex, seriesColor } from "@/app/tracker/lib/series-colors";
+import { entryColor } from "@/app/tracker/lib/series-colors";
 import type {
   AxisPoint,
   GroupBy,
@@ -717,6 +717,8 @@ export function cashflowNetPlot(
 
 export function trendPlot(
   series: TrendSeries[],
+  /** Ids in the order the wallet or fund list shows them, for colours. */
+  ids: number[],
   groupBy: GroupBy,
   theme: ReturnType<typeof usePlotTheme>,
   height: number,
@@ -741,10 +743,7 @@ export function trendPlot(
   return {
     hidden,
     data: visible.flatMap((item) => {
-      const color = seriesColor(
-        keyToColorIndex(String(item.id)),
-        item.isSavings,
-      ).bg;
+      const color = entryColor(ids, item.id, item.isSavings).bg;
       const x = item.points.map((point) => point.label);
       const values = item.points.map((point) =>
         mode === "raw" ? point.raw : point.cumulative,
