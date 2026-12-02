@@ -28,12 +28,9 @@ here. Add to this list when a session leaves something only the owner can do.
    new columns fails every signed-in request. It is plain SQL:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
 2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
-3. Decide on the three things left as is under Browser verification: the Analytics Detail
-   control after a search, the tooltip that shows when a locked transaction opens, and the small
-   wallet and fund links on the Overview on a phone.
+3. Pick a fix for the Analytics Detail control, described under Browser verification.
 4. Check that phase 6 settled every string in "Placeholder text added in phases 1 to 5". Ask the
    owner about any still there.
-5. G14 has not been checked in a browser. Check it, or tell the owner it is still open.
 
 ## 1. Safety
 
@@ -226,17 +223,20 @@ Found and fixed, one commit each:
   after switching to the other (`d6aa8c7`).
 - S3: empty share cells showed a lone "%" (`2ba7648`).
 - The wallet and fund trend axes read "$−200" (`7b194aa`).
+- A locked transaction opened with its Edit tooltip showing (`e2185f3`).
+- The Overview wallet and fund links were 14px tall on a phone (`d56631e`), and the footer links
+  16px (`a2e9c52`).
 
-Not checked in a browser: G14 (the Overspent reason on a fund's delete button).
+G14 passed on a phone: an overspent fund shows $0.00, and its delete button gives "Overspent by
+$1.00" as tooltip and toast.
 
-Left as is, for the owner to decide:
+Waiting on the owner:
 
 - Analytics, not from this work: the Detail options come from the date span of the last
-  response. After a search narrows the data, Detail can show a size the chart isn't using, and
-  Apply turns on again right after applying. Seen with "Market run", All time, Monthly.
-- A transaction that uses a deleted entry opens with focus on the dimmed Edit, so its tooltip
-  shows at once. On a phone it touches the right edge of the screen.
-- The wallet and fund names on the Overview are 14px-tall links on a phone.
+  response, and that response is already filtered. After a search narrows the data, Detail can
+  show a size the chart isn't using, and Apply turns on again right after applying. Seen with
+  "Market run", All time, Monthly. Options were put to the owner on 2026-12-01; the recommended
+  one bases the span on the whole ledger instead of the filtered response.
 
 The dev account is back to its starting data: wallets ABCDEFG and Cash, funds Groceries, Rent
 and Savings, 15 transactions. The AUDIT wallet and funds made for these checks are soft-deleted.
@@ -249,5 +249,7 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
   credentials saved to `.claude/dev-account.md`. Desktop browser pass done; see Browser
   verification for what's left.
 - 2026-12-01: fixed G27, G6, G3 and S3 from the desktop pass, plus negative ticks on the trend
-  axes. Phone pass and the remaining flows done. Phases 1 to 5 are verified except G14 in
-  the browser; phase 6 (copy) is ready for its implementer.
+  axes. Phone pass and the remaining flows done; phase 6 (copy) is ready for its implementer.
+- 2026-12-01, later: the locked Edit tooltip no longer opens on its own, the Overview and footer
+  links have larger tap areas, and G14 passed. Phases 1 to 5 are verified. The Analytics Detail
+  control waits on the owner.
