@@ -167,3 +167,24 @@ export function eventFigure(ev: TransactionEvent) {
   const tone = net < 0 ? "out" : isIncomeLike(ev) ? "income" : null;
   return { text: fmtAmount(net), tone, route: null };
 }
+
+/**
+ * The event cut down to the lines a wallet or fund filter matches, so a
+ * paycheck listed under one fund shows that fund's part. A move stays whole,
+ * and so does an event with no line matching both filters.
+ */
+export function scopeToEntries(
+  ev: TransactionEvent,
+  scope: { walletIds: number[]; fundIds: number[] },
+): TransactionEvent {
+  const { walletIds, fundIds } = scope;
+  if (walletIds.length === 0 && fundIds.length === 0) return ev;
+  if (ev.children.length === 0 || eventMove(ev)) return ev;
+
+  const matches = (id: number | null, ids: number[]) =>
+    ids.length === 0 || (id !== null && ids.includes(id));
+  const children = ev.children.filter(
+    (c) => matches(c.walletId, walletIds) && matches(c.fundId, fundIds),
+  );
+  return children.length > 0 ? { ...ev, children } : ev;
+}

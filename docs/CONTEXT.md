@@ -271,12 +271,11 @@ semantics don't change, at the cost of staleness between refreshes. A rollup
 table updated transactionally is the better long-term ledger design and the
 much larger change.
 
-**The wallet filter shows a multi-line event's full amount.** Filtering the
-Transactions page by one wallet shows every event that touches it at the
-event's full amount, so a $1000 paycheck split $200 to wa and $800 to wb
-still reads $1000 under a wb filter. Split income makes this common. The fix
-is to show only the filtered wallets' part, which changes how every
-multi-line event reads under the filter, transfers included.
+**Amount filters ignore the wallet and fund filters.** Under a wallet or fund
+filter, a multi-line card shows only the lines that match
+(`scopeToEntries()`), but Minimum and Maximum still compare the event's full
+amount on the server, so a $1000 paycheck shows as its $200 share yet passes
+a $500 minimum.
 
 **`textSearchSql` is defined twice**, in `src/app/api/analytics/route.ts` and
 `src/app/api/transactions/event-filters.ts`. Same knowledge in two places, so

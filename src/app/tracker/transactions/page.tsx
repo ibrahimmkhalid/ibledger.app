@@ -56,7 +56,11 @@ import {
   toastCleared,
   type ClearPendingResponse,
 } from "@/app/tracker/lib/pending";
-import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
+import {
+  markDeletedEntries,
+  scopeToEntries,
+  usesDeletedEntry,
+} from "@/app/tracker/lib/events";
 import {
   DEFAULT_TRANSACTIONS_FILTERS,
   appendTransactionFilterParams,
@@ -718,7 +722,7 @@ function TransactionsView() {
               markDeletedEntries(events, { wallets, funds }).map((ev) => (
                 <TransactionEventCard
                   key={ev.id}
-                  event={ev}
+                  event={scopeToEntries(ev, filters)}
                   locked={usesDeletedEntry(ev, { wallets, funds })}
                   onClick={() => openDetails(ev)}
                 />
