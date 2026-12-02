@@ -251,7 +251,7 @@ export function TransactionModal(args: {
     onDeleted,
   } = args;
 
-  const { busy, error, runWithBusy } = useBusy();
+  const { busy, error, clearError, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
 
@@ -578,7 +578,7 @@ export function TransactionModal(args: {
       onChange: (patch: { walletId?: string; fundId?: string }) => void,
     ) => (
       <div className="flex flex-col gap-2">
-        <div className="text-sm font-medium">{label}</div>
+        <div className="text-xs/relaxed leading-none font-medium">{label}</div>
         <div className="grid grid-cols-2 gap-2">
           <EntrySelect
             label={`${label} wallet`}
@@ -818,7 +818,10 @@ export function TransactionModal(args: {
                 label="Kind"
                 options={MODES}
                 value={mode}
-                onChange={setMode}
+                onChange={(next) => {
+                  setMode(next);
+                  clearError();
+                }}
                 disabled={busy}
               />
             )}
