@@ -4,6 +4,7 @@ import type {
   TransactionLine,
   Wallet,
 } from "@/app/tracker/types";
+import { fmtAmount } from "@/app/tracker/lib/format";
 import { holdsMoney } from "@/lib/money";
 
 export function sumWalletDelta(children: TransactionEvent["children"]) {
@@ -147,4 +148,22 @@ export function zeroNetGross(ev: TransactionEvent) {
     0,
   );
   return holdsMoney(gross) ? gross : null;
+}
+
+/**
+ * The amount a card shows: what moved and where for a move, "±" what went
+ * each way for anything else that nets to zero, otherwise the net.
+ */
+export function eventFigure(ev: TransactionEvent) {
+  const move = eventMove(ev);
+  if (move) {
+    return { text: fmtAmount(move.amount), tone: null, route: move.label };
+  }
+  const gross = zeroNetGross(ev);
+  if (gross !== null) {
+    return { text: `±${fmtAmount(gross)}`, tone: null, route: null };
+  }
+  const net = computeEventDisplayAmount(ev);
+  const tone = net < 0 ? "out" : isIncomeLike(ev) ? "income" : null;
+  return { text: fmtAmount(net), tone, route: null };
 }

@@ -27,6 +27,7 @@ import { ResponsiveModal } from "@/app/tracker/components/responsive-modal";
 import { AmountInput } from "@/app/tracker/components/amount-input";
 import { useConfirm } from "@/app/tracker/components/confirm-dialog";
 import { apiJson } from "@/app/tracker/lib/api";
+import { eventFigure, eventMove } from "@/app/tracker/lib/events";
 import { useBusy } from "@/app/tracker/components/use-busy";
 import {
   fmtAmount,
@@ -133,25 +134,66 @@ type MoveDraft = {
   toFundId: string;
   amount: string;
   isPending: boolean;
+  /** An edited move's lines, so their ids and descriptions carry over. */
+  from?: LineDraft;
+  to?: LineDraft;
 };
 
 function moveLines(move: MoveDraft): LineDraft[] {
   return [
-    defaultLineDraft({
+    {
+      ...(move.from ?? defaultLineDraft()),
       walletId: move.fromWalletId,
       fundId: move.fromFundId,
       direction: "out",
       amount: move.amount,
       isPending: move.isPending,
-    }),
-    defaultLineDraft({
+    },
+    {
+      ...(move.to ?? defaultLineDraft()),
       walletId: move.toWalletId,
       fundId: move.toFundId,
       direction: "in",
       amount: move.amount,
       isPending: move.isPending,
-    }),
+    },
   ];
+}
+
+function initialMove(
+  lines: LineDraft[],
+  isMove: boolean,
+  wallets: Wallet[],
+  funds: Fund[],
+  defaults: EntryDefaults | undefined,
+): MoveDraft {
+  const from = lines.find((l) => l.direction === "out");
+  const to = lines.find((l) => l.direction === "in");
+  if (isMove && from && to) {
+    return {
+      fromWalletId: from.walletId,
+      fromFundId: from.fundId,
+      toWalletId: to.walletId,
+      toFundId: to.fundId,
+      amount: from.amount,
+      isPending: from.isPending,
+      from,
+      to,
+    };
+  }
+
+  const [first] = initialLineDrafts(null, wallets, funds, defaults);
+  // To starts on another wallet, or on another fund when there's one wallet.
+  const otherWallet = wallets.find((w) => String(w.id) !== first.walletId);
+  const otherFund = funds.find((f) => String(f.id) !== first.fundId);
+  return {
+    fromWalletId: first.walletId,
+    fromFundId: first.fundId,
+    toWalletId: otherWallet ? String(otherWallet.id) : first.walletId,
+    toFundId: otherWallet || !otherFund ? first.fundId : String(otherFund.id),
+    amount: "",
+    isPending: false,
+  };
 }
 
 function makeKey() {
@@ -263,24 +305,14 @@ export function TransactionModal(args: {
   );
   const dateId = useId();
   const descriptionId = useId();
+  const isMove = Boolean(initialEvent && eventMove(initialEvent));
   const [lines, setLines] = useState<LineDraft[]>(() =>
     initialLineDrafts(initialEvent, wallets, funds, defaults),
   );
-  const [mode, setMode] = useState<Mode>("transaction");
-  const [move, setMove] = useState<MoveDraft>(() => {
-    const [first] = initialLineDrafts(null, wallets, funds, defaults);
-    // To starts on another wallet, or on another fund when there's one wallet.
-    const otherWallet = wallets.find((w) => String(w.id) !== first.walletId);
-    const otherFund = funds.find((f) => String(f.id) !== first.fundId);
-    return {
-      fromWalletId: first.walletId,
-      fromFundId: first.fundId,
-      toWalletId: otherWallet ? String(otherWallet.id) : first.walletId,
-      toFundId: otherWallet || !otherFund ? first.fundId : String(otherFund.id),
-      amount: "",
-      isPending: false,
-    };
-  });
+  const [mode, setMode] = useState<Mode>(isMove ? "move" : "transaction");
+  const [move, setMove] = useState<MoveDraft>(() =>
+    initialMove(lines, isMove, wallets, funds, defaults),
+  );
   const moveAmountId = useId();
   const movePendingId = useId();
 
@@ -429,6 +461,7 @@ export function TransactionModal(args: {
   const title = initialEvent ? "Transaction details" : "Add transaction";
 
   const readOnly = Boolean(initialEvent) && !editing;
+  const figure = initialEvent ? eventFigure(initialEvent) : null;
 
   const breakdown =
     initialEvent && initialEvent.children.length > 0
@@ -478,10 +511,10 @@ export function TransactionModal(args: {
   function renderBreakdown(isMobile: boolean) {
     if (!initialEvent || editing) return null;
 
-    const subtitle =
-      initialEvent.children.length > 0
-        ? `${initialEvent.children.length} lines`
-        : "Single line";
+    const multiLine = initialEvent.children.length > 0;
+    const subtitle = multiLine
+      ? `${initialEvent.children.length} lines`
+      : "Single line";
 
     if (isMobile) {
       return (
@@ -505,9 +538,11 @@ export function TransactionModal(args: {
                       <div className="truncate text-sm font-medium">
                         {titleLine}
                       </div>
-                      <div className="text-muted-foreground truncate text-xs">
-                        {c.description ?? ""}
-                      </div>
+                      {multiLine && (
+                        <div className="text-muted-foreground truncate text-xs">
+                          {c.description ?? ""}
+                        </div>
+                      )}
                       <div className="text-muted-foreground mt-1 text-[11px] capitalize">
                         {dir}
                         {c.isPending ? " - pending" : ""}
@@ -538,7 +573,7 @@ export function TransactionModal(args: {
               <TableRow>
                 <TableHead className="w-2/12 min-w-0">Wallet</TableHead>
                 <TableHead className="w-2/12 min-w-0">Fund</TableHead>
-                <TableHead>Description</TableHead>
+                {multiLine && <TableHead>Description</TableHead>}
                 <TableHead className="w-1/12 min-w-0">Direction</TableHead>
                 <TableHead className="w-2/12 min-w-0 text-right">
                   Amount
@@ -554,7 +589,7 @@ export function TransactionModal(args: {
                   <TableRow key={c.id}>
                     <TableCell>{c.walletName ?? ""}</TableCell>
                     <TableCell>{c.fundName ?? ""}</TableCell>
-                    <TableCell>{c.description ?? ""}</TableCell>
+                    {multiLine && <TableCell>{c.description ?? ""}</TableCell>}
                     <TableCell className="capitalize">{dir}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       <span className={n < 0 ? "text-destructive" : ""}>
@@ -816,7 +851,7 @@ export function TransactionModal(args: {
         desktopFooterClassName="flex items-center justify-between gap-2"
         renderBody={({ isMobile }) => (
           <>
-            {!initialEvent && (
+            {!readOnly && (!initialEvent || isMove) && (
               <SegmentedToggle
                 label="Kind"
                 options={MODES}
@@ -831,11 +866,28 @@ export function TransactionModal(args: {
 
             {readOnly && initialEvent ? (
               <div className={cn("flex flex-col gap-0.5", isMobile && "mt-3")}>
-                <div className="text-sm font-medium">
-                  {initialEvent.description ?? "(no description)"}
+                <div className="flex items-baseline justify-between gap-3">
+                  <div className="min-w-0 truncate text-sm font-medium">
+                    {initialEvent.description ?? "(no description)"}
+                  </div>
+                  <div
+                    className={cn(
+                      "text-sm whitespace-nowrap tabular-nums",
+                      figure?.tone === "out" && "text-destructive",
+                      figure?.tone === "income" && "text-income",
+                    )}
+                  >
+                    {figure?.text}
+                  </div>
                 </div>
                 <div className="text-muted-foreground text-xs">
-                  {fmtDateShort(initialEvent.occurredAt)}
+                  {[
+                    fmtDateShort(initialEvent.occurredAt),
+                    figure?.route,
+                    initialEvent.isPending && "Pending",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </div>
               </div>
             ) : (
@@ -865,9 +917,11 @@ export function TransactionModal(args: {
               </div>
             )}
             {renderBreakdown(isMobile)}
-            {mode === "move"
-              ? renderMoveForm(isMobile)
-              : renderLinesEditor(isMobile)}
+            {readOnly
+              ? null
+              : mode === "move"
+                ? renderMoveForm(isMobile)
+                : renderLinesEditor(isMobile)}
           </>
         )}
         onSubmit={() => {
