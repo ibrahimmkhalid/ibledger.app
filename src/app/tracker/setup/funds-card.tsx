@@ -3,7 +3,7 @@
 import { Swatch } from "@/components/ui/swatch";
 import { EntriesCard, type EntryKind } from "@/app/tracker/setup/entries-card";
 import { fmtAmount } from "@/app/tracker/lib/format";
-import { seriesColorForKey } from "@/app/tracker/lib/series-colors";
+import { entryColor } from "@/app/tracker/lib/series-colors";
 import type { Fund } from "@/app/tracker/types";
 import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
 import { holdsMoney } from "@/lib/money";
@@ -35,13 +35,14 @@ export function FundsCard(args: {
   onReload: () => Promise<boolean>;
 }) {
   const { funds, incomeFundIds, onReload } = args;
+  const ids = funds.map((f) => f.id);
   return (
     <EntriesCard
       kind={FUND}
       entries={funds}
       swatch={(f) => (
         <Swatch
-          color={seriesColorForKey(String(f.id), f.isSavings).bg}
+          color={entryColor(ids, f.id, f.isSavings).bg}
           hatched={f.isSavings}
         />
       )}

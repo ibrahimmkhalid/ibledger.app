@@ -2,7 +2,7 @@
 
 import { Swatch } from "@/components/ui/swatch";
 import { EntriesCard, type EntryKind } from "@/app/tracker/setup/entries-card";
-import { seriesColorForKey } from "@/app/tracker/lib/series-colors";
+import { entryColor } from "@/app/tracker/lib/series-colors";
 import type { Wallet } from "@/app/tracker/types";
 import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
 import { holdsMoney } from "@/lib/money";
@@ -40,11 +40,12 @@ export function WalletsCard(args: {
   onReload: () => Promise<boolean>;
 }) {
   const { wallets, incomeWalletIds, onReload } = args;
+  const ids = wallets.map((w) => w.id);
   return (
     <EntriesCard
       kind={WALLET}
       entries={wallets}
-      swatch={(w) => <Swatch color={seriesColorForKey(String(w.id)).bg} />}
+      swatch={(w) => <Swatch color={entryColor(ids, w.id).bg} />}
       deleteReason={(w) =>
         deleteReason(w, wallets.length, incomeWalletIds.has(w.id))
       }

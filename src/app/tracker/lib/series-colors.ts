@@ -1,7 +1,6 @@
 /**
- * One categorical colour ramp for every wallet and fund, keyed off
- * `keyToColorIndex(id)` so a fund keeps its colour across pages. Each entry
- * pairs a fill with the text colour that reads on it.
+ * One categorical colour ramp for every wallet and fund. Each entry pairs a
+ * fill with the text colour that reads on it.
  */
 export type SeriesColor = { bg: string; fg: string };
 
@@ -28,16 +27,6 @@ export const SERIES_COLORS: readonly SeriesColor[] = [
 /** Neutral, hatched fill for the Savings fund (reads on both themes). */
 export const SAVINGS_COLOR: SeriesColor = { bg: "#64748b", fg: LIGHT };
 
-/** Deterministic hash from a string to a stable colour index. */
-export function keyToColorIndex(key: string): number {
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
-  }
-  const len = SERIES_COLORS.length;
-  return ((Math.abs(hash) % len) + len) % len;
-}
-
 /** Resolve a colour by index (savings always gets the neutral fill). */
 export function seriesColor(index: number, isSavings?: boolean): SeriesColor {
   if (isSavings) return SAVINGS_COLOR;
@@ -45,10 +34,16 @@ export function seriesColor(index: number, isSavings?: boolean): SeriesColor {
   return SERIES_COLORS[((index % len) + len) % len];
 }
 
-/** Resolve a colour straight from a stable key (fund/wallet id). */
-export function seriesColorForKey(
-  key: string,
+/**
+ * A wallet's or fund's colour, from its place in the list every page loads,
+ * so no two in a list of 14 share one. An id missing from the list (a
+ * deleted entry in history) takes the next colour along.
+ */
+export function entryColor(
+  ids: number[],
+  id: number,
   isSavings?: boolean,
 ): SeriesColor {
-  return seriesColor(keyToColorIndex(key), isSavings);
+  const index = ids.indexOf(id);
+  return seriesColor(index === -1 ? ids.length : index, isSavings);
 }

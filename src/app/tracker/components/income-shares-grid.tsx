@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { seriesColorForKey } from "@/app/tracker/lib/series-colors";
+import { entryColor } from "@/app/tracker/lib/series-colors";
 import type { Fund, Wallet } from "@/app/tracker/types";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -36,6 +36,7 @@ type GridWallet = Pick<Wallet, "id" | "name">;
 
 type CellArgs = {
   fund: GridFund;
+  color: string;
   wallet: GridWallet;
   rows: IncomeShareRow[];
   disabled?: boolean;
@@ -86,7 +87,7 @@ function EntryLabel(args: {
 
 /** A cell's slider and number. Typing stays local until Enter or blur. */
 function ShareControl(args: CellArgs) {
-  const { fund, wallet, rows, disabled, onChange } = args;
+  const { fund, color, wallet, rows, disabled, onChange } = args;
   const [text, setText] = useState<string | null>(null);
 
   const share = shareOf(rows, fund.id, wallet.id);
@@ -105,7 +106,7 @@ function ShareControl(args: CellArgs) {
       <ShareSlider
         share={share}
         ceiling={ceiling}
-        color={seriesColorForKey(String(fund.id), fund.isSavings).bg}
+        color={color}
         hatched={fund.isSavings}
         disabled={disabled}
         onPress={() => setText(null)}
@@ -157,6 +158,9 @@ export function IncomeSharesGrid(args: {
   const { funds, wallets, rows, disabled, onChange } = args;
   const isMobile = useIsMobile();
 
+  const fundIds = funds.map((f) => f.id);
+  const fundColor = (fund: GridFund) =>
+    entryColor(fundIds, fund.id, fund.isSavings).bg;
   const fundTotal = (fundId: number) =>
     totalShare(rows.filter((row) => row.fundId === fundId));
   const walletTotal = (walletId: number) =>
@@ -166,7 +170,7 @@ export function IncomeSharesGrid(args: {
   const fundLabel = (fund: GridFund) => (
     <EntryLabel
       name={fund.name}
-      color={seriesColorForKey(String(fund.id), fund.isSavings).bg}
+      color={fundColor(fund)}
       hatched={fund.isSavings}
       muted={fundTotal(fund.id) === 0}
     />
@@ -176,6 +180,7 @@ export function IncomeSharesGrid(args: {
   );
   const cellArgs = (fund: GridFund, wallet: GridWallet): CellArgs => ({
     fund,
+    color: fundColor(fund),
     wallet,
     rows,
     disabled,

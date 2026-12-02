@@ -253,6 +253,7 @@ export default function AnalyticsPage() {
   );
   const walletTrendChart = trendPlot(
     analytics?.walletSeries ?? [],
+    wallets.map((w) => w.id),
     groupBy,
     plotTheme,
     360,
@@ -261,6 +262,7 @@ export default function AnalyticsPage() {
   );
   const fundTrendChart = trendPlot(
     analytics?.fundSeries ?? [],
+    funds.map((f) => f.id),
     groupBy,
     plotTheme,
     360,

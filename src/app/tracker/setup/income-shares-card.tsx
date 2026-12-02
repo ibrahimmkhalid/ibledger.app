@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Swatch } from "@/components/ui/swatch";
 
 import { apiJson } from "@/app/tracker/lib/api";
-import { seriesColorForKey } from "@/app/tracker/lib/series-colors";
+import { entryColor } from "@/app/tracker/lib/series-colors";
 import {
   IncomeSharesGrid,
   ShareLeftPill,
@@ -48,6 +48,7 @@ export function IncomeSharesCard(args: {
   const dirty = !stale && !rowsEqual(savedShares, draftShares);
   const canSave = dirty && totalShare(draftShares) === 100;
 
+  const fundIds = funds.map((f) => f.id);
   // Funds first, then wallets, in the order the lists show them.
   const summary = funds.flatMap((fund) =>
     wallets.flatMap((wallet) => {
@@ -131,7 +132,7 @@ export function IncomeSharesCard(args: {
               style={{ width: `${share}%` }}
             >
               <Swatch
-                color={seriesColorForKey(String(fund.id), fund.isSavings).bg}
+                color={entryColor(fundIds, fund.id, fund.isSavings).bg}
                 hatched={fund.isSavings}
                 className="size-full rounded-none"
               />
@@ -146,7 +147,7 @@ export function IncomeSharesCard(args: {
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 <Swatch
-                  color={seriesColorForKey(String(fund.id), fund.isSavings).bg}
+                  color={entryColor(fundIds, fund.id, fund.isSavings).bg}
                   hatched={fund.isSavings}
                 />
                 <span className="truncate">
