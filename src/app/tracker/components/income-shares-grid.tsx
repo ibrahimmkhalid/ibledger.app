@@ -134,12 +134,14 @@ function ShareControl(args: CellArgs) {
           onChange(enterCellText(rows, fund.id, wallet.id, value));
         }}
         className={cn(
-          "focus-visible:ring-ring focus:placeholder:text-muted-foreground h-9 w-12 shrink-0 [appearance:textfield] rounded-sm bg-transparent text-right text-sm tabular-nums outline-none placeholder:text-transparent focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50 md:h-7 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+          "peer focus-visible:ring-ring focus:placeholder:text-muted-foreground h-9 w-12 shrink-0 [appearance:textfield] rounded-sm bg-transparent text-right text-sm tabular-nums outline-none placeholder:text-transparent focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50 md:h-7 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
           share > 0 && "font-medium",
           readOnly && "cursor-default",
         )}
       />
-      <span className="text-muted-foreground -ml-1.5 text-xs">%</span>
+      <span className="text-muted-foreground -ml-1.5 text-xs peer-[:placeholder-shown:not(:focus)]:invisible">
+        %
+      </span>
     </div>
   );
 }
