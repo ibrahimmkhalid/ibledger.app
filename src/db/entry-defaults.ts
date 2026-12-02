@@ -48,12 +48,13 @@ export async function getEntryDefaults(userId: number): Promise<EntryDefaults> {
     fundIds.includes(cached.fundId);
   if (fresh) return { walletId: cached.walletId, fundId: cached.fundId };
 
-  // Income splits by shares, so its postings say nothing about habits.
+  // Single-line entries only: income, moves and splits say little about
+  // where everyday spending goes.
   const recent = and(
     eq(transactions.userId, userId),
     eq(transactions.isPosting, true),
+    isNull(transactions.parentId),
     isNull(transactions.deletedAt),
-    isNull(transactions.incomePull),
     gte(
       transactions.occurredAt,
       new Date(Date.now() - ENTRY_DEFAULTS_LOOKBACK_MS),
@@ -76,6 +77,9 @@ export async function getEntryDefaults(userId: number): Promise<EntryDefaults> {
     walletId: pickMostUsed(walletCounts, walletIds),
     fundId: pickMostUsed(fundCounts, fundIds),
   };
+  // Nothing to learn from yet, so ask again next time instead of caching.
+  if (walletCounts.length === 0) return defaults;
+
   await db
     .update(users)
     .set({
