@@ -269,11 +269,14 @@ export function TransactionModal(args: {
   const [mode, setMode] = useState<Mode>("transaction");
   const [move, setMove] = useState<MoveDraft>(() => {
     const [first] = initialLineDrafts(null, wallets, funds, defaults);
+    // To starts on another wallet, or on another fund when there's one wallet.
+    const otherWallet = wallets.find((w) => String(w.id) !== first.walletId);
+    const otherFund = funds.find((f) => String(f.id) !== first.fundId);
     return {
       fromWalletId: first.walletId,
       fromFundId: first.fundId,
-      toWalletId: first.walletId,
-      toFundId: first.fundId,
+      toWalletId: otherWallet ? String(otherWallet.id) : first.walletId,
+      toFundId: otherWallet || !otherFund ? first.fundId : String(otherFund.id),
       amount: "",
       isPending: false,
     };
