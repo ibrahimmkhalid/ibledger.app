@@ -144,8 +144,11 @@ function applyEventsResponse(
   setters.setPageSize(response.pageSize as TransactionsPageSize);
 }
 
+let writtenSearch: string | null = null;
+
 function writeQueryToUrl(query: TransactionsPageQuery) {
   const search = transactionsQueryToSearch(query);
+  writtenSearch = search;
   window.history.replaceState(
     null,
     "",
@@ -157,9 +160,22 @@ function writeQueryToUrl(query: TransactionsPageQuery) {
 export default function TransactionsPage() {
   return (
     <Suspense fallback={<TransactionsSkeleton />}>
-      <TransactionsView />
+      <TransactionsRoute />
     </Suspense>
   );
+}
+
+// Starts the view over when a link changes the URL, not when the page does.
+function TransactionsRoute() {
+  const search = useSearchParams().toString();
+  const [view, setView] = useState({ search, key: 0 });
+  if (search !== view.search) {
+    setView({
+      search,
+      key: search === writtenSearch ? view.key : view.key + 1,
+    });
+  }
+  return <TransactionsView key={view.key} />;
 }
 
 function TransactionsView() {
@@ -175,7 +191,7 @@ function TransactionsView() {
   const [loading, setLoading] = useState(true);
   const [pageLoading, setPageLoading] = useState(false);
 
-  // The URL is read once; after that the page writes it.
+  // The URL is read on mount; after that the page writes it.
   const searchParams = useSearchParams();
   const [initialQuery] = useState(() =>
     transactionsQueryFromParams(searchParams),
