@@ -28,8 +28,7 @@ here. Add to this list when a session leaves something only the owner can do.
    new columns fails every signed-in request. It is plain SQL:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
 2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
-3. Pick a fix for the Analytics Detail control, described under Browser verification.
-4. Check that phase 6 settled every string in "Placeholder text added in phases 1 to 5". Ask the
+3. Check that phase 6 settled every string in "Placeholder text added in phases 1 to 5". Ask the
    owner about any still there.
 
 ## 1. Safety
@@ -187,6 +186,7 @@ phase 6.
 | R10 | Setup summary shows an unsaved shares draft         | done    | `c5b6dbe`.                                               |
 | R11 | Analytics Refresh fills a row on phones             | done    | `18e5653`.                                               |
 | R12 | Trend legends cut off long names                    | done    | `dd29a30`.                                               |
+| R15 | Detail sizes change after a search                  | done    | Owner picked option 1: span from the whole ledger.       |
 | —   | Name the hidden trend series                        | skipped | Owner decision: the "+n more" count is enough.           |
 
 ## Placeholder text added in phases 1 to 5
@@ -257,13 +257,12 @@ Found and fixed, one commit each:
 G14 passed on a phone: an overspent fund shows $0.00, and its delete button gives "Overspent by
 $1.00" as tooltip and toast.
 
-Waiting on the owner:
+Settled with the owner:
 
-- Analytics, not from this work: the Detail options come from the date span of the last
-  response, and that response is already filtered. After a search narrows the data, Detail can
-  show a size the chart isn't using, and Apply turns on again right after applying. Seen with
-  "Market run", All time, Monthly. Options were put to the owner on 2026-12-01; the recommended
-  one bases the span on the whole ledger instead of the filtered response.
+- Analytics, not from this work: the Detail options came from the date span of the last
+  response, and that response is already filtered. After a search narrowed the data, Detail could
+  show a size the chart wasn't using, and Apply turned on again right after applying. Seen with
+  "Market run", All time, Monthly. The owner picked basing the span on the whole ledger (R15).
 
 The dev account is back to its starting data: wallets ABCDEFG and Cash, funds Groceries, Rent
 and Savings, 15 transactions. The AUDIT wallet and funds made for these checks are soft-deleted.

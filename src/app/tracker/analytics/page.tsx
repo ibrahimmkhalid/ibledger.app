@@ -95,10 +95,10 @@ export default function AnalyticsPage() {
 
   const dataBounds = useMemo(
     () => ({
-      first: analytics?.range.firstTransactionAt ?? null,
-      last: analytics?.range.lastTransactionAt ?? null,
+      first: analytics?.range.ledgerFirstAt ?? null,
+      last: analytics?.range.ledgerLastAt ?? null,
     }),
-    [analytics?.range.firstTransactionAt, analytics?.range.lastTransactionAt],
+    [analytics?.range.ledgerFirstAt, analytics?.range.ledgerLastAt],
   );
 
   const granularityState = useMemo(

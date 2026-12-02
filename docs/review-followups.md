@@ -60,6 +60,12 @@ legend; the hover keeps the full name.
 
 R13. The card's comment said "Three kinds of entry". Removed with R3.
 
+R15. Analytics' Detail sizes came from the filtered response's date span, so a search could
+change them after Apply, leave the control on a size the chart didn't draw, and turn Apply back
+on. The route now returns `ledgerFirstAt` and `ledgerLastAt` across the whole ledger, and Detail
+measures the span from those, so its sizes depend only on the Date range. Owner's pick of three
+options; the others were following the chart after each load, and fixed sizes per Date range.
+
 R14. From the load test: `requireUser()` called Clerk's `currentUser()` on every request, a
 Backend API call that Clerk rate limits. At about 18 requests a second the SDK threw on the 429
 and 514 of 862 posts answered 500. `requireUser()` now matches the session's Clerk id
