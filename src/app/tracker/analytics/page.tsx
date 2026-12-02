@@ -286,17 +286,16 @@ export default function AnalyticsPage() {
         : "neutral";
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Analytics</h1>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Analytics</h1>
         <Button
           variant="outline"
           onClick={() => void loadAnalytics(filters)}
           disabled={pageLoading}
+          aria-label="Refresh"
         >
           <RefreshCwIcon className={cn(pageLoading && "animate-spin")} />
-          Refresh
+          <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
 
