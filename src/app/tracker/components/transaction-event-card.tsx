@@ -3,14 +3,12 @@
 import { Card } from "@/components/ui/card";
 
 import {
-  computeEventDisplayAmount,
   computeEventFundName,
   computeEventWalletName,
-  eventMove,
+  eventFigure,
   isIncomeLike,
-  zeroNetGross,
 } from "@/app/tracker/lib/events";
-import { fmtAmount, fmtDateShort } from "@/app/tracker/lib/format";
+import { fmtDateShort } from "@/app/tracker/lib/format";
 import type { TransactionEvent } from "@/app/tracker/types";
 import { cn } from "@/lib/utils";
 
@@ -29,11 +27,9 @@ export function TransactionEventCard(args: {
 }) {
   const { event: ev, locked, onClick } = args;
 
-  const net = computeEventDisplayAmount(ev);
-  const move = eventMove(ev);
-  const gross = move ? null : zeroNetGross(ev);
-  const places = move
-    ? [move.label]
+  const figure = eventFigure(ev);
+  const places = figure.route
+    ? [figure.route]
     : [computeEventWalletName(ev), computeEventFundName(ev)];
   const meta = [fmtDateShort(ev.occurredAt), ...places]
     .filter(Boolean)
@@ -56,10 +52,7 @@ export function TransactionEventCard(args: {
 
           <div className="mt-0.5 flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              {/* Three kinds of entry, explained in the how-to-use guide.
-                  The title is for pointer users; the meta line above already
-                  spells out "Multiple" in text. */}
-              {move ? (
+              {figure.route ? (
                 <ArrowLeftRightIcon
                   role="img"
                   aria-label="Move"
@@ -104,20 +97,14 @@ export function TransactionEventCard(args: {
                   className="text-muted-foreground size-3 shrink-0"
                 />
               )}
-              {move ? (
-                <span>{fmtAmount(move.amount)}</span>
-              ) : gross !== null ? (
-                <span>±{fmtAmount(gross)}</span>
-              ) : (
-                <span
-                  className={cn(
-                    net < 0 && "text-destructive",
-                    isIncomeLike(ev) && "text-income",
-                  )}
-                >
-                  {fmtAmount(net)}
-                </span>
-              )}
+              <span
+                className={cn(
+                  figure.tone === "out" && "text-destructive",
+                  figure.tone === "income" && "text-income",
+                )}
+              >
+                {figure.text}
+              </span>
             </div>
           </div>
         </div>
