@@ -117,7 +117,7 @@ export function IncomeModal(args: {
     initialEvent ? String(Math.round(sumIncomeAmount(initialEvent) * 100)) : "",
   );
   const [isPending, setIsPending] = useState(
-    initialEvent ? Boolean(initialEvent.isPending) : true,
+    initialEvent ? Boolean(initialEvent.isPending) : false,
   );
   const dateId = useId();
   const descriptionId = useId();

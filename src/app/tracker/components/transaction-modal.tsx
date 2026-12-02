@@ -275,7 +275,7 @@ export function TransactionModal(args: {
       toWalletId: first.walletId,
       toFundId: first.fundId,
       amount: "",
-      isPending: true,
+      isPending: false,
     };
   });
   const moveAmountId = useId();
