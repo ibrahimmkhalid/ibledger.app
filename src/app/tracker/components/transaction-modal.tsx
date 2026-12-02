@@ -297,22 +297,39 @@ export function TransactionModal(args: {
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
 
-  const [occurredAt, setOccurredAt] = useState(() =>
-    initialEvent ? toDateInputValue(initialEvent.occurredAt) : isoToday(),
-  );
-  const [description, setDescription] = useState(
-    initialEvent?.description ?? "",
-  );
+  const isMove = Boolean(initialEvent && eventMove(initialEvent));
+  // The draft as the dialog opens; Cancel goes back to it.
+  const startDraft = () => {
+    const lines = initialLineDrafts(initialEvent, wallets, funds, defaults);
+    return {
+      occurredAt: initialEvent
+        ? toDateInputValue(initialEvent.occurredAt)
+        : isoToday(),
+      description: initialEvent?.description ?? "",
+      lines,
+      mode: (isMove ? "move" : "transaction") as Mode,
+      move: initialMove(lines, isMove, wallets, funds, defaults),
+    };
+  };
+  const [start] = useState(startDraft);
+  const [occurredAt, setOccurredAt] = useState(start.occurredAt);
+  const [description, setDescription] = useState(start.description);
   const dateId = useId();
   const descriptionId = useId();
-  const isMove = Boolean(initialEvent && eventMove(initialEvent));
-  const [lines, setLines] = useState<LineDraft[]>(() =>
-    initialLineDrafts(initialEvent, wallets, funds, defaults),
-  );
-  const [mode, setMode] = useState<Mode>(isMove ? "move" : "transaction");
-  const [move, setMove] = useState<MoveDraft>(() =>
-    initialMove(lines, isMove, wallets, funds, defaults),
-  );
+  const [lines, setLines] = useState<LineDraft[]>(start.lines);
+  const [mode, setMode] = useState<Mode>(start.mode);
+  const [move, setMove] = useState<MoveDraft>(start.move);
+
+  function cancelEdit() {
+    const fresh = startDraft();
+    setOccurredAt(fresh.occurredAt);
+    setDescription(fresh.description);
+    setLines(fresh.lines);
+    setMode(fresh.mode);
+    setMove(fresh.move);
+    clearError();
+    setEditing(false);
+  }
   const moveAmountId = useId();
   const movePendingId = useId();
 
@@ -937,7 +954,7 @@ export function TransactionModal(args: {
             error={error}
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}
-            onCancelEdit={() => setEditing(false)}
+            onCancelEdit={cancelEdit}
           />
         )}
       />
