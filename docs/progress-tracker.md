@@ -18,6 +18,23 @@ Tracks the work in `docs/ui-ux-audit.md` and `docs/copy-audit.md`. Each session 
 Status is `todo`, `done`, `partial`, `skipped` or `blocked`. Anything other than `todo` or `done`
 says why in Notes.
 
+## For the owner, at the end
+
+Whoever finishes the last phase: before calling the work done, walk the owner through every item
+here. Add to this list when a session leaves something only the owner can do.
+
+1. Apply `drizzle/0012_entry_defaults.sql` (G37) to the prod database before pushing. The dev
+   branch already has it. `src/lib/auth.ts` reads users with `select()`, so prod code without the
+   new columns fails every signed-in request. It is plain SQL:
+   `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
+2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
+3. Decide on the three things left as is under Browser verification: the Analytics Detail
+   control after a search, the tooltip that shows when a locked transaction opens, and the small
+   wallet and fund links on the Overview on a phone.
+4. Check that phase 6 settled every string in "Placeholder text added in phases 1 to 5". Ask the
+   owner about any still there.
+5. G14 has not been checked in a browser. Check it, or tell the owner it is still open.
+
 ## 1. Safety
 
 | ID  | Finding                                                     | Status | Notes                                     |
@@ -151,12 +168,6 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | Guide | Overspending                                | todo    |                                                          |
 | Guide | Deleting wallets and funds                  | todo    |                                                          |
 | Guide | Analytics (new)                             | todo    |                                                          |
-
-## Before pushing
-
-- Apply `drizzle/0012_entry_defaults.sql` (G37) to the prod branch first. The dev branch already
-  has it. `src/lib/auth.ts` reads users with `select()`, so prod code without the columns fails
-  every signed-in request.
 
 ## Placeholder text added in phases 1 to 5
 
