@@ -96,10 +96,12 @@ spread it into a query rather than writing an `orderBy` by hand.
 
 ### Entry defaults
 
-New transactions start on the wallet and fund the user posted to most in the
-last 90 days, income excluded. `getEntryDefaults()` in `src/db/entry-defaults.ts`
-caches the pair on `users` and recomputes it on read once it is 30 days old or
-names a deleted entry, so wallet and fund deletes never touch it.
+New transactions start on the wallet and fund the user used most in
+single-line entries over the last 90 days, so income, moves and splits don't
+count. `getEntryDefaults()` in `src/db/entry-defaults.ts` caches the pair on
+`users` and recomputes it on read once it is 30 days old or names a deleted
+entry, so wallet and fund deletes never touch it. With no entries to count it
+falls back to the first wallet and fund and caches nothing.
 
 ## Invariants
 
