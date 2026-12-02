@@ -219,14 +219,14 @@ export function AppShell(args: {
             <Link
               href="/how-to-use"
               onClick={confirmLeave}
-              className="hover:text-foreground focus-visible:ring-ring/50 rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:text-foreground focus-visible:ring-ring/50 -mx-2 -my-3 rounded-sm px-2 py-3 focus-visible:ring-2 focus-visible:outline-none"
             >
               How to use
             </Link>
             <Link
               href="/"
               onClick={confirmLeave}
-              className="hover:text-foreground focus-visible:ring-ring/50 rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:text-foreground focus-visible:ring-ring/50 -mx-2 -my-3 rounded-sm px-2 py-3 focus-visible:ring-2 focus-visible:outline-none"
             >
               ibLedger
             </Link>
