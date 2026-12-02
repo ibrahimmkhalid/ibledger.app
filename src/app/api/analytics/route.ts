@@ -23,6 +23,7 @@ import {
 } from "@/app/api/query-params";
 import { requireUser } from "@/lib/auth";
 import { FUND_DISPLAY_ORDER } from "@/lib/fund-order";
+import { MONEY_TOLERANCE } from "@/lib/money";
 import {
   isoDate,
   periodKey,
@@ -45,6 +46,8 @@ type PostingRow = {
   walletName: string | null;
   fundId: number | null;
   fundName: string | null;
+  /** Its event nets to zero: a move, a reversal, a debt repaid in full. */
+  zeroNet: boolean;
 };
 
 type StartingBalanceRow = {
@@ -111,12 +114,15 @@ function applyAmount(total: ReturnType<typeof emptyMoney>, row: PostingRow) {
     total.cleared += amount;
   }
 
+  total.net += amount;
+
+  // Money that only changed places is neither earned nor spent.
+  if (row.zeroNet) return;
   if (amount >= 0) {
     total.income += amount;
   } else {
     total.spending += Math.abs(amount);
   }
-  total.net += amount;
 }
 
 function periodLabel(key: string, groupBy: GroupBy) {
@@ -291,6 +297,17 @@ export async function GET(request: NextRequest) {
             walletName: wallets.name,
             fundId: transactions.fundId,
             fundName: funds.name,
+            zeroNet: sql<boolean>`(
+              ${transactions.parentId} is not null
+              and abs((
+                select sum(sibling."amount")
+                from "transactions" sibling
+                where sibling."user_id" = ${user.id}
+                  and sibling."parent_id" = ${transactions.parentId}
+                  and sibling."is_posting" = true
+                  and sibling."deleted_at" is null
+              )) < ${MONEY_TOLERANCE}
+            )`,
           })
           .from(transactions)
           .leftJoin(wallets, eq(wallets.id, transactions.walletId))
