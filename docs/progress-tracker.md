@@ -127,7 +127,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C14   | Couldn't, not Failed to                     | done    |                                                                                  |
 | C15   | Create and edit toasts                      | done    | No Funds card toast left to rename (G16).                                        |
 | C16   | Type filter "Other"                         | done    |                                                                                  |
-| C17   | Reset filters                               | todo    |                                                                                  |
+| C17   | Reset filters                               | done    |                                                                                  |
 | C18   | Onboarding "How to use" link                | todo    |                                                                                  |
 | C19   | Income share delete reason                  | todo    |                                                                                  |
 | C20   | Every fund needs a name                     | skipped | Moot: the funds draft and its name check are gone (G16).                         |

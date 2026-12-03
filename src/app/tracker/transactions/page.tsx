@@ -691,7 +691,7 @@ function TransactionsView() {
                     disabled={pageLoading}
                   >
                     <RotateCcwIcon />
-                    Clear filters
+                    Reset filters
                   </Button>
                 )}
               </div>
