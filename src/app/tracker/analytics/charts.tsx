@@ -638,7 +638,7 @@ function cashflowNetHoverText(
     `<b><span style="color:${accent}">${heading}: ${fmtAmount(point.net)}</span></b>`,
     `Money in: ${fmtAmount(point.income)}`,
     `Money out: ${fmtAmount(-point.spending)}`,
-    `<span style="color:${theme.muted}">${point.count.toLocaleString()} transactions</span>`,
+    `<span style="color:${theme.muted}">${point.count.toLocaleString()} ${point.count === 1 ? "line" : "lines"}</span>`,
   ].join("<br>");
 }
 
