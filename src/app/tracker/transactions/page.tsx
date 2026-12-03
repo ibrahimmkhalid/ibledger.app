@@ -568,15 +568,12 @@ function TransactionsView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-baseline gap-3">
           <h1 className="text-2xl font-semibold">Transactions</h1>
-          <span className="text-muted-foreground truncate text-sm">
-            {totalCount === 0
-              ? activeFilterCount > 0
-                ? "No transactions match your filters"
-                : "No transactions yet"
-              : `${totalCount.toLocaleString()} ${
-                  totalCount === 1 ? "transaction" : "transactions"
-                }`}
-          </span>
+          {totalCount > 0 && (
+            <span className="text-muted-foreground truncate text-sm">
+              {totalCount.toLocaleString()}{" "}
+              {totalCount === 1 ? "transaction" : "transactions"}
+            </span>
+          )}
         </div>
         <TrackerActions
           onRefresh={() => void handleRefresh()}
