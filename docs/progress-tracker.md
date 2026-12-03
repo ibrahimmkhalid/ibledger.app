@@ -112,7 +112,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | ID    | Change                                      | Status  | Notes                                                    |
 | ----- | ------------------------------------------- | ------- | -------------------------------------------------------- |
 | C1    | Delete confirm body says history is removed | done    | Shipped with G13.                                        |
-| C2    | Income/Spending become Money in/Money out   | todo    |                                                          |
+| C2    | Income/Spending become Money in/Money out   | done    |                                                          |
 | C3    | One balance-not-zero reason                 | todo    |                                                          |
 | C4    | Overspent badge text                        | todo    |                                                          |
 | C5    | Clear pending dialog text                   | todo    |                                                          |
