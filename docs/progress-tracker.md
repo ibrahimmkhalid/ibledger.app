@@ -144,7 +144,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C31   | Transactions count only above 0             | done    |                                                                                                                                            |
 | C32   | Duplicate filter count on Analytics         | done    | Settled by G26: FilterPanel shows one count.                                                                                               |
 | C33   | Edit transaction / Edit income titles       | done    |                                                                                                                                            |
-| C34   | " · pending" in breakdown                   | todo    |                                                                                                                                            |
+| C34   | " · pending" in breakdown                   | done    |                                                                                                                                            |
 | C35   | Footer year                                 | todo    |                                                                                                                                            |
 | C36   | Analytics filter toggle aria-label          | done    | Settled by G26: the FilterPanel toggle shows the word Filters.                                                                             |
 | L1    | Landing intro                               | todo    |                                                                                                                                            |
