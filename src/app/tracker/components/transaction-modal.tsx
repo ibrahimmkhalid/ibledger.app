@@ -566,7 +566,7 @@ export function TransactionModal(args: {
                       )}
                       <div className="text-muted-foreground mt-1 text-[11px] capitalize">
                         {dir}
-                        {c.isPending ? " - pending" : ""}
+                        {c.isPending ? " · pending" : ""}
                       </div>
                     </div>
                     <div className="text-right text-sm tabular-nums">
