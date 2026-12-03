@@ -141,7 +141,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C28   | Overview empty state                        | done    |                                                                                                                                            |
 | C29   | Income delete confirm                       | done    |                                                                                                                                            |
 | C30   | How to use subtitle                         | done    |                                                                                                                                            |
-| C31   | Transactions count only above 0             | todo    |                                                                                                                                            |
+| C31   | Transactions count only above 0             | done    |                                                                                                                                            |
 | C32   | Duplicate filter count on Analytics         | todo    |                                                                                                                                            |
 | C33   | Edit transaction / Edit income titles       | todo    |                                                                                                                                            |
 | C34   | " · pending" in breakdown                   | todo    |                                                                                                                                            |
