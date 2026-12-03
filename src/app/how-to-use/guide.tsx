@@ -75,15 +75,10 @@ function ExampleTransaction() {
   return (
     <Card size="sm" className="min-h-11 gap-1 py-1.5">
       <div className="px-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="text-muted-foreground min-w-0 truncate text-xs">
-            <span className="tabular-nums">
-              {fmtDateShort(EXAMPLE_DATE)} · Checking · Groceries
-            </span>
-          </div>
-          <div className="text-destructive text-sm tabular-nums">
-            {fmtAmount(-42.18)}
-          </div>
+        <div className="text-muted-foreground min-w-0 truncate text-xs">
+          <span className="tabular-nums">
+            {fmtDateShort(EXAMPLE_DATE)} · Checking · Groceries
+          </span>
         </div>
         <div className="mt-0.5 flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -94,6 +89,9 @@ function ExampleTransaction() {
             <div className="min-w-0 truncate text-sm font-medium">
               Market run
             </div>
+          </div>
+          <div className="text-destructive shrink-0 text-sm whitespace-nowrap tabular-nums">
+            {fmtAmount(-42.18)}
           </div>
         </div>
       </div>
