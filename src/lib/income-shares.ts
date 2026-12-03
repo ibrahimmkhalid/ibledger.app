@@ -4,8 +4,7 @@ export type IncomeShareRow = {
   share: number;
 };
 
-export const STILL_GETS_INCOME_REASON =
-  "Still gets income. Take it out of Income shares first.";
+export const STILL_GETS_INCOME_REASON = "Still has an income share";
 
 // Namespaces the per-user advisory lock that serialises fund, wallet and
 // income share writes ("fund" in ASCII). See "Income shares" in
