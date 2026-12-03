@@ -79,7 +79,7 @@ export function EventModals(args: {
         funds={funds}
         defaults={entryDefaults}
         onSaved={async () => {
-          toast.success("Transaction saved");
+          toast.success("Transaction added");
           await onSaved();
         }}
       />
@@ -92,7 +92,7 @@ export function EventModals(args: {
         wallets={wallets}
         funds={funds}
         onSaved={async () => {
-          toast.success("Income saved");
+          toast.success("Income added");
           await onSaved();
         }}
       />
@@ -105,7 +105,7 @@ export function EventModals(args: {
         funds={funds}
         initialEvent={detailsEvent}
         locked={detailsLocked}
-        onSaved={() => afterDetails("Transaction updated")}
+        onSaved={() => afterDetails("Transaction saved")}
         onDeleted={() => afterDetails("Transaction deleted")}
       />
 
@@ -118,7 +118,7 @@ export function EventModals(args: {
         funds={funds}
         initialEvent={detailsEvent}
         locked={detailsLocked}
-        onSaved={() => afterDetails("Income updated")}
+        onSaved={() => afterDetails("Income saved")}
         onDeleted={() => afterDetails("Income deleted")}
       />
     </>

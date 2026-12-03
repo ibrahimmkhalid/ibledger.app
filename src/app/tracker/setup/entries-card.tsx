@@ -85,7 +85,7 @@ function EntryRow<T extends Entry>(props: {
         method: "PATCH",
         body: JSON.stringify({ id: entry.id, name: trimmed }),
       });
-      toast.success(`${kind.Noun} updated`);
+      toast.success(`${kind.Noun} renamed`);
       await onReload();
     } catch (e) {
       toast.error(
@@ -244,7 +244,7 @@ export function EntriesCard<T extends Entry>(args: {
         body: JSON.stringify({ name }),
       });
       setCreateOpen(false);
-      toast.success(`${kind.Noun} created`);
+      toast.success(`${kind.Noun} added`);
       await reload();
     } finally {
       setBusy(false);
