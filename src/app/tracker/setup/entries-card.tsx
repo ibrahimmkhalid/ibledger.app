@@ -300,7 +300,7 @@ export function EntriesCard<T extends Entry>(args: {
               {stale && (
                 <>
                   <span className="text-muted-foreground text-xs">
-                    Out of date
+                    Couldn&apos;t load
                   </span>
                   <Button
                     variant="outline"
