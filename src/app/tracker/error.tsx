@@ -15,12 +15,7 @@ export default function Error({
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <div>
-        <h2 className="text-lg font-semibold">This page hit a snag</h2>
-        <p className="text-muted-foreground text-sm">
-          Something went wrong while loading your ledger. Give it another try.
-        </p>
-      </div>
+      <h2 className="text-lg font-semibold">Couldn&apos;t load this page</h2>
       <button
         onClick={() => reset()}
         className="border-border bg-background hover:bg-muted inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-semibold shadow-sm transition"
