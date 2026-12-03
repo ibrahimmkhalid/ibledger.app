@@ -200,8 +200,8 @@ export default function Home() {
                 Cleared and pending, side by side
               </h3>
               <p className="text-muted-foreground mt-1 text-sm">
-                Always see what you can really spend, not just what&apos;s about
-                to clear.
+                Every balance shows what has cleared, with pending changes
+                beside it.
               </p>
             </div>
             <div>
