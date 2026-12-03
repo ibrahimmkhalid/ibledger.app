@@ -636,8 +636,8 @@ function cashflowNetHoverText(
   const heading = positive ? "Net gain" : "Net loss";
   return [
     `<b><span style="color:${accent}">${heading}: ${fmtAmount(point.net)}</span></b>`,
-    `Income: ${fmtAmount(point.income)}`,
-    `Spending: ${fmtAmount(-point.spending)}`,
+    `Money in: ${fmtAmount(point.income)}`,
+    `Money out: ${fmtAmount(-point.spending)}`,
     `<span style="color:${theme.muted}">${point.count.toLocaleString()} transactions</span>`,
   ].join("<br>");
 }
@@ -859,7 +859,7 @@ export function SpendingBars({
             />
           </div>
           <div className="text-muted-foreground text-2xs flex justify-between gap-3">
-            <span>{row.share.toFixed(1)}% of spending</span>
+            <span>{row.share.toFixed(1)}% of money out</span>
             <span className="tabular-nums">Net {fmtAmount(row.net)}</span>
           </div>
         </div>

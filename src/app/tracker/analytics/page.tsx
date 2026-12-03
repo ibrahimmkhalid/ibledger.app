@@ -384,13 +384,13 @@ export default function AnalyticsPage() {
             tone={netTone}
           />
           <StatCard
-            title="Income"
+            title="Money in"
             value={fmtAmount(summary?.income ?? 0)}
             icon={<TrendingUpIcon className="size-4" />}
             tone="income"
           />
           <StatCard
-            title="Spending"
+            title="Money out"
             value={fmtAmount(summary?.spending ?? 0)}
             icon={<TrendingDownIcon className="size-4" />}
             tone={summary?.spending ? "spending" : "neutral"}
@@ -482,24 +482,24 @@ export default function AnalyticsPage() {
         <div className="grid gap-6 xl:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Wallet spending</CardTitle>
+              <CardTitle>Money out by wallet</CardTitle>
             </CardHeader>
             <CardContent>
               <SpendingBars
                 rows={analytics?.walletSpending ?? []}
-                emptyLabel="No wallet spending in this selection."
+                emptyLabel="No money out in this range."
               />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Fund spending</CardTitle>
+              <CardTitle>Money out by fund</CardTitle>
             </CardHeader>
             <CardContent>
               <SpendingBars
                 rows={analytics?.categorizedSpending ?? []}
-                emptyLabel="No fund spending in this selection."
+                emptyLabel="No money out in this range."
               />
             </CardContent>
           </Card>
