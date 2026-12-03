@@ -359,26 +359,20 @@ export function HowToUseGuide() {
 
       <Section icon={SettingsIcon} title="Setting up">
         <p>
-          Add every account your money actually sits in as a wallet, and add a
-          fund for each thing you set money aside for. You start with a Bank
-          wallet and a Savings fund, and all income goes to Savings in Bank
-          until you change your income shares. Rename them, add your own, or
-          head straight to the tracker.
+          Add a wallet for each account your money sits in, and a fund for each
+          thing you set money aside for. You start with a Bank wallet and a
+          Savings fund, and all income goes to Savings in Bank until you change
+          your income shares. You can rename, add and delete them later on the
+          Setup page.
         </p>
         <p>
-          Nothing you choose here is permanent. Wallets and funds can be
-          renamed, added, or removed later on the Setup page.
-        </p>
-        <p>
-          A new ledger starts at $0.00, so if you already have money in these
-          accounts, record it once as your first transaction, one line per
-          wallet, direction{" "}
-          <span className="text-foreground font-medium">In</span>, for the
-          amount sitting there. Put it against{" "}
-          <span className="text-foreground font-medium">Savings</span> unless it
-          is already earmarked for something. Money entered as a transaction
-          isn&apos;t split by your income shares, so it lands exactly where you
-          put it.
+          A new ledger starts at $0.00. To bring in money you already have, use
+          Add transaction, not Add income, with one{" "}
+          <span className="text-foreground font-medium">In</span> line per
+          wallet for the amount in it. Put it in{" "}
+          <span className="text-foreground font-medium">Savings</span> unless
+          it&apos;s already set aside for something. For a card you owe on, use
+          an <span className="text-foreground font-medium">Out</span> line.
         </p>
       </Section>
 
