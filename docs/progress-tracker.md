@@ -138,7 +138,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C25   | "Sign up" in both places                    | skipped | Kept the hero's Start your ledger: it fills the slot that says Open your ledger when signed in, and beside Sign in it reads as signing up. |
 | C26   | Error page heading                          | done    |                                                                                                                                            |
 | C27   | Clear all pending dialog text               | done    |                                                                                                                                            |
-| C28   | Overview empty state                        | todo    |                                                                                                                                            |
+| C28   | Overview empty state                        | done    |                                                                                                                                            |
 | C29   | Income delete confirm                       | todo    |                                                                                                                                            |
 | C30   | How to use subtitle                         | todo    |                                                                                                                                            |
 | C31   | Transactions count only above 0             | todo    |                                                                                                                                            |
