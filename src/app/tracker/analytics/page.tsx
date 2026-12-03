@@ -410,7 +410,7 @@ export default function AnalyticsPage() {
               height={680}
               fill
               tickAxis={cashflowNetTickAxis}
-              ariaLabel="Expanded cashflow chart"
+              ariaLabel="Expanded cash flow chart"
             />
           }
         >
