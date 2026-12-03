@@ -321,14 +321,13 @@ export function HowToUseGuide() {
           money is for.
         </p>
 
-        <Figure caption="One line, two answers: it left Checking, and it came out of the Groceries budget.">
+        <Figure caption="It left Checking and came out of Groceries.">
           <ExampleTransaction />
         </Figure>
 
         <p>
-          Because every line picks one of each, your wallet balances and your
-          fund balances always come to the same total. They are two views of the
-          same money.
+          Every line picks one of each, so your wallets and your funds always
+          add up to the same total.
         </p>
 
         <Figure caption="Same $1,300, sorted two different ways.">
@@ -355,6 +354,7 @@ export function HowToUseGuide() {
           Savings is a special fund. It can&apos;t be deleted, and it covers any
           other fund that overspends.
         </p>
+        <p>New transactions start on the wallet and fund you use most.</p>
       </Section>
 
       <Section icon={SettingsIcon} title="Setting up">

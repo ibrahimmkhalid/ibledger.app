@@ -153,7 +153,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | L4    | Landing income shares                       | done    |                                                                                                                                            |
 | L5    | Landing pending                             | done    |                                                                                                                                            |
 | L6    | Landing overspent                           | done    |                                                                                                                                            |
-| Guide | Wallets and funds                           | todo    |                                                                                                                                            |
+| Guide | Wallets and funds                           | done    | Also says new transactions start on the pair used most (G37).                                                                              |
 | Guide | Setting up                                  | todo    |                                                                                                                                            |
 | Guide | Income shares                               | todo    |                                                                                                                                            |
 | Guide | Entering amounts                            | todo    |                                                                                                                                            |
