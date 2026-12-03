@@ -192,7 +192,7 @@ export default function Home() {
               </h3>
               <p className="text-muted-foreground mt-1 text-sm">
                 Set your shares across funds and wallets once. Every paycheck
-                allocates itself, with no monthly re-budgeting.
+                splits by them, to the cent.
               </p>
             </div>
             <div>
