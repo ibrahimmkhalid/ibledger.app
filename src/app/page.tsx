@@ -209,8 +209,8 @@ export default function Home() {
                 Overspending stays visible
               </h3>
               <p className="text-muted-foreground mt-1 text-sm">
-                Funds floor at $0 and show an overspent badge, with Savings
-                covering the gap.
+                An overspent fund stops at $0.00 and shows a badge. Savings
+                covers the gap.
               </p>
             </div>
           </div>
