@@ -117,11 +117,9 @@ export default function Home() {
         </h1>
 
         <p className="text-muted-foreground mx-auto mt-5 max-w-lg text-base text-pretty">
-          ibLedger is a personal ledger where every transaction picks a{" "}
-          <span className="text-foreground font-medium">wallet</span> (where the
-          money sits) and a{" "}
-          <span className="text-foreground font-medium">fund</span> (what
-          it&apos;s for). One ledger, two answers.
+          A personal ledger where every transaction picks a{" "}
+          <span className="text-foreground font-medium">wallet</span> and a{" "}
+          <span className="text-foreground font-medium">fund</span>.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
