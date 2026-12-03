@@ -434,7 +434,7 @@ export function AmountAndAccountFilters(args: {
           id={minAmountId}
           value={draft.minAmount}
           onValueChange={(minAmount) => onPatch({ minAmount })}
-          placeholder="$0.00"
+          placeholder="Any"
         />
       </div>
 
