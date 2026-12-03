@@ -221,23 +221,23 @@ function IncomeSharesFigure() {
                       }}
                     />
                   </div>
-                  <span className="text-foreground w-5 text-right font-medium">
-                    {share === 0 ? "" : share}
+                  <span className="text-foreground w-8 text-right font-medium">
+                    {share === 0 ? "" : `${share}%`}
                   </span>
                 </div>
               </td>
             ))}
-            <td className="py-1 pl-2 text-right">{sum(fund.shares)}</td>
+            <td className="py-1 pl-2 text-right">{sum(fund.shares)}%</td>
           </tr>
         ))}
         <tr>
           <td />
           {wallets.map((wallet, i) => (
             <td key={wallet} className="px-2 pt-2 text-right">
-              {sum(funds.map((fund) => fund.shares[i]))}
+              {sum(funds.map((fund) => fund.shares[i]))}%
             </td>
           ))}
-          <td className="text-foreground pt-2 pl-2 text-right">100</td>
+          <td className="text-foreground pt-2 pl-2 text-right">100%</td>
         </tr>
       </tbody>
     </table>
@@ -380,10 +380,9 @@ export function HowToUseGuide() {
         <p>
           Your{" "}
           <span className="text-foreground font-medium">income shares</span>{" "}
-          decide where every paycheck goes. On the Setup page they are a grid of
-          funds by wallets. Each cell is the share of every income event that
-          lands in that fund and that wallet, and the margins total each fund
-          and each wallet. The shares always add up to 100%.
+          decide where every paycheck goes. Each cell in the grid is the
+          percentage of every income that lands in that fund and wallet.
+          Together they must come to 100%.
         </p>
 
         <Figure caption="A $1,000 paycheck lands as $200 for Groceries in Checking, $300 for Rent in Joint and $500 for Savings in Joint.">
@@ -391,23 +390,21 @@ export function HowToUseGuide() {
         </Figure>
 
         <p>
-          Drag a cell&apos;s slider or type its number. A cell can only take
-          what is left, which is the part of its track without the hatch, so
-          moving share from one cell to another means lowering the first one
-          before raising the second. Press Enter on an empty cell to fill it
-          with whatever is left.
+          To change them, press Edit on the Income shares card on Setup. Drag a
+          cell&apos;s slider or type a number. A cell can only take what&apos;s
+          left, the unhatched part of its track, so lower one cell before
+          raising another. Press Enter in an empty cell to give it everything
+          that&apos;s left. Nothing is saved until you press Save. Revert undoes
+          every change.
         </p>
         <p>
-          Nothing is saved until you press Confirm, which needs the shares at
-          exactly 100%. Revert undoes every change.
+          A fund or wallet with no share gets no income. Set its cells to 0
+          before deleting it.
         </p>
         <p>
-          A fund or wallet with no filled cells gets no income. Only those can
-          be deleted, so empty an entry&apos;s cells before deleting it.
-        </p>
-        <p>
-          When you record income it splits itself by those shares, to the cent.
-          Open an income entry to see the breakdown.
+          Income splits by your shares to the cent when you record it. Add
+          income shows the split before you save. Changing your shares later
+          doesn&apos;t touch past income.
         </p>
       </Section>
 
