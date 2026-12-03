@@ -475,7 +475,11 @@ export function TransactionModal(args: {
     }, "Couldn't delete");
   }
 
-  const title = initialEvent ? "Transaction details" : "Add transaction";
+  const title = !initialEvent
+    ? "Add transaction"
+    : editing
+      ? "Edit transaction"
+      : "Transaction details";
 
   const readOnly = Boolean(initialEvent) && !editing;
   const figure = initialEvent ? eventFigure(initialEvent) : null;

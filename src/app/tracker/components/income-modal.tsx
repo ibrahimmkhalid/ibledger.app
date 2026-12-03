@@ -205,7 +205,11 @@ export function IncomeModal(args: {
     }, "Couldn't delete");
   }
 
-  const title = initialEvent ? "Income details" : "Add income";
+  const title = !initialEvent
+    ? "Add income"
+    : editing
+      ? "Edit income"
+      : "Income details";
 
   return (
     <>
