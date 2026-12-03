@@ -65,9 +65,9 @@ const entryLinkClass = "-mx-2 -my-2.5 inline-block px-2 py-2.5 hover:underline";
 function overspentBadge(args: { raw: number; label?: string }) {
   const raw = Number(args.raw);
   if (!Number.isFinite(raw) || raw >= 0) return null;
-  const reason = `This fund went below $0${
-    args.label ? " once pending clears" : ""
-  }; Savings covers the difference.`;
+  const reason = `${
+    args.label ? "Goes below $0.00 once pending clears" : "Below $0.00"
+  }. Savings covers the difference.`;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
