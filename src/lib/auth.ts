@@ -133,7 +133,10 @@ async function resolveIdentity(
 function unauthorized() {
   return {
     user: null,
-    response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    response: NextResponse.json(
+      { error: "You're signed out. Sign in again." },
+      { status: 401 },
+    ),
   } as const;
 }
 

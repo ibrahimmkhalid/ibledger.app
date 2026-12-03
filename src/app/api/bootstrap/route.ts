@@ -9,7 +9,10 @@ export async function POST() {
   try {
     const authUser = await currentUser();
     if (!authUser) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "You're signed out. Sign in again." },
+        { status: 401 },
+      );
     }
 
     const clerkId = authUser.id as string | undefined;

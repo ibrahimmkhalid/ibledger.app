@@ -121,7 +121,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C8    | Cleared date error                          | done    |                                                                   |
 | C9    | Rolling range labels                        | done    |                                                                   |
 | C10   | Line count in cash flow hover               | done    |                                                                   |
-| C11   | Signed-out error                            | todo    |                                                                   |
+| C11   | Signed-out error                            | done    |                                                                   |
 | C12   | Save, not Confirm or Save changes           | todo    |                                                                   |
 | C13   | Add wallet, Add fund                        | done    | Shipped with G16.                                                 |
 | C14   | Couldn't, not Failed to                     | todo    |                                                                   |
