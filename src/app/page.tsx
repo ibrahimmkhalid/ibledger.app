@@ -172,7 +172,7 @@ export default function Home() {
               cards above carry and the one the guide's card legend explains.
               ArrowLeftRight is reserved for transfers between wallets. */}
           <ConceptColumn icon={TagIcon} title="Transactions">
-            Every line picks one of each. Both views stay balanced.
+            Every line picks one of each, so both totals always match.
           </ConceptColumn>
         </div>
       </section>
