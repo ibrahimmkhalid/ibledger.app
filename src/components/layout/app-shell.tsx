@@ -214,7 +214,7 @@ export function AppShell(args: {
             is exactly where these links land once the page is scrolled to the
             end. Enough padding to clear it keeps them tappable. */}
         <div className="text-muted-foreground mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 pt-6 pb-24 text-xs sm:pb-6">
-          <div>{year}</div>
+          <div>© {year}</div>
           <div className="flex items-center gap-4">
             <Link
               href="/how-to-use"
