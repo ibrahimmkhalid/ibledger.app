@@ -12,9 +12,6 @@ export default function HowToUsePage() {
       <h1 className="text-3xl font-semibold tracking-tight">
         How to use ibLedger
       </h1>
-      <p className="text-muted-foreground mt-3 text-sm">
-        Everything the app assumes you know, in one place.
-      </p>
 
       <div className="mt-10">
         <HowToUseGuide />
