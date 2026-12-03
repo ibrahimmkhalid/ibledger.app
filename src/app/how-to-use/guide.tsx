@@ -5,7 +5,6 @@ import {
   KeyboardIcon,
   ListIcon,
   PercentIcon,
-  PiggyBankIcon,
   ScaleIcon,
   SettingsIcon,
   TagIcon,
@@ -294,7 +293,7 @@ function OverspentFigure() {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-foreground font-medium">Spending</span>
+          <span className="text-foreground font-medium">Dining</span>
           <span className="text-2xs bg-destructive/10 text-destructive inline-flex items-center rounded-full px-2 py-0.5 font-semibold">
             Overspent {fmtAmount(42)}
           </span>
@@ -506,37 +505,22 @@ export function HowToUseGuide() {
 
       <Section icon={TriangleAlertIcon} title="Overspending">
         <p>
-          Funds don&apos;t go below $0. When one would, it floors at zero, shows
-          an Overspent badge, and Savings covers the difference.
+          Funds don&apos;t go below $0.00. When one would, it stops at $0.00,
+          shows an Overspent badge, and Savings covers the difference. A badge
+          marked pending means the fund goes below $0.00 once its pending
+          transactions clear.
         </p>
 
-        <Figure caption="Spending ran $42.00 past its budget, so it sits at $0.00 and Savings is $42.00 lighter.">
+        <Figure caption="Dining went $42.00 over, so it shows $0.00 and Savings shows $42.00 less.">
           <OverspentFigure />
         </Figure>
 
         <p>
-          A badge marked &ldquo;pending&rdquo; means the fund is fine today, but
-          goes past zero once its pending transactions clear.
-        </p>
-      </Section>
-
-      <Section icon={PiggyBankIcon} title="Why Savings can go negative">
-        <p>
-          Savings is the buffer of last resort. Every other fund stops at $0.00
-          and shows an Overspent badge, and the shortfall does not vanish. It is
-          taken off Savings. Several overspent funds all come off the same
-          place, so the figure on Savings is your own savings minus everything
-          the other funds went over by.
-        </p>
-        <p>
-          That is why Savings has no Overspent badge of its own, and why it is
-          the one fund that can show a negative balance. A deeply negative
-          Savings means the ledger as a whole has paid out more than it has
-          taken in, not that one particular fund misbehaved.
-        </p>
-        <p>
-          To bring it back: record the income you have not entered yet, or give
-          Savings a bigger income share so more of each paycheck lands there.
+          Every overspent fund&apos;s shortfall comes off Savings, so Savings is
+          the only fund that can go negative and it never shows a badge. A
+          negative Savings means you&apos;ve spent more than you&apos;ve
+          recorded coming in. Record any income you haven&apos;t entered, or
+          raise Savings&apos; income share.
         </p>
       </Section>
 
