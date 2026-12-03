@@ -134,7 +134,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C21   | Filter range errors                         | done    | Client messages only; the API's stay for API callers.                            |
 | C22   | Minimum placeholder "Any"                   | done    |                                                                                  |
 | C23   | "cash flow" in aria label                   | done    |                                                                                  |
-| C24   | "Net:" in trend hover                       | todo    |                                                                                  |
+| C24   | "Net:" in trend hover                       | done    |                                                                                  |
 | C25   | "Sign up" in both places                    | todo    |                                                                                  |
 | C26   | Error page heading                          | todo    |                                                                                  |
 | C27   | Clear all pending dialog text               | todo    |                                                                                  |

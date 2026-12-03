@@ -790,7 +790,7 @@ export function trendPlot(
         },
         hovertext: item.points.map(
           (point) =>
-            `<b><span style="color:${color}">${item.name}</span></b><br>Period net: ${fmtAmount(point.value)}<br>${valueLabel}: ${fmtAmount(mode === "raw" ? point.raw : point.cumulative)}`,
+            `<b><span style="color:${color}">${item.name}</span></b><br>Net: ${fmtAmount(point.value)}<br>${valueLabel}: ${fmtAmount(mode === "raw" ? point.raw : point.cumulative)}`,
         ),
         hovertemplate: "%{hovertext}<extra></extra>",
       } satisfies PlotData;
