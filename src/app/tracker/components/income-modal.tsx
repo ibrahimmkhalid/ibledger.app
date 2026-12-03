@@ -172,7 +172,7 @@ export function IncomeModal(args: {
       });
       await onSaved?.();
       onOpenChange(false);
-    }, "Failed to save");
+    }, "Couldn't save");
   }
 
   async function saveEdit() {
@@ -183,7 +183,7 @@ export function IncomeModal(args: {
         body: JSON.stringify(parseDraftForApi()),
       });
       await onSaved?.();
-    }, "Failed to save");
+    }, "Couldn't save");
   }
 
   async function deleteEvent() {
@@ -202,7 +202,7 @@ export function IncomeModal(args: {
         method: "DELETE",
       });
       await onDeleted?.();
-    }, "Failed to delete");
+    }, "Couldn't delete");
   }
 
   const title = initialEvent ? "Income details" : "Add income";

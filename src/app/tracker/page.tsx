@@ -184,7 +184,7 @@ export default function TrackerPage() {
       await refresh();
       toastCleared(res, () => refresh());
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to clear pending");
+      toast.error(e instanceof Error ? e.message : "Couldn't clear pending");
     }
   }, [confirm, pendingEventCount, refresh]);
 

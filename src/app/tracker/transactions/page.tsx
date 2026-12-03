@@ -387,7 +387,7 @@ function TransactionsView() {
         applyResponse(eventsRes);
         void preloadPages(next, eventsRes);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to load");
+        toast.error(e instanceof Error ? e.message : "Couldn't load");
       } finally {
         if (options?.fullScreen) {
           if (!redirected) setLoading(false);
@@ -425,7 +425,7 @@ function TransactionsView() {
           void preloadPages(query, response);
         }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to load page");
+        toast.error(e instanceof Error ? e.message : "Couldn't load this page");
       }
     },
     [
@@ -525,7 +525,7 @@ function TransactionsView() {
         );
       });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to clear pending");
+      toast.error(e instanceof Error ? e.message : "Couldn't clear pending");
     }
   }, [confirm, clearPageCache, filters, pageSize, refresh, totalCount]);
 
