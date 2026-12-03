@@ -526,14 +526,12 @@ export function HowToUseGuide() {
 
       <Section icon={Trash2Icon} title="Deleting wallets and funds">
         <p>
-          A wallet or fund that still holds money, including pending money,
-          can&apos;t be deleted. Move the money elsewhere and clear any pending
-          transactions first.
+          You can delete a wallet or fund only when its balance is $0.00, both
+          cleared and with pending, and it has no income share. An overspent
+          fund shows $0.00 but isn&apos;t there yet, so move money in to cover
+          it. Past transactions stay, marked (deleted).
         </p>
-        <p>
-          A wallet or fund that still gets income can&apos;t be deleted either.
-          Take it out of your income shares on the Setup page first.
-        </p>
+
         <p>
           Savings can&apos;t be deleted, and you always keep at least one
           wallet.
