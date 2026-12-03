@@ -163,7 +163,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | Guide | Moving money                                | done    | The form lets both sides differ, so the same-fund and same-wallet sentences are phrased as how-to.                                         |
 | Guide | Overspending                                | done    | Merged Why Savings can go negative into it; example fund renamed Dining.                                                                   |
 | Guide | Deleting wallets and funds                  | done    |                                                                                                                                            |
-| Guide | Analytics (new)                             | todo    |                                                                                                                                            |
+| Guide | Analytics (new)                             | done    | Dropped the returned-item example: a refund entered on its own still counts as money in.                                                   |
 
 ## 7. Review follow-ups
 
