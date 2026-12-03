@@ -1,5 +1,6 @@
 import {
   ArrowLeftRightIcon,
+  ChartColumnIcon,
   ClockIcon,
   CoinsIcon,
   KeyboardIcon,
@@ -489,6 +490,19 @@ export function HowToUseGuide() {
           A wallet or fund you&apos;ve deleted shows as Name (deleted).
           Transactions that use one show a lock and can&apos;t be edited, only
           deleted.
+        </p>
+      </Section>
+
+      <Section icon={ChartColumnIcon} title="Analytics">
+        <p>
+          Money in and Money out leave out moves and any other transaction that
+          nets to $0.00.
+        </p>
+        <p>
+          The Cash flow chart uses a log scale by default, so small and large
+          amounts fit on one chart. Switch it to Linear to compare sizes
+          directly. Average adds a rolling average line to each series on the
+          trend charts.
         </p>
       </Section>
 
