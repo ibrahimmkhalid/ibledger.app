@@ -396,7 +396,7 @@ export function StatusTypeDirectionControls(args: {
         options={[
           { value: "all", label: "All" },
           { value: "income", label: "Income" },
-          { value: "not_income", label: "Expense" },
+          { value: "not_income", label: "Other" },
         ]}
       />
       <SegmentedControl<TransactionDirectionFilter>
