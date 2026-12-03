@@ -85,7 +85,7 @@ export default function OnboardingPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" onClick={() => setStep("guide")}>
             <ArrowLeftIcon data-icon="inline-start" />
-            How it works
+            How to use
           </Button>
           {sharesDirty ? (
             <UnavailableActionButton
