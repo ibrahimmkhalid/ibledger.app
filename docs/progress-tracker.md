@@ -28,8 +28,8 @@ here. Add to this list when a session leaves something only the owner can do.
    new columns fails every signed-in request. It is plain SQL:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
 2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
-3. Check that phase 6 settled every string in "Placeholder text added in phases 1 to 5". Ask the
-   owner about any still there.
+3. Phase 6 kept all five strings in "Placeholder text added in phases 1 to 5" as written. Confirm
+   them with the owner.
 
 ## 1. Safety
 
@@ -191,7 +191,8 @@ phase 6.
 
 ## Placeholder text added in phases 1 to 5
 
-None of these are in the copy audit yet. Phase 6 should settle each one.
+Phase 6 reviewed each one and kept it. They are short, say what happened, and match the copy
+audit's terms.
 
 | ID  | Where                                                 | Placeholder                          |
 | --- | ----------------------------------------------------- | ------------------------------------ |
@@ -283,3 +284,6 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
   (`docs/review-followups.md`). The load test found Clerk rate limiting every API request (R14).
   R1 to R14 done, one commit each. Sim and QA data deleted; the dev account is back to its
   starting data.
+- 2026-12-02: phase 6 done. Every C, L and guide item shipped, one commit each, except C25
+  (skipped, see its note). C20 was already moot, C32 and C36 were settled by G26. The guide's
+  example card now matches the tracker's layout (G11). The five placeholder strings stay.
