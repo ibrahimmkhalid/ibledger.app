@@ -151,11 +151,6 @@ export default function Home() {
               net={-4.5}
             />
           </div>
-          <p className="text-muted-foreground mt-3 px-1 text-xs">
-            The <span className="text-foreground">wallet</span> says where the
-            money sits. The <span className="text-primary">fund</span> says what
-            it&apos;s for.
-          </p>
         </div>
       </section>
 
