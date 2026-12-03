@@ -109,61 +109,61 @@ here. Add to this list when a session leaves something only the owner can do.
 
 Starts once phases 1 to 5 are done. One commit per ID, and one per guide section.
 
-| ID    | Change                                      | Status  | Notes                                                             |
-| ----- | ------------------------------------------- | ------- | ----------------------------------------------------------------- |
-| C1    | Delete confirm body says history is removed | done    | Shipped with G13.                                                 |
-| C2    | Income/Spending become Money in/Money out   | done    |                                                                   |
-| C3    | One balance-not-zero reason                 | done    | Shared as HOLDS_MONEY_REASON in src/lib/money.ts.                 |
-| C4    | Overspent badge text                        | done    |                                                                   |
-| C5    | Clear pending dialog text                   | done    |                                                                   |
-| C6    | Network and server errors in api.ts         | done    |                                                                   |
-| C7    | "Out of date" becomes "Couldn't load"       | done    | Both Setup card markers; onboarding renders the same cards (G16). |
-| C8    | Cleared date error                          | done    |                                                                   |
-| C9    | Rolling range labels                        | done    |                                                                   |
-| C10   | Line count in cash flow hover               | done    |                                                                   |
-| C11   | Signed-out error                            | done    |                                                                   |
-| C12   | Save, not Confirm or Save changes           | todo    |                                                                   |
-| C13   | Add wallet, Add fund                        | done    | Shipped with G16.                                                 |
-| C14   | Couldn't, not Failed to                     | todo    |                                                                   |
-| C15   | Create and edit toasts                      | todo    |                                                                   |
-| C16   | Type filter "Other"                         | todo    |                                                                   |
-| C17   | Reset filters                               | todo    |                                                                   |
-| C18   | Onboarding "How to use" link                | todo    |                                                                   |
-| C19   | Income share delete reason                  | todo    |                                                                   |
-| C20   | Every fund needs a name                     | skipped | Moot: the funds draft and its name check are gone (G16).          |
-| C21   | Filter range errors                         | todo    |                                                                   |
-| C22   | Minimum placeholder "Any"                   | todo    |                                                                   |
-| C23   | "cash flow" in aria label                   | todo    |                                                                   |
-| C24   | "Net:" in trend hover                       | todo    |                                                                   |
-| C25   | "Sign up" in both places                    | todo    |                                                                   |
-| C26   | Error page heading                          | todo    |                                                                   |
-| C27   | Clear all pending dialog text               | todo    |                                                                   |
-| C28   | Overview empty state                        | todo    |                                                                   |
-| C29   | Income delete confirm                       | todo    |                                                                   |
-| C30   | How to use subtitle                         | todo    |                                                                   |
-| C31   | Transactions count only above 0             | todo    |                                                                   |
-| C32   | Duplicate filter count on Analytics         | todo    |                                                                   |
-| C33   | Edit transaction / Edit income titles       | todo    |                                                                   |
-| C34   | " · pending" in breakdown                   | todo    |                                                                   |
-| C35   | Footer year                                 | todo    |                                                                   |
-| C36   | Analytics filter toggle aria-label          | todo    |                                                                   |
-| L1    | Landing intro                               | todo    |                                                                   |
-| L2    | Landing caption                             | todo    |                                                                   |
-| L3    | Landing "both totals match"                 | todo    |                                                                   |
-| L4    | Landing income shares                       | todo    |                                                                   |
-| L5    | Landing pending                             | todo    |                                                                   |
-| L6    | Landing overspent                           | todo    |                                                                   |
-| Guide | Wallets and funds                           | todo    |                                                                   |
-| Guide | Setting up                                  | todo    |                                                                   |
-| Guide | Income shares                               | todo    |                                                                   |
-| Guide | Entering amounts                            | todo    |                                                                   |
-| Guide | Pending and cleared                         | todo    |                                                                   |
-| Guide | Transactions with several lines             | todo    |                                                                   |
-| Guide | Reading a transaction card                  | todo    |                                                                   |
-| Guide | Moving money                                | todo    |                                                                   |
-| Guide | Overspending                                | todo    |                                                                   |
-| Guide | Deleting wallets and funds                  | todo    |                                                                   |
-| Guide | Analytics (new)                             | todo    |                                                                   |
+| ID    | Change                                      | Status  | Notes                                                                            |
+| ----- | ------------------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| C1    | Delete confirm body says history is removed | done    | Shipped with G13.                                                                |
+| C2    | Income/Spending become Money in/Money out   | done    |                                                                                  |
+| C3    | One balance-not-zero reason                 | done    | Shared as HOLDS_MONEY_REASON in src/lib/money.ts.                                |
+| C4    | Overspent badge text                        | done    |                                                                                  |
+| C5    | Clear pending dialog text                   | done    |                                                                                  |
+| C6    | Network and server errors in api.ts         | done    |                                                                                  |
+| C7    | "Out of date" becomes "Couldn't load"       | done    | Both Setup card markers; onboarding renders the same cards (G16).                |
+| C8    | Cleared date error                          | done    |                                                                                  |
+| C9    | Rolling range labels                        | done    |                                                                                  |
+| C10   | Line count in cash flow hover               | done    |                                                                                  |
+| C11   | Signed-out error                            | done    |                                                                                  |
+| C12   | Save, not Confirm or Save changes           | done    | Funds and shares Confirm already gone (G16, S8). Dropped the unused labels prop. |
+| C13   | Add wallet, Add fund                        | done    | Shipped with G16.                                                                |
+| C14   | Couldn't, not Failed to                     | todo    |                                                                                  |
+| C15   | Create and edit toasts                      | todo    |                                                                                  |
+| C16   | Type filter "Other"                         | todo    |                                                                                  |
+| C17   | Reset filters                               | todo    |                                                                                  |
+| C18   | Onboarding "How to use" link                | todo    |                                                                                  |
+| C19   | Income share delete reason                  | todo    |                                                                                  |
+| C20   | Every fund needs a name                     | skipped | Moot: the funds draft and its name check are gone (G16).                         |
+| C21   | Filter range errors                         | todo    |                                                                                  |
+| C22   | Minimum placeholder "Any"                   | todo    |                                                                                  |
+| C23   | "cash flow" in aria label                   | todo    |                                                                                  |
+| C24   | "Net:" in trend hover                       | todo    |                                                                                  |
+| C25   | "Sign up" in both places                    | todo    |                                                                                  |
+| C26   | Error page heading                          | todo    |                                                                                  |
+| C27   | Clear all pending dialog text               | todo    |                                                                                  |
+| C28   | Overview empty state                        | todo    |                                                                                  |
+| C29   | Income delete confirm                       | todo    |                                                                                  |
+| C30   | How to use subtitle                         | todo    |                                                                                  |
+| C31   | Transactions count only above 0             | todo    |                                                                                  |
+| C32   | Duplicate filter count on Analytics         | todo    |                                                                                  |
+| C33   | Edit transaction / Edit income titles       | todo    |                                                                                  |
+| C34   | " · pending" in breakdown                   | todo    |                                                                                  |
+| C35   | Footer year                                 | todo    |                                                                                  |
+| C36   | Analytics filter toggle aria-label          | todo    |                                                                                  |
+| L1    | Landing intro                               | todo    |                                                                                  |
+| L2    | Landing caption                             | todo    |                                                                                  |
+| L3    | Landing "both totals match"                 | todo    |                                                                                  |
+| L4    | Landing income shares                       | todo    |                                                                                  |
+| L5    | Landing pending                             | todo    |                                                                                  |
+| L6    | Landing overspent                           | todo    |                                                                                  |
+| Guide | Wallets and funds                           | todo    |                                                                                  |
+| Guide | Setting up                                  | todo    |                                                                                  |
+| Guide | Income shares                               | todo    |                                                                                  |
+| Guide | Entering amounts                            | todo    |                                                                                  |
+| Guide | Pending and cleared                         | todo    |                                                                                  |
+| Guide | Transactions with several lines             | todo    |                                                                                  |
+| Guide | Reading a transaction card                  | todo    |                                                                                  |
+| Guide | Moving money                                | todo    |                                                                                  |
+| Guide | Overspending                                | todo    |                                                                                  |
+| Guide | Deleting wallets and funds                  | todo    |                                                                                  |
+| Guide | Analytics (new)                             | todo    |                                                                                  |
 
 ## 7. Review follow-ups
 

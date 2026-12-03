@@ -1,7 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { Button } from "@/components/ui/button";
 import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
 
@@ -16,10 +14,6 @@ export function EventModalActions(args: {
   onDelete?: () => void;
   onStartEdit?: () => void;
   onCancelEdit?: () => void;
-  labels?: Partial<{
-    create: ReactNode;
-    saveEdit: ReactNode;
-  }>;
 }) {
   const {
     hasInitialEvent,
@@ -30,7 +24,6 @@ export function EventModalActions(args: {
     onDelete,
     onStartEdit,
     onCancelEdit,
-    labels,
   } = args;
 
   return (
@@ -86,14 +79,9 @@ export function EventModalActions(args: {
             </Button>
           )}
 
-          {!hasInitialEvent && (
+          {(!hasInitialEvent || editing) && (
             <Button type="submit" disabled={busy}>
-              {labels?.create ?? "Save"}
-            </Button>
-          )}
-          {hasInitialEvent && editing && (
-            <Button type="submit" disabled={busy}>
-              {labels?.saveEdit ?? "Save changes"}
+              Save
             </Button>
           )}
         </div>
