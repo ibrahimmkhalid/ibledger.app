@@ -171,7 +171,6 @@ export default function TrackerPage() {
     const noun = pendingEventCount === 1 ? "transaction" : "transactions";
     const ok = await confirm({
       title: `Clear all ${pendingEventCount.toLocaleString()} pending ${noun}?`,
-      description: `${pendingEventCount === 1 ? "It folds" : "They fold"} into your cleared balance right away.`,
       confirmLabel: "Clear all pending",
     });
     if (!ok) return;
