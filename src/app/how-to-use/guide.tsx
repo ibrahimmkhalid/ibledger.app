@@ -410,9 +410,9 @@ export function HowToUseGuide() {
 
       <Section icon={KeyboardIcon} title="Entering amounts">
         <p>
-          Amount fields fill in cents-first, so there is no decimal point to
-          type. This is true of every amount field in the app, including the
-          Minimum and Maximum filters on the Transactions page.
+          Amount fields fill in from the right, so you never type a decimal
+          point. Every amount field works this way, including the Minimum and
+          Maximum filters.
         </p>
 
         <Figure>

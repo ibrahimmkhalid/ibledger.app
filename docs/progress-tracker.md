@@ -156,7 +156,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | Guide | Wallets and funds                           | done    | Also says new transactions start on the pair used most (G37).                                                                              |
 | Guide | Setting up                                  | done    |                                                                                                                                            |
 | Guide | Income shares                               | done    | Figure shows % like the grid (S3).                                                                                                         |
-| Guide | Entering amounts                            | todo    |                                                                                                                                            |
+| Guide | Entering amounts                            | done    |                                                                                                                                            |
 | Guide | Pending and cleared                         | todo    |                                                                                                                                            |
 | Guide | Transactions with several lines             | todo    |                                                                                                                                            |
 | Guide | Reading a transaction card                  | todo    |                                                                                                                                            |
