@@ -159,7 +159,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | Guide | Entering amounts                            | done    |                                                                                                                                            |
 | Guide | Pending and cleared                         | done    | Caption says cleared, not settled.                                                                                                         |
 | Guide | Transactions with several lines             | done    |                                                                                                                                            |
-| Guide | Reading a transaction card                  | todo    |                                                                                                                                            |
+| Guide | Reading a transaction card                  | done    | Also: Move in the icon legend (G2), the lock icon (G25), and filtered cards showing only matching lines (R4).                              |
 | Guide | Moving money                                | todo    |                                                                                                                                            |
 | Guide | Overspending                                | todo    |                                                                                                                                            |
 | Guide | Deleting wallets and funds                  | todo    |                                                                                                                                            |

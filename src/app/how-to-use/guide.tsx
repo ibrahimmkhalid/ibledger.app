@@ -99,7 +99,7 @@ function ExampleTransaction() {
   );
 }
 
-// The three icons a transaction card can carry, with what each one means.
+// The icons a transaction card can carry, with what each one means.
 function CardIconLegend() {
   const rows: Array<{ icon: LucideIcon; label: string; meaning: string }> = [
     {
@@ -116,6 +116,11 @@ function CardIconLegend() {
       icon: CoinsIcon,
       label: "Income",
       meaning: "money in, divided by your income shares",
+    },
+    {
+      icon: ArrowLeftRightIcon,
+      label: "Move",
+      meaning: "money moved between wallets or funds",
     },
   ];
 
@@ -460,27 +465,31 @@ export function HowToUseGuide() {
       </Section>
 
       <Section icon={ListIcon} title="Reading a transaction card">
-        <p>
-          Every entry in a list carries a small icon on the left saying what
-          kind of entry it is.
-        </p>
+        <p>The icon on the left of each transaction shows what kind it is.</p>
 
-        <Figure caption="The icon is the quickest way to tell an income entry from an ordinary one.">
+        <Figure>
           <CardIconLegend />
         </Figure>
 
         <p>
-          The grey line above the description is the entry&apos;s meta line. It
-          names the date, wallet and fund, and reads{" "}
-          <span className="text-foreground font-medium">Multiple</span> in place
-          of a name when the entry&apos;s lines span more than one wallet, or
-          more than one fund. Open the entry to see which.
+          The grey line above the description shows the date, wallet and fund.
+          It reads <span className="text-foreground font-medium">Multiple</span>{" "}
+          when the lines span more than one wallet or fund. Income shows no
+          fund. Open the transaction to see the breakdown.
         </p>
         <p>
-          A description in{" "}
-          <span className="text-foreground font-medium italic">italics</span>{" "}
-          means the transaction is still pending; the meta line spells that out
-          too.
+          A move between wallets or funds shows the amount moved and where it
+          went, like Checking → Cash. Anything else that nets to $0.00, like a
+          refund, shows ± and the amount that went each way.
+        </p>
+        <p>
+          With a wallet or fund filter on, a card shows only the lines that
+          match. Open it to see the whole transaction.
+        </p>
+        <p>
+          A wallet or fund you&apos;ve deleted shows as Name (deleted).
+          Transactions that use one show a lock and can&apos;t be edited, only
+          deleted.
         </p>
       </Section>
 
