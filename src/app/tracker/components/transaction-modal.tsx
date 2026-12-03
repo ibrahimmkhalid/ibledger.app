@@ -434,7 +434,7 @@ export function TransactionModal(args: {
       });
       await onSaved?.();
       onOpenChange(false);
-    }, "Failed to save");
+    }, "Couldn't save");
   }
 
   async function saveEdit() {
@@ -453,7 +453,7 @@ export function TransactionModal(args: {
         }),
       });
       await onSaved?.();
-    }, "Failed to save");
+    }, "Couldn't save");
   }
 
   async function deleteEvent() {
@@ -472,7 +472,7 @@ export function TransactionModal(args: {
         method: "DELETE",
       });
       await onDeleted?.();
-    }, "Failed to delete");
+    }, "Couldn't delete");
   }
 
   const title = initialEvent ? "Transaction details" : "Add transaction";

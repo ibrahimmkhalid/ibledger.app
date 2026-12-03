@@ -89,7 +89,7 @@ function EntryRow<T extends Entry>(props: {
       await onReload();
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : `Failed to update ${kind.noun}`,
+        e instanceof Error ? e.message : `Couldn't update ${kind.noun}`,
       );
       setName(entry.name);
     } finally {
@@ -270,7 +270,7 @@ export function EntriesCard<T extends Entry>(args: {
       await reload();
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : `Failed to delete ${kind.noun}`,
+        e instanceof Error ? e.message : `Couldn't delete ${kind.noun}`,
       );
     } finally {
       setBusy(false);

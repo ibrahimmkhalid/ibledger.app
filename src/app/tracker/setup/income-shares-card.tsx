@@ -78,7 +78,7 @@ export function IncomeSharesCard(args: {
       setEditing(false);
       toast.success("Income shares saved");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to save");
+      toast.error(e instanceof Error ? e.message : "Couldn't save");
     } finally {
       setBusy(false);
     }

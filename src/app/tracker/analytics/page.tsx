@@ -185,9 +185,7 @@ export default function AnalyticsPage() {
         setFunds(fundsRes.funds);
         setAnalytics(analyticsRes);
       } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : "Failed to load analytics",
-        );
+        toast.error(e instanceof Error ? e.message : "Couldn't load analytics");
       } finally {
         if (options?.fullScreen) {
           if (!redirected) setLoading(false);

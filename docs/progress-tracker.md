@@ -124,7 +124,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C11   | Signed-out error                            | done    |                                                                                  |
 | C12   | Save, not Confirm or Save changes           | done    | Funds and shares Confirm already gone (G16, S8). Dropped the unused labels prop. |
 | C13   | Add wallet, Add fund                        | done    | Shipped with G16.                                                                |
-| C14   | Couldn't, not Failed to                     | todo    |                                                                                  |
+| C14   | Couldn't, not Failed to                     | done    |                                                                                  |
 | C15   | Create and edit toasts                      | todo    |                                                                                  |
 | C16   | Type filter "Other"                         | todo    |                                                                                  |
 | C17   | Reset filters                               | todo    |                                                                                  |

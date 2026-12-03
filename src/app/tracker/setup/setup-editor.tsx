@@ -44,7 +44,7 @@ export function SetupEditor(args: {
       setFunds(res.funds);
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load funds");
+      toast.error(e instanceof Error ? e.message : "Couldn't load funds");
       return false;
     }
   }, []);
@@ -55,7 +55,7 @@ export function SetupEditor(args: {
       setWallets(res.wallets);
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load wallets");
+      toast.error(e instanceof Error ? e.message : "Couldn't load wallets");
       return false;
     }
   }, []);
@@ -70,7 +70,7 @@ export function SetupEditor(args: {
       return true;
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Failed to load income shares",
+        e instanceof Error ? e.message : "Couldn't load income shares",
       );
       setSavedShares(null);
       return false;
@@ -90,7 +90,7 @@ export function SetupEditor(args: {
       }
       await Promise.all([loadFunds(), loadWallets(), loadShares()]);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load setup");
+      toast.error(e instanceof Error ? e.message : "Couldn't load setup");
     } finally {
       if (!redirected) setLoading(false);
     }

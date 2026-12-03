@@ -29,7 +29,7 @@ export default function OnboardingPage() {
       })
       .catch((e: unknown) =>
         toast.error(
-          e instanceof Error ? e.message : "Failed to load onboarding",
+          e instanceof Error ? e.message : "Couldn't load onboarding",
         ),
       );
   }, [router]);
