@@ -447,12 +447,13 @@ export function HowToUseGuide() {
 
       <Section icon={TagsIcon} title="Transactions with several lines">
         <p>
-          A single transaction can split across several wallets and funds. Use
-          Add line in the transaction modal. Each line carries its own wallet,
-          fund, description, direction (in or out), amount, and pending flag.
-          The editor shows a running net total as you go, so you can check what
-          the whole entry comes to.
+          One transaction can span several wallets and funds. Press Add line in
+          Add transaction. Each line has its own wallet, fund, direction, amount
+          and Pending switch. With two or more lines, the transaction gets a
+          description and each line can have its own. Net total shows what the
+          whole transaction comes to.
         </p>
+
         <p>
           The transaction counts as pending if any one of its lines is pending.
         </p>

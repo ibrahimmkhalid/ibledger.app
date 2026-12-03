@@ -158,7 +158,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | Guide | Income shares                               | done    | Figure shows % like the grid (S3).                                                                                                         |
 | Guide | Entering amounts                            | done    |                                                                                                                                            |
 | Guide | Pending and cleared                         | done    | Caption says cleared, not settled.                                                                                                         |
-| Guide | Transactions with several lines             | todo    |                                                                                                                                            |
+| Guide | Transactions with several lines             | done    |                                                                                                                                            |
 | Guide | Reading a transaction card                  | todo    |                                                                                                                                            |
 | Guide | Moving money                                | todo    |                                                                                                                                            |
 | Guide | Overspending                                | todo    |                                                                                                                                            |
