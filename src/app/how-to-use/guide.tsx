@@ -493,26 +493,15 @@ export function HowToUseGuide() {
         </p>
       </Section>
 
-      <Section icon={ArrowLeftRightIcon} title="Moving money between wallets">
+      <Section icon={ArrowLeftRightIcon} title="Moving money">
         <p>
-          There is no separate transfer screen. A transfer is one transaction
-          with two lines that use the{" "}
-          <span className="text-foreground font-medium">same fund</span> and
-          opposite directions: an{" "}
-          <span className="text-foreground font-medium">Out</span> line on the
-          wallet the money leaves, and an{" "}
-          <span className="text-foreground font-medium">In</span> line of the
-          same amount on the wallet it arrives in.
+          Use <span className="text-foreground font-medium">Move</span> in Add
+          transaction. Pick a wallet and a fund on each side and the amount. To
+          move between wallets, keep the fund the same on both sides. To move
+          between funds, keep the wallet the same. A move changes where the
+          money sits or what it&apos;s for, never the total.
         </p>
-        <p>
-          Keeping both lines on the same fund is what makes it a transfer rather
-          than a spend: your wallet balances change, your fund balances
-          don&apos;t, and the net total of the transaction comes to $0.00.
-        </p>
-        <p>
-          This is also how you empty a wallet you want to delete, since a wallet
-          holding money can&apos;t be deleted.
-        </p>
+        <p>This is also how you empty a wallet or fund before deleting it.</p>
       </Section>
 
       <Section icon={TriangleAlertIcon} title="Overspending">
