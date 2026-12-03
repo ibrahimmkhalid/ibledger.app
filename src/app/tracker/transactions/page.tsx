@@ -490,7 +490,7 @@ function TransactionsView() {
     const noun = totalCount === 1 ? "transaction" : "transactions";
     const ok = await confirm({
       title: `Clear ${totalCount.toLocaleString()} pending ${noun}?`,
-      description: `Pending transactions are ones you've recorded but marked as not-yet-settled. Clearing folds the ${noun} matching your current filters into your real balance right away.`,
+      description: "Only the ones matching your filters.",
       confirmLabel: `Clear ${totalCount.toLocaleString()} pending`,
     });
     if (!ok) return;
