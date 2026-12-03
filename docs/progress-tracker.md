@@ -58,25 +58,25 @@ here. Add to this list when a session leaves something only the owner can do.
 
 ## 3. Quick general wins
 
-| ID  | Finding                                                | Status | Notes                                                                                                           |
-| --- | ------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------- |
-| G8  | Filter panels open by default                          | done   |                                                                                                                 |
-| G4  | Enter does not save in any dialog                      | done   | Dialogs only. Enter in a Setup fund name is left to G16.                                                        |
-| G9  | Phone header stacks three buttons                      | done   |                                                                                                                 |
-| G36 | Overview wallet order is undefined                     | done   |                                                                                                                 |
-| G11 | Amount sits on the meta line                           | done   | Landing card mirror updated. The guide's ExampleTransaction mirror still has the old layout; fix it in phase 6. |
-| G12 | Pending is shown only as italics                       | done   |                                                                                                                 |
-| G15 | Add income: half-width amount, focus, unlabeled switch | done   |                                                                                                                 |
-| G35 | Signing in lands on the marketing page                 | done   | afterSignOutUrl moved to ClerkProvider.                                                                         |
-| G24 | Trend charts draw nothing for one data point           | done   |                                                                                                                 |
-| G40 | Dotted average lines; hide by default                  | done   |                                                                                                                 |
-| G28 | Income amounts aren't green                            | done   |                                                                                                                 |
-| G30 | Funds card "Previously saved" box                      | done   |                                                                                                                 |
-| G31 | Spending stat red at $0.00; Pending stat unclear       | done   |                                                                                                                 |
-| G41 | Savings changes color on the fund trend chart          | done   | Slate line, no hatch: Plotly lines can't take a pattern.                                                        |
-| G27 | Every browser tab is titled "ibLedger"                 | done   |                                                                                                                 |
-| G32 | Duplicate "Transactions" heading, card-in-card list    | done   |                                                                                                                 |
-| G34 | View all button, dead glow, Plotly legend tip          | done   |                                                                                                                 |
+| ID  | Finding                                                | Status | Notes                                                                                   |
+| --- | ------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------- |
+| G8  | Filter panels open by default                          | done   |                                                                                         |
+| G4  | Enter does not save in any dialog                      | done   | Dialogs only. Enter in a Setup fund name is left to G16.                                |
+| G9  | Phone header stacks three buttons                      | done   |                                                                                         |
+| G36 | Overview wallet order is undefined                     | done   |                                                                                         |
+| G11 | Amount sits on the meta line                           | done   | Landing card mirror updated. The guide's ExampleTransaction mirror followed in phase 6. |
+| G12 | Pending is shown only as italics                       | done   |                                                                                         |
+| G15 | Add income: half-width amount, focus, unlabeled switch | done   |                                                                                         |
+| G35 | Signing in lands on the marketing page                 | done   | afterSignOutUrl moved to ClerkProvider.                                                 |
+| G24 | Trend charts draw nothing for one data point           | done   |                                                                                         |
+| G40 | Dotted average lines; hide by default                  | done   |                                                                                         |
+| G28 | Income amounts aren't green                            | done   |                                                                                         |
+| G30 | Funds card "Previously saved" box                      | done   |                                                                                         |
+| G31 | Spending stat red at $0.00; Pending stat unclear       | done   |                                                                                         |
+| G41 | Savings changes color on the fund trend chart          | done   | Slate line, no hatch: Plotly lines can't take a pattern.                                |
+| G27 | Every browser tab is titled "ibLedger"                 | done   |                                                                                         |
+| G32 | Duplicate "Transactions" heading, card-in-card list    | done   |                                                                                         |
+| G34 | View all button, dead glow, Plotly legend tip          | done   |                                                                                         |
 
 ## 4. Entry flows
 
