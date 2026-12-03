@@ -273,11 +273,11 @@ function ClearedPendingFigure() {
           <span className="text-foreground w-24 shrink-0 font-semibold tabular-nums">
             {fmtAmount(590)}
           </span>
-          <span>cleared, money that has actually settled</span>
+          <span>cleared balance</span>
         </div>
         <div className="flex items-baseline gap-2">
           <span className="w-24 shrink-0 tabular-nums">[+$190.00]</span>
-          <span>pending, on its way in and not counted yet</span>
+          <span>pending change, not cleared yet</span>
         </div>
       </div>
     </div>
@@ -426,21 +426,22 @@ export function HowToUseGuide() {
 
       <Section icon={ClockIcon} title="Pending and cleared">
         <p>
-          Turn on <span className="text-foreground font-medium">Pending</span>{" "}
-          for money that hasn&apos;t settled yet. Pending amounts stay out of
-          your cleared balance until you clear them.
+          New transactions start as{" "}
+          <span className="text-foreground font-medium">Pending</span>. Moves
+          and income start cleared. Pending amounts stay out of your cleared
+          balance until you clear them, and pending transactions show a Pending
+          tag.
         </p>
 
-        <Figure caption="Every balance in the app reads this way: the settled figure first, the pending change in brackets.">
+        <Figure caption="Every balance in the app reads this way: the cleared figure first, the pending change in brackets.">
           <ClearedPendingFigure />
         </Figure>
 
         <p>
-          To settle several at once, filter the Transactions page to Status
-          &ldquo;Pending&rdquo; and use Clear pending. It settles exactly the
-          transactions matching your filters, and the button says how many.
-          Everything outside them stays pending. To settle the whole ledger in
-          one go, use Clear all pending on the Overview instead.
+          To clear several at once, filter the Transactions page to Status
+          Pending and press Clear pending. It clears only what matches your
+          filters, and the button shows how many. To clear everything, use Clear
+          all pending on the Overview.
         </p>
       </Section>
 
