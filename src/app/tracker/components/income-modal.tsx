@@ -191,7 +191,7 @@ export function IncomeModal(args: {
 
     const ok = await confirm({
       title: "Delete this income?",
-      description: "Its fund splits go with it. This can't be undone.",
+      description: "This can't be undone.",
       confirmLabel: "Delete income",
       destructive: true,
     });
