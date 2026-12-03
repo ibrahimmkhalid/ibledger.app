@@ -367,9 +367,7 @@ export default function TrackerPage() {
         <CardContent>
           {events.length === 0 ? (
             <div className="text-muted-foreground flex flex-col items-center gap-3 py-8 text-center">
-              <p className="text-sm">
-                No transactions yet. Add your first one to get started.
-              </p>
+              <p className="text-sm">No transactions yet.</p>
               <Button onClick={openCreateTransaction}>Add transaction</Button>
             </div>
           ) : (
