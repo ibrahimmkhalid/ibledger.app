@@ -147,7 +147,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C34   | " · pending" in breakdown                   | done    |                                                                                                                                            |
 | C35   | Footer year                                 | done    |                                                                                                                                            |
 | C36   | Analytics filter toggle aria-label          | done    | Settled by G26: the FilterPanel toggle shows the word Filters.                                                                             |
-| L1    | Landing intro                               | todo    |                                                                                                                                            |
+| L1    | Landing intro                               | done    |                                                                                                                                            |
 | L2    | Landing caption                             | todo    |                                                                                                                                            |
 | L3    | Landing "both totals match"                 | todo    |                                                                                                                                            |
 | L4    | Landing income shares                       | todo    |                                                                                                                                            |
