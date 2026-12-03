@@ -111,12 +111,12 @@ function draftToFilters(
   const maxAmount = parseFilterAmount(draft.maxAmount, "Maximum");
 
   if (minAmount !== null && maxAmount !== null && minAmount > maxAmount) {
-    throw new Error("Minimum amount cannot exceed maximum amount");
+    throw new Error("Minimum can't be more than Maximum");
   }
 
   // ISO dates compare correctly as strings.
   if (draft.startDate && draft.endDate && draft.startDate > draft.endDate) {
-    throw new Error("The From date cannot be after the To date");
+    throw new Error("From can't be after To");
   }
 
   return normalizeTransactionsFilters({

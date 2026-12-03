@@ -38,7 +38,7 @@ export function createDefaultFilterDraft(): AnalyticsFilterDraft {
 
 export function draftToFilters(draft: AnalyticsFilterDraft): AnalyticsFilters {
   if (draft.startDate && draft.endDate && draft.startDate > draft.endDate) {
-    throw new Error("Start date cannot be after end date");
+    throw new Error("From can't be after To");
   }
 
   return {

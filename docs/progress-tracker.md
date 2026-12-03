@@ -131,7 +131,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C18   | Onboarding "How to use" link                | done    |                                                                                  |
 | C19   | Income share delete reason                  | done    |                                                                                  |
 | C20   | Every fund needs a name                     | skipped | Moot: the funds draft and its name check are gone (G16).                         |
-| C21   | Filter range errors                         | todo    |                                                                                  |
+| C21   | Filter range errors                         | done    | Client messages only; the API's stay for API callers.                            |
 | C22   | Minimum placeholder "Any"                   | todo    |                                                                                  |
 | C23   | "cash flow" in aria label                   | todo    |                                                                                  |
 | C24   | "Net:" in trend hover                       | todo    |                                                                                  |
