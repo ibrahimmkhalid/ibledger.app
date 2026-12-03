@@ -5,7 +5,7 @@ import { EntriesCard, type EntryKind } from "@/app/tracker/setup/entries-card";
 import { entryColor } from "@/app/tracker/lib/series-colors";
 import type { Wallet } from "@/app/tracker/types";
 import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
-import { holdsMoney } from "@/lib/money";
+import { HOLDS_MONEY_REASON, holdsMoney } from "@/lib/money";
 
 const WALLET: EntryKind = {
   noun: "wallet",
@@ -27,7 +27,7 @@ function deleteReason(
     holdsMoney(Number(wallet.balance)) ||
     holdsMoney(Number(wallet.balanceWithPending))
   ) {
-    return "Still holds money (including pending). Move it to another wallet first.";
+    return HOLDS_MONEY_REASON;
   }
   if (getsIncome) return STILL_GETS_INCOME_REASON;
   return null;

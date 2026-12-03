@@ -113,7 +113,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | ----- | ------------------------------------------- | ------- | -------------------------------------------------------- |
 | C1    | Delete confirm body says history is removed | done    | Shipped with G13.                                        |
 | C2    | Income/Spending become Money in/Money out   | done    |                                                          |
-| C3    | One balance-not-zero reason                 | todo    |                                                          |
+| C3    | One balance-not-zero reason                 | done    | Shared as HOLDS_MONEY_REASON in src/lib/money.ts.        |
 | C4    | Overspent badge text                        | todo    |                                                          |
 | C5    | Clear pending dialog text                   | todo    |                                                          |
 | C6    | Network and server errors in api.ts         | todo    |                                                          |

@@ -6,7 +6,7 @@ import { fmtAmount } from "@/app/tracker/lib/format";
 import { entryColor } from "@/app/tracker/lib/series-colors";
 import type { Fund } from "@/app/tracker/types";
 import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
-import { holdsMoney } from "@/lib/money";
+import { HOLDS_MONEY_REASON, holdsMoney } from "@/lib/money";
 
 const FUND: EntryKind = {
   noun: "fund",
@@ -21,9 +21,7 @@ function deleteReason(fund: Fund, getsIncome: boolean): string | null {
   // The shown balance is clamped at $0.00; the guard needs the real one.
   const raw = Number(fund.rawBalanceWithPending ?? fund.balanceWithPending);
   if (holdsMoney(raw) && raw < 0) return `Overspent by ${fmtAmount(-raw)}`;
-  if (holdsMoney(raw)) {
-    return "Still holds money (including pending). Move it out first.";
-  }
+  if (holdsMoney(raw)) return HOLDS_MONEY_REASON;
   if (getsIncome) return STILL_GETS_INCOME_REASON;
   return null;
 }

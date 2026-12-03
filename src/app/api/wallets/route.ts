@@ -14,7 +14,7 @@ import {
 import { BadRequestError } from "@/app/api/query-params";
 import { requireUser } from "@/lib/auth";
 import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
-import { holdsMoney } from "@/lib/money";
+import { HOLDS_MONEY_REASON, holdsMoney } from "@/lib/money";
 
 export async function GET(request: NextRequest) {
   try {
@@ -204,9 +204,7 @@ export async function DELETE(request: NextRequest) {
       const cleared = Number(walletBalanceRow?.balance ?? 0);
       const bal = Number(walletBalanceRow?.balanceWithPending ?? 0);
       if (holdsMoney(cleared) || holdsMoney(bal)) {
-        throw new BadRequestError(
-          "Wallet has a non-zero balance. Move the money to another wallet, then try again.",
-        );
+        throw new BadRequestError(HOLDS_MONEY_REASON);
       }
 
       const incomeRow = await tx

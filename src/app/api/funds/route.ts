@@ -16,7 +16,7 @@ import { requireUser } from "@/lib/auth";
 import { applySavingsDeficitClamp } from "@/lib/fund-balances";
 import { FUND_DISPLAY_ORDER } from "@/lib/fund-order";
 import { STILL_GETS_INCOME_REASON } from "@/lib/income-shares";
-import { holdsMoney } from "@/lib/money";
+import { HOLDS_MONEY_REASON, holdsMoney } from "@/lib/money";
 
 export async function GET(request: NextRequest) {
   try {
@@ -207,9 +207,7 @@ export async function DELETE(request: NextRequest) {
         .then((res) => res[0]);
 
       if (holdsMoney(Number(fundBalanceRow?.balanceWithPending ?? 0))) {
-        throw new BadRequestError(
-          "Fund has a non-zero balance. Move the money to another fund, then try again.",
-        );
+        throw new BadRequestError(HOLDS_MONEY_REASON);
       }
 
       const incomeRow = await tx
