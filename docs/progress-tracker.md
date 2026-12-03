@@ -118,7 +118,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | C5    | Clear pending dialog text                   | done    |                                                                   |
 | C6    | Network and server errors in api.ts         | done    |                                                                   |
 | C7    | "Out of date" becomes "Couldn't load"       | done    | Both Setup card markers; onboarding renders the same cards (G16). |
-| C8    | Cleared date error                          | todo    |                                                                   |
+| C8    | Cleared date error                          | done    |                                                                   |
 | C9    | Rolling range labels                        | todo    |                                                                   |
 | C10   | Line count in cash flow hover               | todo    |                                                                   |
 | C11   | Signed-out error                            | todo    |                                                                   |

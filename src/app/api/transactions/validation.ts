@@ -30,7 +30,7 @@ export function parseOccurredAt(input: unknown): Date {
     }
   }
 
-  throw new BadRequestError("Invalid occurredAt");
+  throw new BadRequestError("Pick a date");
 }
 
 function parseLineDescription(input: unknown): string | null {
