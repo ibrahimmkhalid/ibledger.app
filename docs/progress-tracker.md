@@ -152,7 +152,7 @@ Starts once phases 1 to 5 are done. One commit per ID, and one per guide section
 | L3    | Landing "both totals match"                 | done    |                                                                                                                                            |
 | L4    | Landing income shares                       | done    |                                                                                                                                            |
 | L5    | Landing pending                             | done    |                                                                                                                                            |
-| L6    | Landing overspent                           | todo    |                                                                                                                                            |
+| L6    | Landing overspent                           | done    |                                                                                                                                            |
 | Guide | Wallets and funds                           | todo    |                                                                                                                                            |
 | Guide | Setting up                                  | todo    |                                                                                                                                            |
 | Guide | Income shares                               | todo    |                                                                                                                                            |
