@@ -189,6 +189,31 @@ phase 6.
 | R15 | Detail sizes change after a search                  | done    | Owner picked option 1: span from the whole ledger.       |
 | —   | Name the hidden trend series                        | skipped | Owner decision: the "+n more" count is enough.           |
 
+## 8. Browser check of the copy phase
+
+Phase 6 shipped after every browser pass, so none of its strings have been seen in a running app.
+`git log --oneline ab09af2..357faa0` lists its commits. Check each one on the `dev-real-user` dev
+server, signed in with `.claude/dev-account.md`. Ask the owner to start the server.
+
+Run the check against a full ledger, not the account's 15 entries. `.claude/sim/sim.py` (stdlib
+only, gitignored) writes about 1,900 entries over 2025-01-01 to 2026-11-30: paychecks through
+income shares, rent, bills, dining, card payments, ATM moves, refunds and multi-line entries, with
+the last 10 days pending.
+
+1. Record the account's wallets, funds, shares and highest entry id.
+2. `python3 .claude/sim/sim.py > .claude/sim/sim.json`, then `python3 .claude/sim/serve.py` to
+   serve it on port 8799 with CORS.
+3. The page script that loaded it last time is gone. Write a new one and run it in the browser as
+   the dev account: create the SIM wallets and funds, PUT the shares to `/api/income-shares`,
+   then POST the events to `/api/transactions`, six at a time.
+4. Afterwards, clean up as "Load test" in `docs/review-followups.md` says, and confirm the account
+   matches step 1. Retry any DELETE that answers 500.
+
+| ID  | Finding                            | Status | Notes |
+| --- | ---------------------------------- | ------ | ----- |
+| V1  | Phase 6 strings and guide, desktop | todo   |       |
+| V2  | Phase 6 strings and guide, phone   | todo   |       |
+
 ## Placeholder text added in phases 1 to 5
 
 Phase 6 reviewed each one and kept it. They are short, say what happened, and match the copy
