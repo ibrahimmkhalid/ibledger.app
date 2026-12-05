@@ -28,8 +28,6 @@ here. Add to this list when a session leaves something only the owner can do.
    new columns fails every signed-in request. It is plain SQL:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
 2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
-3. Phase 6 kept all five strings in "Placeholder text added in phases 1 to 5" as written. Confirm
-   them with the owner.
 
 ## 1. Safety
 
@@ -216,8 +214,8 @@ the last 10 days pending.
 
 ## Placeholder text added in phases 1 to 5
 
-Phase 6 reviewed each one and kept it. They are short, say what happened, and match the copy
-audit's terms.
+Phase 6 reviewed each one and kept it, and the owner signed off on 2026-12-04. They are short, say
+what happened, and match the copy audit's terms.
 
 | ID  | Where                                                 | Placeholder                          |
 | --- | ----------------------------------------------------- | ------------------------------------ |
