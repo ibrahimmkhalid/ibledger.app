@@ -116,7 +116,8 @@ Break one of these and the ledger is lying:
    missing filter is one user reading another's ledger.
 4. **`requireUser()` is the only auth door.** Eleven of twelve API routes use it.
    `/api/bootstrap` is the deliberate exception, since it is what creates the
-   user row.
+   user row. The middleware doesn't guard `/api`, so a route without one of
+   these checks is open to anyone.
 5. **Income shares total exactly 100%,** validated under the advisory lock,
    and an entry with a row can't be deleted.
 
