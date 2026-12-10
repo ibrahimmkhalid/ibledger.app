@@ -60,7 +60,22 @@ import type { IncomeShareRow } from "@/lib/income-shares";
 type OverviewResponse = OverviewTotals & EventsResponse;
 
 // Padding widens the tap area; the negative margins keep the row's size.
-const entryLinkClass = "-mx-2 -my-2.5 inline-block px-2 py-2.5 hover:underline";
+const entryLinkClass =
+  "-mx-2 -my-2.5 inline-block px-2 py-2.5 whitespace-normal hover:underline";
+
+// Phones stack the pending delta under the balance so the table fits.
+function BalanceCell(args: { cleared: number; withPending: number }) {
+  return (
+    <TableCell className="text-right text-sm tabular-nums">
+      <div className="flex flex-col items-end sm:block">
+        <ClearedWithPending
+          cleared={args.cleared}
+          withPending={args.withPending}
+        />
+      </div>
+    </TableCell>
+  );
+}
 
 function overspentBadge(args: { raw: number; label?: string }) {
   const raw = Number(args.raw);
@@ -293,12 +308,10 @@ export default function TrackerPage() {
                         {w.name}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-right text-sm tabular-nums">
-                      <ClearedWithPending
-                        cleared={w.balance}
-                        withPending={w.balanceWithPending}
-                      />
-                    </TableCell>
+                    <BalanceCell
+                      cleared={w.balance}
+                      withPending={w.balanceWithPending}
+                    />
                   </TableRow>
                 ))}
               </TableBody>
@@ -341,12 +354,10 @@ export default function TrackerPage() {
                             }))}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right text-sm tabular-nums">
-                      <ClearedWithPending
-                        cleared={f.balance}
-                        withPending={f.balanceWithPending}
-                      />
-                    </TableCell>
+                    <BalanceCell
+                      cleared={f.balance}
+                      withPending={f.balanceWithPending}
+                    />
                   </TableRow>
                 ))}
               </TableBody>
