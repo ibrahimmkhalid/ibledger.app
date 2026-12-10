@@ -188,7 +188,7 @@ export function AppShell(args: {
                   </SignUpButton>
                 </SignedOut>
                 <SignedIn>
-                  {!inTracker && (
+                  {!inTracker && !showSectionNav && (
                     <Link
                       href="/tracker"
                       className={buttonVariants({
