@@ -28,6 +28,8 @@ here. Add to this list when a session leaves something only the owner can do.
    new columns fails every signed-in request. It is plain SQL:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
 2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
+3. Decide on the two findings under "Copy phase check": the signed-out 404 from the middleware,
+   and the Overview tables on a phone.
 
 ## 1. Safety
 
@@ -210,7 +212,7 @@ the last 10 days pending.
 | ID  | Finding                            | Status | Notes                    |
 | --- | ---------------------------------- | ------ | ------------------------ |
 | V1  | Phase 6 strings and guide, desktop | done   | See "Copy phase check".  |
-| V2  | Phase 6 strings and guide, phone   | todo   |                          |
+| V2  | Phase 6 strings and guide, phone   | done   | See "Copy phase check".  |
 
 ### Copy phase check
 
@@ -241,6 +243,22 @@ Found, left for the owner:
   Pre-existing.
 - New entries defaulted to ABCDEFG and Groceries, not the sim's most-used pair. Expected: G37
   caches the pair for a month.
+
+Passed on a phone (390px, iPhone 12 Pro preset): the landing page, the guide, the breakdown's
+"Out · Pending", the Overspent badge's tap toast, the filter panel, Clear pending, Add transaction
+with Move starting cleared, Analytics, and Setup's tap toast for "Still has an income share".
+
+Found and fixed on a phone: signed in, the guide's header held the section menu and Open your
+ledger, which didn't fit, so the page scrolled sideways (`6dbb5c3`).
+
+Found on a phone, left for the owner: with real balances, the Overview's Wallets and Funds tables
+scroll sideways inside their cards and cut off the pending figure. Setup stacks the balance under
+the name and fits.
+
+Afterwards the account matched its starting data exactly: wallets ABCDEFG and Cash, funds
+Groceries, Rent and Savings, the same shares, and its 15 entries (highest id 1133). The SIM
+wallets and funds and a "QA Copy" fund are soft-deleted. All 1,932 DELETEs went through without a
+retry.
 
 ## Placeholder text added in phases 1 to 5
 
@@ -340,3 +358,5 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
 - 2026-12-02: phase 6 done. Every C, L and guide item shipped, one commit each, except C25
   (skipped, see its note). C20 was already moot, C32 and C36 were settled by G26. The guide's
   example card now matches the tracker's layout (G11). The five placeholder strings stay.
+- 2026-12-09: V1 and V2 done against 1,931 simulated entries. One header fix; two findings wait
+  on the owner. Sim data deleted and the dev account is back to its starting data.
