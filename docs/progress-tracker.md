@@ -207,10 +207,40 @@ the last 10 days pending.
 4. Afterwards, clean up as "Load test" in `docs/review-followups.md` says, and confirm the account
    matches step 1. Retry any DELETE that answers 500.
 
-| ID  | Finding                            | Status | Notes |
-| --- | ---------------------------------- | ------ | ----- |
-| V1  | Phase 6 strings and guide, desktop | todo   |       |
-| V2  | Phase 6 strings and guide, phone   | todo   |       |
+| ID  | Finding                            | Status | Notes                    |
+| --- | ---------------------------------- | ------ | ------------------------ |
+| V1  | Phase 6 strings and guide, desktop | done   | See "Copy phase check".  |
+| V2  | Phase 6 strings and guide, phone   | todo   |                          |
+
+### Copy phase check
+
+Run on 2026-12-09 against 1,931 simulated entries, at 1280px.
+
+Passed on desktop: every landing and footer string, the guide's text and examples, and each
+copy commit with a string that shows in the app. Seen in place: Money in and Money out, Past 7
+days, "27 lines" and Net in the chart hovers, Expanded cash flow chart, the Overspent reason,
+both Clear pending dialogs, Pick a date, Add/Edit/details titles and Save, Transaction added and
+saved, Income added and deleted, the income delete confirm, Other, Any, Reset filters, the count
+hidden on an empty list, Minimum can't be more than Maximum, Fund added and renamed, Income shares
+saved, both delete reasons, Couldn't load on a Setup card, onboarding's How to use, and the
+Can't reach and Server error toasts (with fetch stubbed in the page).
+
+Not seen, code read instead: the pending Overspent badge (no fund in the data qualified), the
+Overview empty state, the tracker error page, and the "Couldn't …" fallbacks that show only for a
+non-Error throw.
+
+Found, left for the owner:
+
+- 188eb8f's "You're signed out. Sign in again." never reaches the app. `auth.protect()` in
+  `src/middleware.ts` answers a signed-out `/api` call with Clerk's 404 HTML first, so the
+  client shows "Something went wrong. Try again." The same 404 hit one of 1,931 load POSTs, likely
+  a session token expiring mid-request.
+- The Transactions From and To inputs set `min` and `max`, so Chrome blocks Apply with its own
+  "Value must be … or earlier." and af2bb6c's "From can't be after To" toast is only a fallback.
+- The landing example card shows today's date in UTC, so evenings in the Americas show tomorrow.
+  Pre-existing.
+- New entries defaulted to ABCDEFG and Groceries, not the sim's most-used pair. Expected: G37
+  caches the pair for a month.
 
 ## Placeholder text added in phases 1 to 5
 
