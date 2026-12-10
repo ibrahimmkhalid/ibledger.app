@@ -234,8 +234,10 @@ Found, left for the owner:
 - 188eb8f's "You're signed out. Sign in again." never reaches the app. `auth.protect()` in
   `src/middleware.ts` answers a signed-out `/api` call with Clerk's 404 HTML first, so the
   client shows "Something went wrong. Try again." The same 404 hit one of 1,931 load POSTs, likely
-  a session token expiring mid-request. Fixed afterwards in `3f4592d`: the middleware no longer
-  guards `/api`, and the routes answer with their own 401.
+  a session token expiring mid-request. Owner decision: fix it and keep both auth checks. The
+  first fix, `3f4592d`, let `/api` through to each route's own 401, so a route that forgot
+  `requireUser()` would have been open. `9020891` replaced it: the middleware checks the session
+  on `/api` and answers with a JSON 401 instead of `auth.protect()`'s 404.
 - The Transactions From and To inputs set `min` and `max`, so Chrome blocks Apply with its own
   "Value must be … or earlier." and af2bb6c's "From can't be after To" toast is only a fallback.
 - The landing example card shows today's date in UTC, so evenings in the Americas show tomorrow.
@@ -251,8 +253,9 @@ Found and fixed on a phone: signed in, the guide's header held the section menu 
 ledger, which didn't fit, so the page scrolled sideways (`6dbb5c3`).
 
 Found on a phone, fixed afterwards: with real balances, the Overview's Wallets and Funds tables
-scrolled sideways inside their cards and cut off the pending figure. Phones now show the pending
-figure under the balance, and long names wrap (`0aae95b`).
+scrolled sideways inside their cards and cut off the pending figure. Owner decision: fix it. In
+`0aae95b`, phones show the pending figure under the balance, and long names wrap. That keeps
+the Balance column, where Setup instead moves the balance under the name.
 
 Afterwards the account matched its starting data exactly: wallets ABCDEFG and Cash, funds
 Groceries, Rent and Savings, the same shares, and its 15 entries (highest id 1133). The SIM
@@ -359,5 +362,5 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
   example card now matches the tracker's layout (G11). The five placeholder strings stay.
 - 2026-12-09: V1 and V2 done against 1,931 simulated entries. One header fix; two findings wait
   on the owner. Sim data deleted and the dev account is back to its starting data.
-- 2026-12-09: fixed the signed-out 404 (`3f4592d`) and the Overview tables on a phone
-  (`0aae95b`).
+- 2026-12-09: fixed the signed-out 404 (`3f4592d`, replaced by `9020891` so the middleware still
+  guards `/api`) and the Overview tables on a phone (`0aae95b`).
