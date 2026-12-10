@@ -28,8 +28,6 @@ here. Add to this list when a session leaves something only the owner can do.
    new columns fails every signed-in request. It is plain SQL:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
 2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
-3. Decide on the two findings under "Copy phase check": the signed-out 404 from the middleware,
-   and the Overview tables on a phone.
 
 ## 1. Safety
 
@@ -236,7 +234,8 @@ Found, left for the owner:
 - 188eb8f's "You're signed out. Sign in again." never reaches the app. `auth.protect()` in
   `src/middleware.ts` answers a signed-out `/api` call with Clerk's 404 HTML first, so the
   client shows "Something went wrong. Try again." The same 404 hit one of 1,931 load POSTs, likely
-  a session token expiring mid-request.
+  a session token expiring mid-request. Fixed afterwards in `3f4592d`: the middleware no longer
+  guards `/api`, and the routes answer with their own 401.
 - The Transactions From and To inputs set `min` and `max`, so Chrome blocks Apply with its own
   "Value must be … or earlier." and af2bb6c's "From can't be after To" toast is only a fallback.
 - The landing example card shows today's date in UTC, so evenings in the Americas show tomorrow.
@@ -251,9 +250,9 @@ with Move starting cleared, Analytics, and Setup's tap toast for "Still has an i
 Found and fixed on a phone: signed in, the guide's header held the section menu and Open your
 ledger, which didn't fit, so the page scrolled sideways (`6dbb5c3`).
 
-Found on a phone, left for the owner: with real balances, the Overview's Wallets and Funds tables
-scroll sideways inside their cards and cut off the pending figure. Setup stacks the balance under
-the name and fits.
+Found on a phone, fixed afterwards: with real balances, the Overview's Wallets and Funds tables
+scrolled sideways inside their cards and cut off the pending figure. Phones now show the pending
+figure under the balance, and long names wrap (`0aae95b`).
 
 Afterwards the account matched its starting data exactly: wallets ABCDEFG and Cash, funds
 Groceries, Rent and Savings, the same shares, and its 15 entries (highest id 1133). The SIM
@@ -360,3 +359,5 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
   example card now matches the tracker's layout (G11). The five placeholder strings stay.
 - 2026-12-09: V1 and V2 done against 1,931 simulated entries. One header fix; two findings wait
   on the owner. Sim data deleted and the dev account is back to its starting data.
+- 2026-12-09: fixed the signed-out 404 (`3f4592d`) and the Overview tables on a phone
+  (`0aae95b`).
