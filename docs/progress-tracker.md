@@ -209,10 +209,10 @@ the last 10 days pending.
 4. Afterwards, clean up as "Load test" in `docs/review-followups.md` says, and confirm the account
    matches step 1. Retry any DELETE that answers 500.
 
-| ID  | Finding                            | Status | Notes                    |
-| --- | ---------------------------------- | ------ | ------------------------ |
-| V1  | Phase 6 strings and guide, desktop | done   | See "Copy phase check".  |
-| V2  | Phase 6 strings and guide, phone   | done   | See "Copy phase check".  |
+| ID  | Finding                            | Status | Notes                   |
+| --- | ---------------------------------- | ------ | ----------------------- |
+| V1  | Phase 6 strings and guide, desktop | done   | See "Copy phase check". |
+| V2  | Phase 6 strings and guide, phone   | done   | See "Copy phase check". |
 
 ### Copy phase check
 
