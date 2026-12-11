@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+import { LocalToday } from "@/app/local-today";
 import { fmtAmount, fmtDateShort } from "@/app/tracker/lib/format";
 import { isDevTestingEnabled } from "@/lib/dev-testing";
 
@@ -17,21 +18,19 @@ const heroCtaClass =
 // Mirrors the tracker's TransactionEventCard so the landing page shows the
 // same card the app renders.
 function ExampleTransactionCard(args: {
-  occurredAt: Date;
   walletName: string;
   fundName: string;
   description: string;
   net: number;
 }) {
-  const meta = [fmtDateShort(args.occurredAt), args.walletName, args.fundName]
-    .filter(Boolean)
-    .join(" · ");
-
   return (
     <Card size="sm" className="min-h-11 gap-1 py-1.5">
       <div className="px-3">
         <div className="text-muted-foreground min-w-0 truncate text-xs">
-          <span className="tabular-nums">{meta}</span>
+          <span className="tabular-nums">
+            <LocalToday serverDate={fmtDateShort(new Date())} /> ·{" "}
+            {args.walletName} · {args.fundName}
+          </span>
         </div>
 
         <div className="mt-0.5 flex items-start justify-between gap-3">
@@ -105,8 +104,6 @@ function ConceptColumn(args: {
 }
 
 export default function Home() {
-  const today = new Date();
-
   return (
     <div className="relative overflow-hidden">
       <section className="mx-auto w-full max-w-3xl px-4 pt-20 pb-16 text-center sm:pt-28">
@@ -137,14 +134,12 @@ export default function Home() {
         <div className="border-border bg-card/70 rounded-2xl border p-4 shadow-sm backdrop-blur">
           <div className="flex flex-col gap-2">
             <ExampleTransactionCard
-              occurredAt={today}
               walletName="Checking"
               fundName="Groceries"
               description="Market run"
               net={-42.18}
             />
             <ExampleTransactionCard
-              occurredAt={today}
               walletName="Cash"
               fundName="Coffee"
               description="Quick stop"
