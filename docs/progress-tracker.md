@@ -28,6 +28,7 @@ here. Add to this list when a session leaves something only the owner can do.
    new columns fails every signed-in request. It is plain SQL:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
 2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
+3. Have another agent review every commit on the branch: `git log --oneline main..income-shares`.
 
 ## 1. Safety
 
