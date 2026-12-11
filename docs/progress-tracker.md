@@ -240,8 +240,10 @@ Found, left for the owner:
   on `/api` and answers with a JSON 401 instead of `auth.protect()`'s 404.
 - The Transactions From and To inputs set `min` and `max`, so Chrome blocks Apply with its own
   "Value must be … or earlier." and af2bb6c's "From can't be after To" toast is only a fallback.
+  Owner decision: leave it.
 - The landing example card shows today's date in UTC, so evenings in the Americas show tomorrow.
-  Pre-existing.
+  Pre-existing. Owner decision: fix it. In `783e831`, the browser swaps in its local date after
+  hydration.
 - New entries defaulted to ABCDEFG and Groceries, not the sim's most-used pair. Expected: G37
   caches the pair for a month.
 
@@ -364,3 +366,5 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
   on the owner. Sim data deleted and the dev account is back to its starting data.
 - 2026-12-09: fixed the signed-out 404 (`3f4592d`, replaced by `9020891` so the middleware still
   guards `/api`) and the Overview tables on a phone (`0aae95b`).
+- 2026-12-10: the landing example date follows the viewer's time zone (`783e831`). The From and
+  To `min`/`max` stay.
