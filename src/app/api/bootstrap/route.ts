@@ -50,6 +50,8 @@ export async function POST() {
     // An email-matched row bound to another Clerk ID belongs to someone else, so
     // claiming it would lock them out and rebinding would collide on email.
     if (
+      existingByClerkId?.deletedAt ||
+      existingByEmail?.deletedAt ||
       (!existingByClerkId && existingByEmail?.clerkId) ||
       (existingByClerkId &&
         existingByEmail &&
@@ -66,34 +68,50 @@ export async function POST() {
         existing.email !== email ||
         !existing.username);
 
-    const dbUser = existingNeedsUpdate
-      ? await db
-          .update(users)
-          .set({
-            clerkId,
-            email,
-            username: existing.username ?? usernameCandidate,
-            updatedAt: new Date(),
-          })
-          .where(eq(users.id, existing.id))
-          .returning()
-          .then((res) => res[0])
-      : (existing ??
-        (await db
-          .insert(users)
-          .values({
-            clerkId,
-            email,
-            username: usernameCandidate,
-          })
-          .returning()
-          .then((res) => res[0])));
+    let dbUser = existing;
+    let isNewUser = false;
+    if (!existing) {
+      [dbUser] = await db
+        .insert(users)
+        .values({ clerkId, email, username: usernameCandidate })
+        .onConflictDoNothing()
+        .returning();
+      isNewUser = Boolean(dbUser);
+    } else if (existingNeedsUpdate) {
+      [dbUser] = await db
+        .update(users)
+        .set({
+          clerkId,
+          email,
+          username: existing.username ?? usernameCandidate,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(users.id, existing.id),
+            isNull(users.deletedAt),
+            or(isNull(users.clerkId), eq(users.clerkId, clerkId)),
+          ),
+        )
+        .returning();
+    }
 
     if (!dbUser) {
-      return NextResponse.json(
-        { error: "Failed to upsert user" },
-        { status: 500 },
-      );
+      // A concurrent first load may have created the same user.
+      [dbUser] = await db
+        .select()
+        .from(users)
+        .where(
+          and(
+            eq(users.clerkId, clerkId),
+            eq(users.email, email),
+            isNull(users.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (!dbUser) {
+        return NextResponse.json({ error: EMAIL_TAKEN_ERROR }, { status: 409 });
+      }
     }
 
     if (dbUser.onboarded) {
@@ -209,7 +227,7 @@ export async function POST() {
         required: true,
         redirectTo: "/tracker/onboarding",
       },
-      isNewUser: !existing,
+      isNewUser,
     });
   } catch (error) {
     console.error("API: Error bootstrapping user", error);
