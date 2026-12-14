@@ -484,7 +484,8 @@ export function HowToUseGuide() {
         </p>
         <p>
           With a wallet or fund filter on, a card shows only the lines that
-          match. Open it to see the whole transaction.
+          match. With both on, a line has to match both. A move always shows in
+          full. Open a card to see the whole transaction.
         </p>
         <p>
           A wallet or fund you&apos;ve deleted shows as Name (deleted).
