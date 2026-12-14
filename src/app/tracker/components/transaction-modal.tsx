@@ -297,7 +297,13 @@ export function TransactionModal(args: {
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
 
-  const isMove = Boolean(initialEvent && eventMove(initialEvent));
+  // A move whose two lines differ in pending status edits as lines.
+  const [lineA, lineB] = initialEvent?.children ?? [];
+  const isMove = Boolean(
+    initialEvent &&
+    eventMove(initialEvent) &&
+    lineA?.isPending === lineB?.isPending,
+  );
   // The draft as the dialog opens; Cancel goes back to it.
   const startDraft = () => {
     const lines = initialLineDrafts(initialEvent, wallets, funds, defaults);
