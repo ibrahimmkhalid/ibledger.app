@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { refreshOnUndo } from "@/app/tracker/lib/pending";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
@@ -32,6 +33,7 @@ export function SetupEditor(args: {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   // null when the rows failed to load.
@@ -89,8 +91,14 @@ export function SetupEditor(args: {
         redirected = true;
         return;
       }
-      await Promise.all([loadFunds(), loadWallets(), loadShares()]);
+      const [fundsReady, walletsReady] = await Promise.all([
+        loadFunds(),
+        loadWallets(),
+        loadShares(),
+      ]);
+      setLoadFailed(!fundsReady || !walletsReady);
     } catch (e) {
+      setLoadFailed(true);
       toast.error(e instanceof Error ? e.message : "Couldn't load setup");
     } finally {
       if (!redirected) setLoading(false);
@@ -105,6 +113,14 @@ export function SetupEditor(args: {
 
   if (loading) {
     return <SetupSkeleton />;
+  }
+
+  if (loadFailed) {
+    return (
+      <Button variant="outline" onClick={() => void load()}>
+        Retry setup
+      </Button>
+    );
   }
 
   const sharesDirty =

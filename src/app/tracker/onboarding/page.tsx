@@ -19,7 +19,9 @@ export default function OnboardingPage() {
   const router = useRouter();
 
   // A first run opens on the guide, a revisit on setup.
-  const [step, setStep] = useState<"loading" | "guide" | "setup">("loading");
+  const [step, setStep] = useState<"loading" | "guide" | "setup" | "error">(
+    "loading",
+  );
   const [finishing, setFinishing] = useState(false);
 
   useEffect(() => {
@@ -27,11 +29,12 @@ export default function OnboardingPage() {
       .then((boot) => {
         if (boot) setStep(boot.onboarding?.required ? "guide" : "setup");
       })
-      .catch((e: unknown) =>
+      .catch((e: unknown) => {
+        setStep("error");
         toast.error(
           e instanceof Error ? e.message : "Couldn't load onboarding",
-        ),
-      );
+        );
+      });
   }, [router]);
 
   async function finishSetup() {
@@ -41,15 +44,23 @@ export default function OnboardingPage() {
         method: "POST",
         body: "{}",
       });
-    } catch {
-      // Do nothing
-    } finally {
       router.push("/tracker");
+    } catch (e) {
+      setFinishing(false);
+      toast.error(e instanceof Error ? e.message : "Couldn't finish setup");
     }
   }
 
   if (step === "loading") {
     return <OnboardingSkeleton />;
+  }
+
+  if (step === "error") {
+    return (
+      <Button variant="outline" onClick={() => window.location.reload()}>
+        Retry setup
+      </Button>
+    );
   }
 
   if (step === "guide") {
