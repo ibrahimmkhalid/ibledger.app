@@ -28,14 +28,31 @@ here. Add to this list when a session leaves something only the owner can do.
    `income_shares` table, and `src/lib/auth.ts` reads users with `select()`, so prod code without
    either fails. Both are plain SQL, one at a time:
    `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0011_income_shares.sql`.
-2. Check the 0011 backfill. It puts every share in the user's oldest live wallet, rounds ordinary
-   funds down to half points (33.3% becomes 33%) and gives Savings the rest. This must return no
-   rows: `select user_id, sum(share) from income_shares group by user_id having sum(share) <> 100;`
-3. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after steps 1 and 2.
-   Until the deploy finishes, the live version still edits `funds.pull_percentage`, which no
-   longer feeds income, so don't change fund percentages on the live site in that window.
-4. Once the deploy is live, apply `drizzle/0013_drop_fund_pull_percentage.sql`. 0011 keeps the
-   old column so the version on `main` keeps working between step 1 and the deploy.
+2. Check the 0011 backfill. It uses the oldest live wallet, rounds ordinary fund shares
+   down to half points and gives Savings the rest. This query should return no rows.
+   It also catches ledgers that got no shares and shares pointing at deleted entries.
+
+   ```sql
+   select u.id
+   from users u
+   left join income_shares s on s.user_id = u.id
+   left join funds f on f.id = s.fund_id and f.user_id = u.id and f.deleted_at is null
+   left join wallets w on w.id = s.wallet_id and w.user_id = u.id and w.deleted_at is null
+   where u.deleted_at is null
+     and (u.onboarded or exists (select 1 from funds where user_id = u.id and deleted_at is null))
+   group by u.id
+   having coalesce(sum(s.share), 0) <> 100
+      or count(s.share) <> count(f.id) or count(s.share) <> count(w.id);
+   ```
+
+3. Before publishing this branch, resolve the tracked dev account file in
+   [the pre-push checklist](todo.md#before-pushing). Push and open the PR after steps 1 and 2.
+   Until the new version is live, the old app can still create ledgers, change fund percentages
+   and delete entries without updating the backfill. Avoid those changes during the rollout.
+4. After deployment, repeat step 2 and check for percentage changes made in the old app
+   since the backfill. Resolve discrepancies in Setup before applying
+   `drizzle/0013_drop_fund_pull_percentage.sql`. Keep the column until the old version
+   is retired.
 
 ## 1. Safety
 
