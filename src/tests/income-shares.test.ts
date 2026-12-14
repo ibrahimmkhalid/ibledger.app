@@ -7,6 +7,7 @@ import {
   commitCellText,
   enterCellText,
   incomeSharesError,
+  isIncomeAmount,
   sliderShare,
   splitIncome,
   splitRows,
@@ -174,6 +175,21 @@ describe("splitIncome", () => {
 
   it("gives a tie to the first row", () => {
     expect(splitIncome(0.01, [50, 50])).toEqual([0.01, 0]);
+  });
+});
+
+describe("isIncomeAmount", () => {
+  it("takes a cent or more", () => {
+    expect(isIncomeAmount(0.01)).toBe(true);
+    expect(isIncomeAmount(0.005)).toBe(true);
+  });
+
+  it("rejects what splits to nothing", () => {
+    expect(isIncomeAmount(0.001)).toBe(false);
+    expect(isIncomeAmount(0)).toBe(false);
+    expect(isIncomeAmount(-1)).toBe(false);
+    expect(isIncomeAmount(NaN)).toBe(false);
+    expect(isIncomeAmount(Infinity)).toBe(false);
   });
 });
 
