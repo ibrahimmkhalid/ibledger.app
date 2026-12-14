@@ -498,7 +498,9 @@ export function HowToUseGuide() {
       <Section icon={ChartColumnIcon} title="Analytics">
         <p>
           Money in and Money out leave out moves and any other transaction that
-          nets to $0.00.
+          nets to $0.00. Net counts the moves in and out of the wallets and
+          funds you&apos;ve filtered to, so with a filter on it can differ from
+          Money in less Money out.
         </p>
         <p>
           The Cash flow chart uses a log scale by default, so small and large
@@ -516,12 +518,12 @@ export function HowToUseGuide() {
           between funds, keep the wallet the same. A move changes where the
           money sits or what it&apos;s for, never the total.
         </p>
+        <p>This is also how you empty a wallet or fund before deleting it.</p>
         <p>
           Edit on a move opens the Move form. If one side has cleared and the
           other is still pending, it opens as two lines instead, each with its
           own Pending switch.
         </p>
-        <p>This is also how you empty a wallet or fund before deleting it.</p>
       </Section>
 
       <Section icon={TriangleAlertIcon} title="Overspending">
@@ -539,9 +541,9 @@ export function HowToUseGuide() {
         <p>
           Every overspent fund&apos;s shortfall comes off Savings, so Savings is
           the only fund that can go negative and it never shows a badge. A
-          negative Savings means you&apos;ve spent more than you&apos;ve
-          recorded coming in. Record any income you haven&apos;t entered, or
-          raise Savings&apos; income share.
+          negative Savings means the overspent funds are short by more than
+          Savings holds. Move money to them from other funds, record any income
+          you haven&apos;t entered, or raise Savings&apos; income share.
         </p>
       </Section>
 
