@@ -27,35 +27,30 @@ commit each. Everything below is still open, most important first in each sectio
 
 ## Worth doing
 
-1. **Clear pending can act on filters that never loaded.** On Transactions, Apply sets the new
-   filters before the refresh succeeds. If the refresh fails, the old cards and count stay on
-   screen while Clear uses the new filters, so the confirm can understate what it clears. Commit
-   filters, URL, rows and count together after a successful load, and disable Clear until then.
-   `src/app/tracker/transactions/page.tsx`.
-2. **Desktop dialogs don't scroll.** `DialogContent` is fixed and centred with no height cap, so
+1. **Desktop dialogs don't scroll.** `DialogContent` is fixed and centred with no height cap, so
    a tall shares grid or income breakdown can push Save off a laptop screen. Only the phone
    drawer scrolls. Cap the desktop dialog at the viewport and scroll the body in
    `src/app/tracker/components/responsive-modal.tsx`. Check at 768px high with 30 share pairs.
-3. **A failed first load leaves Setup and onboarding stuck.** Setup ignores a failed initial
+2. **A failed first load leaves Setup and onboarding stuck.** Setup ignores a failed initial
    funds or wallets load, so the card shows empty with Add enabled and Refresh hidden.
    Onboarding shows its skeleton forever when bootstrap fails. Carry the failure into the card,
    wait for both lists before enabling the shares grid, and give onboarding a retry.
    `src/app/tracker/setup/setup-editor.tsx`, `src/app/tracker/onboarding/page.tsx`.
-4. **Undo after leaving Transactions writes the old query.** The toast's Undo calls the
+3. **Undo after leaving Transactions writes the old query.** The toast's Undo calls the
    Transactions page's refresh with the filters from before the clear. Pressed from Setup, it
    writes the Transactions query onto Setup's URL. Undo should call `mark-pending` and refresh
    only the view that's mounted, with its current query.
-5. **A bookmark past the last page shows "No transactions yet."** The API answers page 2 of a
+4. **A bookmark past the last page shows "No transactions yet."** The API answers page 2 of a
    one-page list with "Invalid page", and the empty state reads as an empty ledger. Fall back to
    page 1 and fix the URL. The URL parser in `src/app/tracker/lib/transactions-page-query.ts`
    also accepts `2026-02-30`, which the API rejects. `parseDateParam` already has the check.
-6. **The shares total and Save update only on Enter or when a cell loses focus.** While the
+5. **The shares total and Save update only on Enter or when a cell loses focus.** While the
    last share is being typed, the total still reads short and Save stays disabled. Show both
    from the typed text. Seen in the long-history walkthrough.
-7. **Onboarding drops unsaved edits on a step switch.** Pressing How to use mid-onboarding
+6. **Onboarding drops unsaved edits on a step switch.** Pressing How to use mid-onboarding
    unmounts the editor and loses a shares draft without asking. Unsaved renames aren't covered by
    the shares-only guard in Setup either.
-8. **The phone + button covers the last Funds row.** Seen at one scroll position over a pending
+7. **The phone + button covers the last Funds row.** Seen at one scroll position over a pending
    figure. Bottom padding the height of the button on the phone tracker pages should clear it.
 
 ## Needs a decision

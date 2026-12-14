@@ -88,12 +88,6 @@ type TransactionsFilterDraft = Omit<
   maxAmount: string;
 };
 
-const DEFAULT_FILTER_DRAFT: TransactionsFilterDraft = {
-  ...DEFAULT_TRANSACTIONS_FILTERS,
-  minAmount: "",
-  maxAmount: "",
-};
-
 function filtersToDraft(
   filters: TransactionsPageFilters,
 ): TransactionsFilterDraft {
@@ -188,6 +182,8 @@ function TransactionsView() {
   const endDateId = useId();
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const requestId = useRef(0);
   const [pageLoading, setPageLoading] = useState(false);
 
   // The URL is read on mount; after that the page writes it.
@@ -210,7 +206,7 @@ function TransactionsView() {
   const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>([]);
   const [entryDefaults, setEntryDefaults] = useState<EntryDefaults>();
 
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(initialQuery.page);
   const [totalPages, setTotalPages] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [events, setEvents] = useState<TransactionEvent[]>([]);
@@ -259,8 +255,8 @@ function TransactionsView() {
   }, [filterDraft, filters]);
 
   const clearPageCache = useCallback(() => {
-    pageCacheRef.current.clear();
-    preloadInFlightRef.current.clear();
+    pageCacheRef.current = new Map();
+    preloadInFlightRef.current = new Set();
   }, []);
 
   const rememberPage = useCallback(
@@ -280,41 +276,10 @@ function TransactionsView() {
     });
   }, []);
 
-  const loadEventsPage = useCallback(
-    async (
-      query: TransactionsPageQuery,
-      options?: { showPageLoading?: boolean; useCache?: boolean },
-    ) => {
-      const cacheKey = transactionsPageCacheKey(query);
-
-      if (options?.useCache !== false) {
-        const cached = pageCacheRef.current.get(cacheKey);
-        if (cached) {
-          applyResponse(cached);
-          return cached;
-        }
-      }
-
-      if (options?.showPageLoading) {
-        setPageLoading(true);
-      }
-
-      try {
-        const response = await fetchTransactionsPage(query);
-        rememberPage(query, response);
-        applyResponse(response);
-        return response;
-      } finally {
-        if (options?.showPageLoading) {
-          setPageLoading(false);
-        }
-      }
-    },
-    [applyResponse, rememberPage],
-  );
-
   const preloadPages = useCallback(
     async (query: TransactionsPageQuery, response: EventsResponse) => {
+      const cache = pageCacheRef.current;
+      const inFlight = preloadInFlightRef.current;
       const targets = getAdjacentPages(query.page, response.totalPages).filter(
         (targetPage) => targetPage !== query.page,
       );
@@ -328,31 +293,32 @@ function TransactionsView() {
           };
           const cacheKey = transactionsPageCacheKey(preloadQuery);
 
-          if (
-            pageCacheRef.current.has(cacheKey) ||
-            preloadInFlightRef.current.has(cacheKey)
-          ) {
+          if (cache.has(cacheKey) || inFlight.has(cacheKey)) {
             return;
           }
 
-          preloadInFlightRef.current.add(cacheKey);
+          inFlight.add(cacheKey);
 
           try {
             const preloaded = await fetchTransactionsPage(preloadQuery);
-            rememberPage(preloadQuery, preloaded);
+            cache.set(cacheKey, preloaded);
           } catch {
             // Preloading is best-effort; ignore failures.
           } finally {
-            preloadInFlightRef.current.delete(cacheKey);
+            inFlight.delete(cacheKey);
           }
         }),
       );
     },
-    [rememberPage],
+    [],
   );
 
   const refresh = useCallback(
-    async (next: TransactionsPageQuery, options?: { fullScreen?: boolean }) => {
+    async (
+      next: TransactionsPageQuery,
+      options?: { fullScreen?: boolean; resetDraft?: boolean },
+    ) => {
+      const id = ++requestId.current;
       if (options?.fullScreen) {
         setLoading(true);
       } else {
@@ -368,7 +334,6 @@ function TransactionsView() {
           redirected = true;
           return;
         }
-        writeQueryToUrl(next);
 
         const [walletsRes, fundsRes, sharesRes, defaultsRes, eventsRes] =
           await Promise.all([
@@ -379,6 +344,11 @@ function TransactionsView() {
             fetchTransactionsPage(next),
           ]);
 
+        if (id !== requestId.current) return;
+        setLoadFailed(false);
+        setFilters(next.filters);
+        if (options?.resetDraft) setFilterDraft(filtersToDraft(next.filters));
+        writeQueryToUrl(next);
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
         setIncomeShares(sharesRes.rows);
@@ -387,11 +357,12 @@ function TransactionsView() {
         applyResponse(eventsRes);
         void preloadPages(next, eventsRes);
       } catch (e) {
+        if (id !== requestId.current) return;
+        setLoadFailed(true);
         toast.error(e instanceof Error ? e.message : "Couldn't load");
       } finally {
-        if (options?.fullScreen) {
-          if (!redirected) setLoading(false);
-        } else {
+        if (id === requestId.current && !redirected) {
+          setLoading(false);
           setPageLoading(false);
         }
       }
@@ -410,32 +381,29 @@ function TransactionsView() {
         pageSize,
         filters,
       };
-      writeQueryToUrl(query);
-
-      const cached = pageCacheRef.current.get(transactionsPageCacheKey(query));
-      if (cached) {
-        applyResponse(cached);
-        void preloadPages(query, cached);
-        return;
-      }
-
+      const id = ++requestId.current;
+      setPageLoading(true);
       try {
-        const response = await loadEventsPage(query, { showPageLoading: true });
-        if (response) {
-          void preloadPages(query, response);
-        }
+        const cached = pageCacheRef.current.get(
+          transactionsPageCacheKey(query),
+        );
+        const response = cached ?? (await fetchTransactionsPage(query));
+        if (id !== requestId.current) return;
+        rememberPage(query, response);
+        applyResponse(response);
+        writeQueryToUrl(query);
+        void preloadPages(query, response);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't load this page");
+        if (id === requestId.current) {
+          toast.error(
+            e instanceof Error ? e.message : "Couldn't load this page",
+          );
+        }
+      } finally {
+        if (id === requestId.current) setPageLoading(false);
       }
     },
-    [
-      applyResponse,
-      filters,
-      loadEventsPage,
-      pageSize,
-      preloadPages,
-      totalPages,
-    ],
+    [applyResponse, filters, rememberPage, pageSize, preloadPages, totalPages],
   );
 
   const handlePageSizeChange = useCallback(
@@ -453,7 +421,6 @@ function TransactionsView() {
   const applyFilters = useCallback(async () => {
     try {
       const nextFilters = draftToFilters(filterDraft);
-      setFilters(nextFilters);
       clearPageCache();
       await refresh(
         { page: 0, pageSize, filters: nextFilters },
@@ -465,12 +432,10 @@ function TransactionsView() {
   }, [clearPageCache, filterDraft, pageSize, refresh]);
 
   const resetFilters = useCallback(async () => {
-    setFilters(DEFAULT_TRANSACTIONS_FILTERS);
-    setFilterDraft(DEFAULT_FILTER_DRAFT);
     clearPageCache();
     await refresh(
       { page: 0, pageSize, filters: DEFAULT_TRANSACTIONS_FILTERS },
-      { fullScreen: false },
+      { resetDraft: true },
     );
   }, [clearPageCache, pageSize, refresh]);
 
@@ -495,6 +460,7 @@ function TransactionsView() {
     });
     if (!ok) return;
 
+    setPageLoading(true);
     try {
       const params = new URLSearchParams();
       appendTransactionFilterParams(
@@ -510,12 +476,10 @@ function TransactionsView() {
         ...filters,
         pendingStatus: "all",
       });
-      setFilters(nextFilters);
-      setFilterDraft(filtersToDraft(nextFilters));
       clearPageCache();
       await refresh(
         { page: 0, pageSize, filters: nextFilters },
-        { fullScreen: false },
+        { resetDraft: true },
       );
       toastCleared(res, async () => {
         clearPageCache();
@@ -525,6 +489,7 @@ function TransactionsView() {
         );
       });
     } catch (e) {
+      setPageLoading(false);
       toast.error(e instanceof Error ? e.message : "Couldn't clear pending");
     }
   }, [confirm, clearPageCache, filters, pageSize, refresh, totalCount]);
@@ -538,6 +503,9 @@ function TransactionsView() {
     // The page fetches itself on the client, so the load flag is set here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh(initialQuery, { fullScreen: true });
+    return () => {
+      requestId.current += 1;
+    };
     // Mount-only initial load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -607,7 +575,7 @@ function TransactionsView() {
               <Button
                 type="button"
                 onClick={() => void clearFilteredPending()}
-                disabled={pageLoading}
+                disabled={pageLoading || loadFailed || filtersDirty}
               >
                 <CircleCheckIcon />
                 Clear {totalCount.toLocaleString()} pending
@@ -672,7 +640,15 @@ function TransactionsView() {
               pageLoading && "pointer-events-none opacity-60",
             )}
           >
-            {events.length === 0 ? (
+            {loadFailed && events.length === 0 ? (
+              <Button
+                variant="outline"
+                onClick={handleRefresh}
+                disabled={pageLoading}
+              >
+                Retry
+              </Button>
+            ) : events.length === 0 ? (
               <div className="text-muted-foreground flex flex-col items-center gap-3 py-10 text-center">
                 <p className="text-sm">
                   {activeFilterCount > 0
