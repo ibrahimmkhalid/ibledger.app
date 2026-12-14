@@ -23,12 +23,19 @@ says why in Notes.
 Whoever finishes the last phase: before calling the work done, walk the owner through every item
 here. Add to this list when a session leaves something only the owner can do.
 
-1. Apply `drizzle/0012_entry_defaults.sql` (G37) to the prod database before pushing. The dev
-   branch already has it. `src/lib/auth.ts` reads users with `select()`, so prod code without the
-   new columns fails every signed-in request. It is plain SQL:
-   `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql`.
-2. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after step 1.
-3. Have another agent review every commit on the branch: `git log --oneline main..income-shares`.
+1. Apply `drizzle/0011_income_shares.sql` and then `drizzle/0012_entry_defaults.sql` (G37) to the
+   prod database before pushing. The dev branch already has both. The new code reads the
+   `income_shares` table, and `src/lib/auth.ts` reads users with `select()`, so prod code without
+   either fails. Both are plain SQL, one at a time:
+   `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0011_income_shares.sql`.
+2. Check the 0011 backfill. It puts every share in the user's oldest live wallet, rounds ordinary
+   funds down to half points (33.3% becomes 33%) and gives Savings the rest. This must return no
+   rows: `select user_id, sum(share) from income_shares group by user_id having sum(share) <> 100;`
+3. Push `income-shares` and open the PR. Nothing is pushed yet. Push only after steps 1 and 2.
+   Until the deploy finishes, the live version still edits `funds.pull_percentage`, which no
+   longer feeds income, so don't change fund percentages on the live site in that window.
+4. Once the deploy is live, apply `drizzle/0013_drop_fund_pull_percentage.sql`. 0011 keeps the
+   old column so the version on `main` keeps working between step 1 and the deploy.
 
 ## 1. Safety
 

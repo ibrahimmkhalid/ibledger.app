@@ -31,5 +31,3 @@ SELECT x."user_id", x."fund_id", w."wallet_id", x."share"
 FROM (SELECT * FROM "fund_share" UNION ALL SELECT * FROM "savings_share") x
 JOIN "wallet" w ON w."user_id" = x."user_id"
 WHERE x."share" > 0;
---> statement-breakpoint
-ALTER TABLE "funds" DROP COLUMN "pull_percentage";
