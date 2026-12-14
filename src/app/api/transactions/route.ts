@@ -74,8 +74,11 @@ export async function GET(request: NextRequest) {
     const totalCount = Number(countRow?.value ?? 0);
     const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
 
-    if (totalPages > 0 && page >= totalPages) {
-      return NextResponse.json({ error: "Invalid page" }, { status: 400 });
+    if (page > 0 && page >= totalPages) {
+      return NextResponse.json(
+        { error: "Invalid page", field: "page" },
+        { status: 400 },
+      );
     }
 
     const parentEventIds = events.filter((e) => !e.isPosting).map((e) => e.id);

@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_TRANSACTIONS_FILTERS,
+  fetchTransactionsPage,
   transactionsQueryFromParams,
   transactionsQueryToSearch,
   type TransactionsPageQuery,
@@ -52,5 +53,39 @@ describe("transactions page URL", () => {
       pageSize: 20,
       filters: { ...DEFAULT_TRANSACTIONS_FILTERS, walletIds: [5] },
     });
+  });
+});
+
+describe("transaction bookmarks", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("drops impossible dates but keeps leap days", () => {
+    const { filters } = transactionsQueryFromParams(
+      new URLSearchParams("startDate=2024-02-29&endDate=2026-02-30"),
+    );
+    expect(filters.startDate).toBe("2024-02-29");
+    expect(filters.endDate).toBe("");
+  });
+
+  it("retries a missing page with the same filters and page size", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: "Invalid page", field: "page" },
+          { status: 400 },
+        ),
+      )
+      .mockResolvedValueOnce(Response.json({ currentPage: 0 }));
+    vi.stubGlobal("fetch", fetch);
+    const query = transactionsQueryFromParams(
+      new URLSearchParams("page=5&pageSize=50&search=coffee"),
+    );
+    expect((await fetchTransactionsPage(query)).currentPage).toBe(0);
+    expect(fetch.mock.calls[1][0]).toBe(
+      "/api/transactions?page=0&pageSize=50&search=coffee",
+    );
   });
 });

@@ -36,17 +36,13 @@ commit each. Everything below is still open, most important first in each sectio
    Onboarding shows its skeleton forever when bootstrap fails. Carry the failure into the card,
    wait for both lists before enabling the shares grid, and give onboarding a retry.
    `src/app/tracker/setup/setup-editor.tsx`, `src/app/tracker/onboarding/page.tsx`.
-3. **A bookmark past the last page shows "No transactions yet."** The API answers page 2 of a
-   one-page list with "Invalid page", and the empty state reads as an empty ledger. Fall back to
-   page 1 and fix the URL. The URL parser in `src/app/tracker/lib/transactions-page-query.ts`
-   also accepts `2026-02-30`, which the API rejects. `parseDateParam` already has the check.
-4. **The shares total and Save update only on Enter or when a cell loses focus.** While the
+3. **The shares total and Save update only on Enter or when a cell loses focus.** While the
    last share is being typed, the total still reads short and Save stays disabled. Show both
    from the typed text. Seen in the long-history walkthrough.
-5. **Onboarding drops unsaved edits on a step switch.** Pressing How to use mid-onboarding
+4. **Onboarding drops unsaved edits on a step switch.** Pressing How to use mid-onboarding
    unmounts the editor and loses a shares draft without asking. Unsaved renames aren't covered by
    the shares-only guard in Setup either.
-6. **The phone + button covers the last Funds row.** Seen at one scroll position over a pending
+5. **The phone + button covers the last Funds row.** Seen at one scroll position over a pending
    figure. Bottom padding the height of the button on the phone tracker pages should clear it.
 
 ## Needs a decision
