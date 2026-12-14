@@ -106,6 +106,7 @@ ABCDEFG and Cash, funds Groceries, Rent and Savings, and shares Savings 35.5, Gr
 Rent 38.5, all on ABCDEFG. The "SIM" and "QA" wallets and funds are soft-deleted.
 
 If a session ever stops before cleanup: signed in as the dev account, DELETE
-`/api/transactions/{id}` for every event with an id above 1133 (the dev account's own 15 are at
-or below it), PUT `/api/income-shares` back to the split above, then DELETE the "SIM" wallets
-and funds.
+`/api/transactions/{id}` for each event id the run recorded from its POST responses, PUT
+`/api/income-shares` back to the split the run recorded before it started, then DELETE the "SIM"
+wallets and funds. Don't delete by id range: an entry made by hand after the run has a higher
+id too.
