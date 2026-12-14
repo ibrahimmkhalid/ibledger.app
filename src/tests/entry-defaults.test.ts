@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pickMostUsed } from "@/lib/entry-defaults";
+import { hasLiveUsage, pickMostUsed } from "@/lib/entry-defaults";
 
 describe("pickMostUsed", () => {
   it("picks the live id with the most postings", () => {
@@ -43,5 +43,21 @@ describe("pickMostUsed", () => {
   it("falls back to the first live id, then to null", () => {
     expect(pickMostUsed([], [4, 2])).toBe(4);
     expect(pickMostUsed([], [])).toBeNull();
+  });
+});
+
+describe("hasLiveUsage", () => {
+  it("ignores usage on deleted ids", () => {
+    expect(hasLiveUsage([{ id: 9, n: 4 }], [1, 2])).toBe(false);
+    expect(hasLiveUsage([{ id: null, n: 4 }], [1, 2])).toBe(false);
+    expect(
+      hasLiveUsage(
+        [
+          { id: 9, n: 4 },
+          { id: 2, n: 1 },
+        ],
+        [1, 2],
+      ),
+    ).toBe(true);
   });
 });
