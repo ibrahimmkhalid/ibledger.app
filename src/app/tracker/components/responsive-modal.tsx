@@ -125,7 +125,10 @@ export function ResponsiveModal(args: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={descriptionId}
-        className={desktopContentClassName}
+        className={cn(
+          "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]",
+          desktopContentClassName,
+        )}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -133,7 +136,9 @@ export function ResponsiveModal(args: {
 
         {withForm(
           <>
-            {renderBody({ isMobile })}
+            <div className="-m-1 grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-1 empty:hidden">
+              {renderBody({ isMobile })}
+            </div>
 
             {renderFooter && (
               <DialogFooter className={desktopFooterClassName}>
