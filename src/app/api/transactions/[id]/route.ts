@@ -191,6 +191,16 @@ export async function PATCH(
           return;
         }
 
+        // Same total as shown: keep the postings, which older income stored
+        // in fractions of a cent.
+        const shownTotal = childPostings.reduce(
+          (sum, p) => sum + Number(p.amount),
+          0,
+        );
+        if (Math.round(shownTotal * 100) === Math.round(nextTotal * 100)) {
+          return;
+        }
+
         // Not a BadRequestError: nothing the caller sent caused it, so let it
         // log as a 500.
         const shares = allocationPostings.map((p) => Number(p.incomePull));

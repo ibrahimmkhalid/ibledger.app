@@ -30,7 +30,11 @@ import { cn } from "@/lib/utils";
 import type { Fund, TransactionEvent, Wallet } from "@/app/tracker/types";
 import { splitRows, type IncomeShareRow } from "@/lib/income-shares";
 
-type NamedShare = IncomeShareRow & { fundName: string; walletName: string };
+type NamedShare = IncomeShareRow & {
+  fundName: string;
+  walletName: string;
+  amount: number;
+};
 
 function namedShares(args: {
   initialEvent: TransactionEvent | null | undefined;
@@ -49,6 +53,7 @@ function namedShares(args: {
               share: c.incomePull,
               fundName: c.fundName ?? "",
               walletName: c.walletName ?? "",
+              amount: Number(c.amount),
             },
           ]
         : [],
@@ -58,6 +63,7 @@ function namedShares(args: {
     ...row,
     fundName: funds.find((f) => f.id === row.fundId)?.name ?? "",
     walletName: wallets.find((w) => w.id === row.walletId)?.name ?? "",
+    amount: 0,
   }));
 }
 
@@ -142,11 +148,17 @@ export function IncomeModal(args: {
   const readOnly = Boolean(initialEvent) && !editing;
 
   const amountDollars = Number(amount) / 100;
+  const named = namedShares({
+    initialEvent,
+    incomeShares: shares,
+    wallets,
+    funds,
+  });
+  // An unchanged amount keeps the saved postings, as the save does.
   const preview = sortByFund(
-    splitRows(
-      Number.isFinite(amountDollars) ? amountDollars : 0,
-      namedShares({ initialEvent, incomeShares: shares, wallets, funds }),
-    ),
+    initialEvent && amount === start.amount
+      ? named
+      : splitRows(Number.isFinite(amountDollars) ? amountDollars : 0, named),
     funds,
   );
   const breakdown = sortByFund(initialEvent?.children ?? [], funds);

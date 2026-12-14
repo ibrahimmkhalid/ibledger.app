@@ -82,7 +82,8 @@ previewed as `shares`, and the route refuses the save when they no longer
 match the saved rows under the lock, so income never lands on a split the
 user didn't see. Editing an income event's amount runs the same split over
 its existing postings, each with its own `incomePull`, so a later change to
-the shares never rewrites past income.
+the shares never rewrites past income. An edit that keeps the amount keeps
+the postings as they are.
 
 ### The savings fund
 
