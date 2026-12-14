@@ -1,3 +1,5 @@
+export const MAX_CENTS_DIGITS = 15;
+
 // Half a cent. Anything smaller is float dust, not money.
 export const MONEY_TOLERANCE = 0.005;
 

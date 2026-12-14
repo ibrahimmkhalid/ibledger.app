@@ -173,6 +173,12 @@ describe("splitIncome", () => {
     expect(splitIncome(0.58, [50, 50])).toEqual([0.29, 0.29]);
   });
 
+  it("floors half-point shares even at the input limit", () => {
+    expect(splitIncome(9999999999999.97, [33.5, 66.5])).toEqual([
+      3349999999999.98, 6649999999999.99,
+    ]);
+  });
+
   it("gives a tie to the first row", () => {
     expect(splitIncome(0.01, [50, 50])).toEqual([0.01, 0]);
   });
@@ -182,6 +188,13 @@ describe("isIncomeAmount", () => {
   it("takes a cent or more", () => {
     expect(isIncomeAmount(0.01)).toBe(true);
     expect(isIncomeAmount(0.005)).toBe(true);
+  });
+
+  it("rejects amounts beyond the input limit and non-numbers", () => {
+    expect(isIncomeAmount(9999999999999.99)).toBe(true);
+    expect(isIncomeAmount(10000000000000)).toBe(false);
+    expect(isIncomeAmount(Number.MAX_VALUE)).toBe(false);
+    expect(isIncomeAmount(true)).toBe(false);
   });
 
   it("rejects what splits to nothing", () => {

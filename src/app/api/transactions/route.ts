@@ -163,11 +163,11 @@ export async function POST(request: NextRequest) {
     const type = body.type ? String(body.type) : "expense";
 
     if (type === "income") {
-      const amount = Number(body.amount);
+      const amount = body.amount;
 
       if (!isIncomeAmount(amount)) {
         return NextResponse.json(
-          { error: "Income must be at least $0.01" },
+          { error: "Enter income between $0.01 and $9,999,999,999,999.99" },
           { status: 400 },
         );
       }
