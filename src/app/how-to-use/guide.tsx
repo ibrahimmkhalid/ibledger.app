@@ -490,7 +490,8 @@ export function HowToUseGuide() {
         <p>
           A wallet or fund you&apos;ve deleted shows as Name (deleted).
           Transactions that use one show a lock and can&apos;t be edited, only
-          deleted.
+          deleted, and only when that leaves the deleted wallet or fund at
+          $0.00.
         </p>
       </Section>
 

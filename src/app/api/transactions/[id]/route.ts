@@ -10,9 +10,11 @@ import {
   parseUpdateTransactionLines,
   type UpdateTransactionLineInput,
 } from "@/app/api/transactions/validation";
+import { deletedEntryHoldsMoney } from "@/db/balances";
 import { lockUserFunds } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
 import { assertEditableShares, splitIncome } from "@/lib/income-shares";
+import { LEAVES_DELETED_ENTRY_HOLDING_MONEY } from "@/lib/money";
 
 function isIncomeLikeEvent(args: {
   eventIsPosting: boolean;
@@ -546,18 +548,36 @@ export async function DELETE(
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
-    await db
-      .update(transactions)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          eq(transactions.userId, user.id),
-          or(eq(transactions.id, eventId), eq(transactions.parentId, eventId)),
-        ),
-      );
+    await db.transaction(async (tx) => {
+      await lockUserFunds(tx, user.id);
+      const removed = await tx
+        .update(transactions)
+        .set({ deletedAt: new Date(), updatedAt: new Date() })
+        .where(
+          and(
+            eq(transactions.userId, user.id),
+            or(
+              eq(transactions.id, eventId),
+              eq(transactions.parentId, eventId),
+            ),
+          ),
+        )
+        .returning({
+          walletId: transactions.walletId,
+          fundId: transactions.fundId,
+        });
+
+      if (await deletedEntryHoldsMoney(tx, user.id, removed)) {
+        throw new BadRequestError(LEAVES_DELETED_ENTRY_HOLDING_MONEY);
+      }
+    });
 
     return NextResponse.json({ eventId });
   } catch (error) {
+    if (error instanceof BadRequestError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
     console.error("API: Error deleting transaction", error);
     return NextResponse.json(
       { error: "Internal Server Error" },

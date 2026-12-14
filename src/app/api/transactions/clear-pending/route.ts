@@ -5,7 +5,10 @@ import { db } from "@/db";
 import { transactions } from "@/db/schema";
 import { BadRequestError } from "@/app/api/query-params";
 import { buildEventFilterConditions } from "@/app/api/transactions/event-filters";
+import { deletedEntryHoldsMoney } from "@/db/balances";
+import { lockUserFunds } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
+import { LEAVES_DELETED_ENTRY_HOLDING_MONEY } from "@/lib/money";
 
 /**
  * Settles pending transactions, filtered by the same query params as
@@ -35,21 +38,34 @@ export async function POST(request: NextRequest) {
 
     // An event's postings carry their own pending flag, so settling the event
     // has to settle its children too or the balances never move.
-    const settled = await db
-      .update(transactions)
-      .set({ isPending: false, updatedAt: new Date() })
-      .where(
-        and(
-          eq(transactions.userId, user.id),
-          eq(transactions.isPending, true),
-          isNull(transactions.deletedAt),
-          or(
-            inArray(transactions.id, matchingEvents()),
-            inArray(transactions.parentId, matchingEvents()),
+    const settled = await db.transaction(async (tx) => {
+      await lockUserFunds(tx, user.id);
+      const rows = await tx
+        .update(transactions)
+        .set({ isPending: false, updatedAt: new Date() })
+        .where(
+          and(
+            eq(transactions.userId, user.id),
+            eq(transactions.isPending, true),
+            isNull(transactions.deletedAt),
+            or(
+              inArray(transactions.id, matchingEvents()),
+              inArray(transactions.parentId, matchingEvents()),
+            ),
           ),
-        ),
-      )
-      .returning({ id: transactions.id, parentId: transactions.parentId });
+        )
+        .returning({
+          id: transactions.id,
+          parentId: transactions.parentId,
+          walletId: transactions.walletId,
+          fundId: transactions.fundId,
+        });
+
+      if (await deletedEntryHoldsMoney(tx, user.id, rows)) {
+        throw new BadRequestError(LEAVES_DELETED_ENTRY_HOLDING_MONEY);
+      }
+      return rows;
+    });
 
     // Children come back too, and the caller asked how many events moved, so
     // count what the update actually touched.
