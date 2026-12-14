@@ -3,7 +3,10 @@ import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
 import { funds, transactions, wallets } from "@/db/schema";
-import { parseRequestJsonObject } from "@/app/api/json-body";
+import {
+  parseIncomeShareRows,
+  parseRequestJsonObject,
+} from "@/app/api/json-body";
 import { BadRequestError, parseIntegerParam } from "@/app/api/query-params";
 import {
   parseCreateTransactionLines,
@@ -12,7 +15,12 @@ import {
 import { buildEventFilters } from "@/app/api/transactions/event-filters";
 import { lockUserFunds, readIncomeShares } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
-import { splitIncome, totalShare } from "@/lib/income-shares";
+import {
+  rowsEqual,
+  sortRows,
+  splitIncome,
+  totalShare,
+} from "@/lib/income-shares";
 
 export async function GET(request: NextRequest) {
   try {
@@ -161,6 +169,8 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
+      // The split the caller previewed; any other split is refused.
+      const previewed = sortRows(parseIncomeShareRows(body.shares, "shares"));
 
       const eventId = await db.transaction(async (tx) => {
         // Under the lock, no row can point at an entry deleted mid-request.
@@ -170,6 +180,12 @@ export async function POST(request: NextRequest) {
         if (rows.length === 0) {
           throw new BadRequestError(
             "Set your income shares on the Setup page first.",
+          );
+        }
+        if (!rowsEqual(previewed, rows)) {
+          throw new BadRequestError(
+            "Income shares changed. Check the split and save again.",
+            "shares",
           );
         }
         if (totalShare(rows) !== 100) {
@@ -352,7 +368,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ eventId });
   } catch (error) {
     if (error instanceof BadRequestError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: error.message, field: error.field },
+        { status: 400 },
+      );
     }
 
     const message =

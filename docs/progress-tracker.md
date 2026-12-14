@@ -211,8 +211,9 @@ the last 10 days pending.
    serve it on port 8799 with CORS.
 3. The page script that loaded it last time is gone. Write a new one and run it in the browser as
    the dev account: create the SIM wallets and funds, PUT the shares to `/api/income-shares`,
-   then POST the events to `/api/transactions`, six at a time. Keep every `eventId` the POSTs
-   return: cleanup deletes those and nothing else.
+   then POST the events to `/api/transactions`, six at a time. Income POSTs carry `shares`, the
+   rows `GET /api/income-shares` returns. Keep every `eventId` the POSTs return: cleanup deletes
+   those and nothing else.
 4. Afterwards, clean up as "Load test" in `docs/review-followups.md` says, and confirm the account
    matches step 1. Retry any DELETE that answers 500.
 

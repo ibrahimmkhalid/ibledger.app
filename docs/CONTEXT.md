@@ -77,9 +77,12 @@ Income splits in whole cents, in `splitIncome()` in `src/lib/income-shares.ts`.
 The amount becomes integer cents, every posting but one gets its share of
 those cents rounded down, and the leftover posting takes the rest. The
 leftover is the row with the largest share, the first in row order on a tie.
-The postings always add up to the amount typed. Editing an income event's
-amount runs the same split over its existing postings, each with its own
-`incomePull`, so a later change to the shares never rewrites past income.
+The postings always add up to the amount typed. Add income sends the rows it
+previewed as `shares`, and the route refuses the save when they no longer
+match the saved rows under the lock, so income never lands on a split the
+user didn't see. Editing an income event's amount runs the same split over
+its existing postings, each with its own `incomePull`, so a later change to
+the shares never rewrites past income.
 
 ### The savings fund
 
