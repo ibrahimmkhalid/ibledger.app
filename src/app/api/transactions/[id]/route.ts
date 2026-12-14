@@ -13,7 +13,11 @@ import {
 import { deletedEntryHoldsMoney } from "@/db/balances";
 import { lockUserFunds } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
-import { assertEditableShares, splitIncome } from "@/lib/income-shares";
+import {
+  assertEditableShares,
+  isIncomeAmount,
+  splitIncome,
+} from "@/lib/income-shares";
 import { LEAVES_DELETED_ENTRY_HOLDING_MONEY } from "@/lib/money";
 
 function isIncomeLikeEvent(args: {
@@ -111,9 +115,9 @@ export async function PATCH(
           ? null
           : Number(nextAmountRaw);
 
-      if (!nextTotal || Number.isNaN(nextTotal) || nextTotal <= 0) {
+      if (nextTotal === null || !isIncomeAmount(nextTotal)) {
         return NextResponse.json(
-          { error: "Income amount must be > 0" },
+          { error: "Income must be at least $0.01" },
           { status: 400 },
         );
       }

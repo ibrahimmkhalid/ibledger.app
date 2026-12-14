@@ -152,6 +152,11 @@ export function leftoverIndex(shares: number[]) {
   );
 }
 
+/** An income amount has to come to at least a cent once split in whole cents. */
+export function isIncomeAmount(amount: number) {
+  return Number.isFinite(amount) && Math.round(amount * 100) >= 1;
+}
+
 /** Splits an amount in whole cents. The postings always add up to the amount. */
 export function splitIncome(amount: number, shares: number[]) {
   const cents = Math.round(amount * 100);

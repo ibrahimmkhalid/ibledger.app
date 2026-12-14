@@ -16,6 +16,7 @@ import { buildEventFilters } from "@/app/api/transactions/event-filters";
 import { lockUserFunds, readIncomeShares } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
 import {
+  isIncomeAmount,
   rowsEqual,
   sortRows,
   splitIncome,
@@ -163,9 +164,9 @@ export async function POST(request: NextRequest) {
     if (type === "income") {
       const amount = Number(body.amount);
 
-      if (!amount || Number.isNaN(amount) || amount <= 0) {
+      if (!isIncomeAmount(amount)) {
         return NextResponse.json(
-          { error: "Income amount must be > 0" },
+          { error: "Income must be at least $0.01" },
           { status: 400 },
         );
       }
