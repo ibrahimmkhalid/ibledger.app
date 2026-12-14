@@ -184,6 +184,7 @@ export default function AnalyticsPage() {
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
         setAnalytics(analyticsRes);
+        setFilters(nextFilters);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Couldn't load analytics");
       } finally {
@@ -200,7 +201,6 @@ export default function AnalyticsPage() {
   const applyFilters = useCallback(async () => {
     try {
       const nextFilters = draftToFilters(resolvedDraft);
-      setFilters(nextFilters);
       await loadAnalytics(nextFilters);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Invalid filters");
@@ -210,7 +210,6 @@ export default function AnalyticsPage() {
   const resetFilters = useCallback(async () => {
     const defaults = createDefaultAnalyticsFilters();
     const defaultDraft = createDefaultFilterDraft();
-    setFilters(defaults);
     setFilterDraft(defaultDraft);
     await loadAnalytics(defaults);
   }, [loadAnalytics]);
