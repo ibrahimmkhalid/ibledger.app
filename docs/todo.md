@@ -3,58 +3,13 @@
 What's left from the [branch review](income-shares-branch-review.md) and the four agent passes
 ([1](claude-long-history-walkthrough.md), [2](claude-new-ledger-stress.md),
 [3](codex-long-history-stress.md), [4](codex-new-ledger-walkthrough.md)), cut to what I think is
-worth doing. The ledger-accuracy findings are fixed: `git log --oneline 686abac..` lists one
-commit each. Everything below is still open, most important first in each section.
+worth doing. The ledger-accuracy findings and the follow-ups after them are fixed:
+`git log --oneline 057d81e..` lists them.
 
 ## Before pushing
 
-1. **`docs/dev-accounts.md` holds four passwords, and the repo is public.** `1597eef` committed
-   it to `income-shares`, which isn't pushed yet. Deleting it in a later commit still publishes
-   it. Copy it to `.claude/`, which is gitignored, then drop the commit with
-   `git rebase --onto 1597eef~1 1597eef`. CLAUDE.md points at `.claude/dev-account.md`, which
-   doesn't exist, so that path wants fixing too.
-2. **Run the owner checklist** in [progress-tracker.md](progress-tracker.md#for-the-owner-at-the-end).
-   It now covers 0011, the backfill check, and 0013 after the deploy.
-3. **Check this round's fixes in a browser.** Nothing in `686abac..` has run in a browser. Worth
-   seeing in the app:
-   - Add income open in one tab, shares changed in another. Save should show "Income shares
-     changed" and the new split, with the amount kept. A second Save goes through.
-   - A move with the out side cleared and the in side pending. Edit should open two lines, and a
-     description-only save should leave both flags alone.
-   - A paycheck with $60 Checking/Rent and $40 Cash/Food, filtered to Checking and Food. It
-     shouldn't be listed or cleared.
-   - Two offsetting entries on a deleted wallet. Deleting either one should be refused.
-
-## Worth doing
-
-1. **The phone + button covers the last Funds row.** Seen at one scroll position over a pending
-   figure. Bottom padding the height of the button on the phone tracker pages should clear it.
-
-## Needs a decision
-
-1. **Overview and Analytics disagree on an overspent fund.** Overview clamps a fund at $0.00 and
-   charges Savings. The Balance fund trend plots the raw figure, so Fun shows near -$4 there and
-   $0.00 on Overview. Both Claude passes hit it. I'd run `applySavingsDeficitClamp()` per period
-   in the fund trend so the two agree. The clamp is total-preserving, so wallet totals don't move.
-2. **Analytics filters reset on navigation.** Transactions keeps its filters in the URL;
-   Analytics goes back to Past 6 months. Same `history.replaceState` approach as G6 if you want
-   parity.
-3. **Direction under a wallet or fund filter.** Direction compares the whole event's net, so an
-   $80 out of A and $20 into B nets to -$60, and filtering to B and Out lists a +$20 card. Either
-   compare the matching lines, or record it next to the Minimum and Maximum note in
-   `docs/CONTEXT.md`.
-4. **A quiet wallet drops off the Balance chart.** G39 fills periods only when the range has a
-   posting, so a wallet with an opening balance and no activity disappears when filtered alone.
-   Generate the periods from the range bounds if it should draw a flat line.
-
-## Recheck before fixing
-
-- One snapshot showed an "Add transaction" dialog with a split's lines right after its details
-  closed. Not reproduced. Watch the close transition.
-- A Minimum above Maximum gave no visible toast on a phone. The validation and toast exist, so
-  check whether the toast renders off-screen before changing anything.
-- The dev console warned about a missing `aria-describedby` on a `DialogContent`. The expanded
-  chart and `ResponsiveModal` already pass it, so find which dialog warns first.
+1. **Run the owner checklist** in [progress-tracker.md](progress-tracker.md#for-the-owner-at-the-end).
+   It covers 0011, the backfill check, and 0013 after the deploy.
 
 ## Watch for
 
@@ -64,6 +19,13 @@ commit each. Everything below is still open, most important first in each sectio
 
 ## Left alone
 
+- The phone + button can sit over a Funds row mid-scroll. The footer already pads 96px on phones,
+  so nothing is covered at the end of the page, and Recent transactions follows Funds on
+  Overview. More bottom padding wouldn't change what the reviewer saw.
+- A wallet with no activity in the range drops off the Balance chart when filtered alone, rather
+  than drawing a flat line.
+- One snapshot showed an "Add transaction" dialog with a split's lines right after its details
+  closed. Not reproduced by the owner either.
 - The header overflows at 280px. It fits at 320 and 375, and I wouldn't chase 280.
 - The first weekly label reads Monday June 8 while totals start June 13. The bucket is the week
   of June 8, so the label is right.
