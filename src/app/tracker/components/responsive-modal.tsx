@@ -7,6 +7,7 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
+  DrawerDescription,
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
@@ -14,6 +15,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -29,13 +31,13 @@ export function ResponsiveModal(args: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** id of the element (inside renderBody) that describes the modal. */
-  descriptionId?: string;
+  /** Shown above the body and announced as the modal's description. */
+  description?: string;
   desktopContentClassName?: string;
   desktopFooterClassName?: string;
   mobileContentClassName?: string;
   mobileFooterClassName?: string;
-  renderBody: (args: RenderArgs) => ReactNode;
+  renderBody?: (args: RenderArgs) => ReactNode;
   renderFooter?: (args: RenderArgs) => ReactNode;
   /** Wraps body and footer in a form, so Enter submits; the footer's primary button is type="submit". */
   onSubmit?: () => void;
@@ -44,7 +46,7 @@ export function ResponsiveModal(args: {
     open,
     onOpenChange,
     title,
-    descriptionId,
+    description,
     desktopContentClassName,
     desktopFooterClassName,
     mobileContentClassName,
@@ -55,6 +57,8 @@ export function ResponsiveModal(args: {
   } = args;
 
   const isMobile = useIsMobile();
+  // Radix points aria-describedby at its own Description, so clear it without one.
+  const describedBy = description ? {} : { "aria-describedby": undefined };
 
   // display: contents keeps the form out of the dialog's layout.
   const withForm = (children: ReactNode) =>
@@ -76,7 +80,7 @@ export function ResponsiveModal(args: {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent
-          aria-describedby={descriptionId}
+          {...describedBy}
           className={cn(
             "data-[vaul-drawer-direction=bottom]:max-h-[92dvh]",
             mobileContentClassName,
@@ -100,7 +104,12 @@ export function ResponsiveModal(args: {
             {withForm(
               <>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
-                  {renderBody({ isMobile })}
+                  {description && (
+                    <DrawerDescription className="text-sm">
+                      {description}
+                    </DrawerDescription>
+                  )}
+                  {renderBody?.({ isMobile })}
                 </div>
 
                 {renderFooter && (
@@ -124,7 +133,7 @@ export function ResponsiveModal(args: {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        aria-describedby={descriptionId}
+        {...describedBy}
         className={cn(
           "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]",
           desktopContentClassName,
@@ -137,7 +146,12 @@ export function ResponsiveModal(args: {
         {withForm(
           <>
             <div className="-m-1 grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-1 empty:hidden">
-              {renderBody({ isMobile })}
+              {description && (
+                <DialogDescription className="text-sm">
+                  {description}
+                </DialogDescription>
+              )}
+              {renderBody?.({ isMobile })}
             </div>
 
             {renderFooter && (
