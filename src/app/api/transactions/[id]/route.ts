@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 import { db } from "@/db";
-import { funds, transactions, wallets } from "@/db/schema";
+import { transactions } from "@/db/schema";
 import { parseRequestJsonObject } from "@/app/api/json-body";
 import { BadRequestError } from "@/app/api/query-params";
 import {
   parseOccurredAt,
   parseUpdateTransactionLines,
-  type UpdateTransactionLineInput,
 } from "@/app/api/transactions/validation";
+import { assertLiveEntries } from "@/app/api/transactions/live-entries";
 import { deletedEntryHoldsMoney } from "@/db/balances";
 import { lockUserFunds } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
@@ -42,134 +42,108 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid id" }, { status: 400 });
     }
 
-    const [event, childPostings] = await Promise.all([
-      db
-        .select()
-        .from(transactions)
-        .where(
-          and(
-            eq(transactions.id, eventId),
-            eq(transactions.userId, user.id),
-            isNull(transactions.parentId),
-            isNull(transactions.deletedAt),
-          ),
-        )
-        .limit(1)
-        .then((res) => res[0]),
-      db
-        .select({
-          id: transactions.id,
-          occurredAt: transactions.occurredAt,
-          description: transactions.description,
-          isPending: transactions.isPending,
-          amount: transactions.amount,
-          incomePull: transactions.incomePull,
-          walletId: transactions.walletId,
-          fundId: transactions.fundId,
-        })
-        .from(transactions)
-        .where(
-          and(
-            eq(transactions.userId, user.id),
-            eq(transactions.parentId, eventId),
-            eq(transactions.isPosting, true),
-            isNull(transactions.deletedAt),
-          ),
-        ),
-    ]);
-
-    if (!event) {
-      return NextResponse.json({ error: "Event not found" }, { status: 404 });
-    }
-
     const body = await parseRequestJsonObject(request);
+    return await db.transaction(async (tx) => {
+      await lockUserFunds(tx, user.id);
 
-    const occurredAt =
-      body.occurredAt === undefined
-        ? event.occurredAt
-        : parseOccurredAt(body.occurredAt);
+      const [event, childPostings] = await Promise.all([
+        tx
+          .select()
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.id, eventId),
+              eq(transactions.userId, user.id),
+              isNull(transactions.parentId),
+              isNull(transactions.deletedAt),
+            ),
+          )
+          .limit(1)
+          .then((res) => res[0]),
+        tx
+          .select({
+            id: transactions.id,
+            occurredAt: transactions.occurredAt,
+            description: transactions.description,
+            isPending: transactions.isPending,
+            amount: transactions.amount,
+            incomePull: transactions.incomePull,
+            walletId: transactions.walletId,
+            fundId: transactions.fundId,
+          })
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.userId, user.id),
+              eq(transactions.parentId, eventId),
+              eq(transactions.isPosting, true),
+              isNull(transactions.deletedAt),
+            ),
+          ),
+      ]);
 
-    const description =
-      body.description === undefined
-        ? event.description
-        : body.description
-          ? String(body.description)
-          : null;
-
-    const eventIsPending =
-      body.isPending === undefined
-        ? Boolean(event.isPending)
-        : Boolean(body.isPending);
-
-    const type = body.type ? String(body.type) : null;
-
-    const incomeLike = isIncomeLikeEvent({
-      eventIsPosting: Boolean(event.isPosting),
-      childIncomePulls: childPostings.map((p) => p.incomePull ?? null),
-    });
-
-    if (type === "income" || incomeLike) {
-      const nextAmountRaw = body.amount;
-      const nextTotal =
-        nextAmountRaw === null || nextAmountRaw === undefined
-          ? null
-          : Number(nextAmountRaw);
-
-      if (nextTotal === null || !isIncomeAmount(nextTotal)) {
-        return NextResponse.json(
-          { error: "Income must be at least $0.01" },
-          { status: 400 },
-        );
+      if (!event) {
+        return NextResponse.json({ error: "Event not found" }, { status: 404 });
       }
 
-      const allocationPostings = childPostings
-        .filter((p) => p.incomePull !== null)
-        .sort(
-          (a, b) =>
-            (a.fundId ?? 0) - (b.fundId ?? 0) ||
-            (a.walletId ?? 0) - (b.walletId ?? 0),
-        );
-      const fundIds = Array.from(
-        new Set(allocationPostings.map((p) => p.fundId ?? 0)),
-      );
-      const walletIds = Array.from(
-        new Set(allocationPostings.map((p) => p.walletId ?? 0)),
-      );
+      const occurredAt =
+        body.occurredAt === undefined
+          ? event.occurredAt
+          : parseOccurredAt(body.occurredAt);
 
-      await db.transaction(async (tx) => {
-        await lockUserFunds(tx, user.id);
+      const description =
+        body.description === undefined
+          ? event.description
+          : body.description
+            ? String(body.description)
+            : null;
 
-        if (allocationPostings.length > 0) {
-          const liveFunds = await tx
-            .select({ id: funds.id })
-            .from(funds)
-            .where(
-              and(
-                eq(funds.userId, user.id),
-                inArray(funds.id, fundIds),
-                isNull(funds.deletedAt),
-              ),
-            );
-          const liveWallets = await tx
-            .select({ id: wallets.id })
-            .from(wallets)
-            .where(
-              and(
-                eq(wallets.userId, user.id),
-                inArray(wallets.id, walletIds),
-                isNull(wallets.deletedAt),
-              ),
-            );
-          if (
-            liveFunds.length !== fundIds.length ||
-            liveWallets.length !== walletIds.length
-          ) {
-            throw new BadRequestError(
-              "Income in a deleted wallet or fund can't be edited.",
-            );
-          }
+      const eventIsPending =
+        body.isPending === undefined
+          ? Boolean(event.isPending)
+          : Boolean(body.isPending);
+
+      const type = body.type ? String(body.type) : null;
+
+      const incomeLike = isIncomeLikeEvent({
+        eventIsPosting: Boolean(event.isPosting),
+        childIncomePulls: childPostings.map((p) => p.incomePull ?? null),
+      });
+
+      const parsedLines = incomeLike
+        ? null
+        : parseUpdateTransactionLines(body.lines, eventIsPending);
+      await assertLiveEntries(tx, user.id, [
+        event,
+        ...childPostings,
+        ...(parsedLines ?? []),
+      ]);
+
+      if (type === "income" && !incomeLike) {
+        throw new BadRequestError("This transaction isn't income");
+      }
+
+      if (incomeLike) {
+        const nextAmountRaw = body.amount;
+        const nextTotal =
+          nextAmountRaw === null || nextAmountRaw === undefined
+            ? null
+            : Number(nextAmountRaw);
+
+        if (nextTotal === null || !isIncomeAmount(nextTotal)) {
+          return NextResponse.json(
+            { error: "Income must be at least $0.01" },
+            { status: 400 },
+          );
         }
 
+        const allocationPostings = childPostings
+          .filter((p) => p.incomePull !== null)
+          .sort(
+            (a, b) =>
+              (a.fundId ?? 0) - (b.fundId ?? 0) ||
+              (a.walletId ?? 0) - (b.walletId ?? 0),
+          );
         await tx
           .update(transactions)
           .set({
@@ -193,10 +167,6 @@ export async function PATCH(
             ),
           );
 
-        if (allocationPostings.length === 0) {
-          return;
-        }
-
         // Same total as shown: keep the postings, which older income stored
         // in fractions of a cent.
         const shownTotal = childPostings.reduce(
@@ -204,7 +174,7 @@ export async function PATCH(
           0,
         );
         if (Math.round(shownTotal * 100) === Math.round(nextTotal * 100)) {
-          return;
+          return NextResponse.json({ eventId });
         }
 
         // Not a BadRequestError: nothing the caller sent caused it, so let it
@@ -221,17 +191,11 @@ export async function PATCH(
               and(eq(transactions.userId, user.id), eq(transactions.id, p.id)),
             );
         }
-      });
+        return NextResponse.json({ eventId });
+      }
 
-      return NextResponse.json({ eventId });
-    }
-
-    const parsedLines: UpdateTransactionLineInput[] | null =
-      parseUpdateTransactionLines(body.lines, eventIsPending);
-
-    // Metadata-only update.
-    if (!parsedLines) {
-      await db.transaction(async (tx) => {
+      // Metadata-only update.
+      if (!parsedLines) {
         await tx
           .update(transactions)
           .set({
@@ -260,122 +224,65 @@ export async function PATCH(
               ),
             );
         }
-      });
-
-      return NextResponse.json({ eventId });
-    }
-
-    if (parsedLines.length === 0) {
-      return NextResponse.json({ error: "Missing lines" }, { status: 400 });
-    }
-
-    const existingShape = event.isPosting ? "posting_only" : "parent_children";
-    const existingChildIds = childPostings.map((p) => p.id);
-    const existingChildIdSet = new Set(existingChildIds);
-
-    const desiredShape =
-      parsedLines.length === 1 ? "posting_only" : "parent_children";
-
-    const seenIds = new Set<number>();
-    for (const line of parsedLines) {
-      if (line.transactionId === null) continue;
-      if (seenIds.has(line.transactionId)) {
-        return NextResponse.json(
-          { error: "Duplicate transactionId in lines" },
-          { status: 400 },
-        );
+        return NextResponse.json({ eventId });
       }
-      seenIds.add(line.transactionId);
-    }
 
-    if (existingShape === "posting_only") {
+      if (parsedLines.length === 0) {
+        return NextResponse.json({ error: "Missing lines" }, { status: 400 });
+      }
+
+      const existingShape = event.isPosting
+        ? "posting_only"
+        : "parent_children";
+      const existingChildIds = childPostings.map((p) => p.id);
+      const existingChildIdSet = new Set(existingChildIds);
+
+      const desiredShape =
+        parsedLines.length === 1 ? "posting_only" : "parent_children";
+
+      const seenIds = new Set<number>();
       for (const line of parsedLines) {
-        if (line.transactionId !== null && line.transactionId !== eventId) {
+        if (line.transactionId === null) continue;
+        if (seenIds.has(line.transactionId)) {
           return NextResponse.json(
-            { error: "Invalid transactionId for this event" },
+            { error: "Duplicate transactionId in lines" },
             { status: 400 },
           );
         }
+        seenIds.add(line.transactionId);
       }
-    }
 
-    if (existingShape === "parent_children") {
-      for (const line of parsedLines) {
-        if (line.transactionId === eventId) {
-          return NextResponse.json(
-            { error: "transactionId cannot reference the parent event" },
-            { status: 400 },
-          );
-        }
-        if (
-          line.transactionId !== null &&
-          !existingChildIdSet.has(line.transactionId)
-        ) {
-          return NextResponse.json(
-            { error: "Invalid transactionId for this event" },
-            { status: 400 },
-          );
+      if (existingShape === "posting_only") {
+        for (const line of parsedLines) {
+          if (line.transactionId !== null && line.transactionId !== eventId) {
+            return NextResponse.json(
+              { error: "Invalid transactionId for this event" },
+              { status: 400 },
+            );
+          }
         }
       }
-    }
 
-    const neededWalletIds = Array.from(
-      new Set(
-        parsedLines.map((l) => l.walletId).filter((id): id is number => !!id),
-      ),
-    );
-    const neededFundIds = Array.from(
-      new Set(
-        parsedLines.map((l) => l.fundId).filter((id): id is number => !!id),
-      ),
-    );
-
-    const [ownedWallets, ownedFunds] = await Promise.all([
-      neededWalletIds.length === 0
-        ? Promise.resolve([])
-        : db
-            .select({ id: wallets.id })
-            .from(wallets)
-            .where(
-              and(
-                eq(wallets.userId, user.id),
-                inArray(wallets.id, neededWalletIds),
-                isNull(wallets.deletedAt),
-              ),
-            ),
-      neededFundIds.length === 0
-        ? Promise.resolve([])
-        : db
-            .select({ id: funds.id })
-            .from(funds)
-            .where(
-              and(
-                eq(funds.userId, user.id),
-                inArray(funds.id, neededFundIds),
-                isNull(funds.deletedAt),
-              ),
-            ),
-    ]);
-
-    if (neededWalletIds.length > 0) {
-      if (ownedWallets.length !== neededWalletIds.length) {
-        return NextResponse.json(
-          { error: "One or more wallets not found" },
-          { status: 400 },
-        );
+      if (existingShape === "parent_children") {
+        for (const line of parsedLines) {
+          if (line.transactionId === eventId) {
+            return NextResponse.json(
+              { error: "transactionId cannot reference the parent event" },
+              { status: 400 },
+            );
+          }
+          if (
+            line.transactionId !== null &&
+            !existingChildIdSet.has(line.transactionId)
+          ) {
+            return NextResponse.json(
+              { error: "Invalid transactionId for this event" },
+              { status: 400 },
+            );
+          }
+        }
       }
-    }
 
-    if (neededFundIds.length > 0) {
-      if (ownedFunds.length !== neededFundIds.length) {
-        return NextResponse.json(
-          { error: "One or more funds not found" },
-          { status: 400 },
-        );
-      }
-    }
-
-    await db.transaction(async (tx) => {
       if (desiredShape === "posting_only") {
         const line = parsedLines[0];
 
@@ -411,7 +318,7 @@ export async function PATCH(
             and(eq(transactions.userId, user.id), eq(transactions.id, eventId)),
           );
 
-        return;
+        return NextResponse.json({ eventId });
       }
 
       // parent_children
@@ -448,7 +355,7 @@ export async function PATCH(
             amount: line.amount,
           });
         }
-        return;
+        return NextResponse.json({ eventId });
       }
 
       const updateIds = new Set<number>();
@@ -504,9 +411,8 @@ export async function PATCH(
             ),
           );
       }
+      return NextResponse.json({ eventId });
     });
-
-    return NextResponse.json({ eventId });
   } catch (error) {
     if (error instanceof BadRequestError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
@@ -534,32 +440,33 @@ export async function DELETE(
       return NextResponse.json({ error: "Invalid id" }, { status: 400 });
     }
 
-    const parent = await db
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.id, eventId),
-          eq(transactions.userId, user.id),
-          isNull(transactions.parentId),
-          isNull(transactions.deletedAt),
-        ),
-      )
-      .limit(1)
-      .then((res) => res[0]);
-
-    if (!parent) {
-      return NextResponse.json({ error: "Event not found" }, { status: 404 });
-    }
-
-    await db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       await lockUserFunds(tx, user.id);
+      const parent = await tx
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.id, eventId),
+            eq(transactions.userId, user.id),
+            isNull(transactions.parentId),
+            isNull(transactions.deletedAt),
+          ),
+        )
+        .limit(1)
+        .then((res) => res[0]);
+
+      if (!parent) {
+        return NextResponse.json({ error: "Event not found" }, { status: 404 });
+      }
+
       const removed = await tx
         .update(transactions)
         .set({ deletedAt: new Date(), updatedAt: new Date() })
         .where(
           and(
             eq(transactions.userId, user.id),
+            isNull(transactions.deletedAt),
             or(
               eq(transactions.id, eventId),
               eq(transactions.parentId, eventId),
@@ -574,9 +481,8 @@ export async function DELETE(
       if (await deletedEntryHoldsMoney(tx, user.id, removed)) {
         throw new BadRequestError(LEAVES_DELETED_ENTRY_HOLDING_MONEY);
       }
+      return NextResponse.json({ eventId });
     });
-
-    return NextResponse.json({ eventId });
   } catch (error) {
     if (error instanceof BadRequestError) {
       return NextResponse.json({ error: error.message }, { status: 400 });

@@ -12,6 +12,7 @@ import {
   parseCreateTransactionLines,
   parseOccurredAt,
 } from "@/app/api/transactions/validation";
+import { assertLiveEntries } from "@/app/api/transactions/live-entries";
 import { buildEventFilters } from "@/app/api/transactions/event-filters";
 import { lockUserFunds, readIncomeShares } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
@@ -189,6 +190,7 @@ export async function POST(request: NextRequest) {
             "shares",
           );
         }
+        await assertLiveEntries(tx, user.id, rows);
         if (totalShare(rows) !== 100) {
           throw new Error("Income shares don't add up to 100%");
         }
@@ -245,88 +247,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing lines" }, { status: 400 });
     }
 
-    const neededWalletIds = Array.from(
-      new Set(lines.map((l) => l.walletId).filter((id): id is number => !!id)),
-    );
-    const neededFundIds = Array.from(
-      new Set(lines.map((l) => l.fundId).filter((id): id is number => !!id)),
-    );
-
-    const [ownedWallets, fundRows] = await Promise.all([
-      neededWalletIds.length === 0
-        ? Promise.resolve([])
-        : db
-            .select({ id: wallets.id })
-            .from(wallets)
-            .where(
-              and(
-                eq(wallets.userId, user.id),
-                inArray(wallets.id, neededWalletIds),
-                isNull(wallets.deletedAt),
-              ),
-            ),
-      neededFundIds.length === 0
-        ? Promise.resolve([])
-        : db
-            .select({ id: funds.id })
-            .from(funds)
-            .where(
-              and(
-                eq(funds.userId, user.id),
-                inArray(funds.id, neededFundIds),
-                isNull(funds.deletedAt),
-              ),
-            ),
-    ]);
-
-    if (neededWalletIds.length > 0) {
-      if (ownedWallets.length !== neededWalletIds.length) {
-        return NextResponse.json(
-          { error: "One or more wallets not found" },
-          { status: 400 },
-        );
-      }
-    }
-
-    if (fundRows.length !== neededFundIds.length) {
-      return NextResponse.json(
-        { error: "One or more funds not found" },
-        { status: 400 },
-      );
-    }
-
-    // If this is a single-line event, store it as a posting-only event
-    // (no child rows) to reduce inserts.
-    if (lines.length === 1) {
-      const line = lines[0];
-      const posting = await db
-        .insert(transactions)
-        .values({
-          userId: user.id,
-          parentId: null,
-          occurredAt,
-          description,
-          isPosting: true,
-          isPending: line.isPending,
-          incomePull: null,
-          walletId: line.walletId ?? null,
-          fundId: line.fundId ?? null,
-          amount: line.amount,
-        })
-        .returning()
-        .then((res) => res[0]);
-
-      if (!posting) {
-        return NextResponse.json(
-          { error: "Failed to create event" },
-          { status: 500 },
-        );
-      }
-
-      return NextResponse.json({ eventId: posting.id });
-    }
-
     const eventId = await db.transaction(async (tx) => {
+      await lockUserFunds(tx, user.id);
+      await assertLiveEntries(tx, user.id, lines);
+
+      if (lines.length === 1) {
+        const [posting] = await tx
+          .insert(transactions)
+          .values({
+            userId: user.id,
+            occurredAt,
+            description,
+            isPosting: true,
+            isPending: lines[0].isPending,
+            walletId: lines[0].walletId,
+            fundId: lines[0].fundId,
+            amount: lines[0].amount,
+          })
+          .returning({ id: transactions.id });
+        return posting.id;
+      }
+
       const parent = await tx
         .insert(transactions)
         .values({
