@@ -213,7 +213,8 @@ export async function PATCH(
             .update(transactions)
             .set({
               occurredAt,
-              isPending: eventIsPending,
+              isPending:
+                body.isPending === undefined ? undefined : eventIsPending,
               updatedAt: new Date(),
             })
             .where(
@@ -328,7 +329,7 @@ export async function PATCH(
           occurredAt,
           description,
           isPosting: false,
-          isPending: eventIsPending,
+          isPending: parsedLines.some((line) => line.isPending),
           incomePull: null,
           walletId: null,
           fundId: null,
