@@ -6,8 +6,15 @@ import {
   TrendingUpDownIcon,
   TrendingUpIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -45,17 +52,17 @@ import {
   groupByForGranularity,
 } from "@/app/tracker/analytics/lib/granularity";
 import {
+  analyticsDraftFromParams,
+  analyticsDraftToSearch,
   analyticsFiltersKey,
   buildAnalyticsUrl,
   countActiveFilters,
-  createDefaultAnalyticsFilters,
   createDefaultFilterDraft,
   draftToFilters,
   isDefaultAnalyticsFilters,
 } from "@/app/tracker/analytics/lib/filters";
 import type {
   AnalyticsFilterDraft,
-  AnalyticsFilters,
   AnalyticsResponse,
   DateRangePreset,
   GranularityLevel,
@@ -71,7 +78,44 @@ import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { fmtAmount } from "@/app/tracker/lib/format";
 import type { Fund, Wallet } from "@/app/tracker/types";
+
+let writtenSearch: string | null = null;
+
+function writeDraftToUrl(draft: AnalyticsFilterDraft) {
+  // A load can land after the user has left the page.
+  if (window.location.pathname !== "/tracker/analytics") return;
+  const search = analyticsDraftToSearch(draft);
+  writtenSearch = search;
+  window.history.replaceState(
+    null,
+    "",
+    search ? `?${search}` : window.location.pathname,
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it.
 export default function AnalyticsPage() {
+  return (
+    <Suspense fallback={<AnalyticsSkeleton />}>
+      <AnalyticsRoute />
+    </Suspense>
+  );
+}
+
+// Starts the view over when a link changes the URL, not when the page does.
+function AnalyticsRoute() {
+  const search = useSearchParams().toString();
+  const [view, setView] = useState({ search, key: 0 });
+  if (search !== view.search) {
+    setView({
+      search,
+      key: search === writtenSearch ? view.key : view.key + 1,
+    });
+  }
+  return <AnalyticsView key={view.key} />;
+}
+
+function AnalyticsView() {
   const router = useRouter();
   const searchId = useId();
   const dateRangeId = useId();
@@ -79,12 +123,11 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [pageLoading, setPageLoading] = useState(false);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
-  const [filters, setFilters] = useState<AnalyticsFilters>(() =>
-    createDefaultAnalyticsFilters(),
-  );
-  const [filterDraft, setFilterDraft] = useState<AnalyticsFilterDraft>(() =>
-    createDefaultFilterDraft(),
-  );
+  // The URL is read on mount; after that the page writes it.
+  const searchParams = useSearchParams();
+  const [initialDraft] = useState(() => analyticsDraftFromParams(searchParams));
+  const [filters, setFilters] = useState(initialDraft);
+  const [filterDraft, setFilterDraft] = useState(initialDraft);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
@@ -156,7 +199,7 @@ export default function AnalyticsPage() {
 
   const loadAnalytics = useCallback(
     async (
-      nextFilters: AnalyticsFilters,
+      nextFilters: AnalyticsFilterDraft,
       options?: { fullScreen?: boolean },
     ) => {
       if (options?.fullScreen) {
@@ -185,6 +228,7 @@ export default function AnalyticsPage() {
         setFunds(fundsRes.funds);
         setAnalytics(analyticsRes);
         setFilters(nextFilters);
+        writeDraftToUrl(nextFilters);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Couldn't load analytics");
       } finally {
@@ -208,10 +252,9 @@ export default function AnalyticsPage() {
   }, [resolvedDraft, loadAnalytics]);
 
   const resetFilters = useCallback(async () => {
-    const defaults = createDefaultAnalyticsFilters();
     const defaultDraft = createDefaultFilterDraft();
     setFilterDraft(defaultDraft);
-    await loadAnalytics(defaults);
+    await loadAnalytics(defaultDraft);
   }, [loadAnalytics]);
 
   const patchFilterDraft = useCallback(
@@ -230,7 +273,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     // The page fetches itself on the client, so the load flag is set here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadAnalytics(createDefaultAnalyticsFilters(), { fullScreen: true });
+    void loadAnalytics(initialDraft, { fullScreen: true });
     // Mount-only initial load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
