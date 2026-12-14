@@ -1,0 +1,76 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PATCH } from "@/app/api/transactions/[id]/route";
+import { POST } from "@/app/api/transactions/route";
+
+const query = vi.hoisted(() =>
+  vi.fn<(sql: string, params: unknown[]) => Promise<{ rows: unknown[][] }>>(),
+);
+
+vi.mock("@/lib/auth", () => ({
+  requireUser: async () => ({ user: { id: 42 } }),
+}));
+vi.mock("@/db", async () => {
+  const { drizzle } = await import("drizzle-orm/pg-proxy");
+  const tx = drizzle(query, { casing: "snake_case" });
+  return {
+    db: {
+      transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    },
+  };
+});
+
+const line = { walletId: 3, fundId: 5, amount: 12 };
+const ctx = { params: Promise.resolve({ id: "7" }) };
+
+function request(method: string, body: object) {
+  return new NextRequest("http://localhost/api/transactions", {
+    method,
+    body: JSON.stringify(body),
+  });
+}
+
+describe("transaction writes", () => {
+  beforeEach(() => {
+    query.mockReset().mockResolvedValue({ rows: [] });
+  });
+
+  it("locks before checking a new posting's wallet", async () => {
+    const response = await POST(
+      request("POST", { occurredAt: "2026-01-01", lines: [line] }),
+    );
+    expect(response.status).toBe(400);
+    expect(query.mock.calls[0][0]).toContain("pg_advisory_xact_lock");
+    expect(query.mock.calls[1][0]).toContain('from "wallets"');
+    expect(query.mock.calls[1][1]).toEqual([42, 3]);
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([{ lines: [line] }, { isPending: false }])(
+    "blocks edits to a deleted wallet, including %j",
+    async (body) => {
+      query.mockImplementation(async (sql, params) => {
+        if (sql.includes('from "transactions"') && sql.includes("limit")) {
+          return {
+            rows: [
+              [7, 42, null, "2026-01-01", null, true, true, null, 5, 9, 12],
+            ],
+          };
+        }
+        if (sql.includes('from "wallets"'))
+          return { rows: params.includes(3) ? [[3]] : [] };
+        return { rows: [] };
+      });
+      const response = await PATCH(request("PATCH", body), ctx);
+      expect(response.status).toBe(400);
+      expect(query.mock.calls[0][0]).toContain("pg_advisory_xact_lock");
+      expect(
+        query.mock.calls.find(([sql]) => sql.includes('from "wallets"'))?.[1],
+      ).toContain(9);
+      expect(query.mock.calls.some(([sql]) => sql.startsWith("update"))).toBe(
+        false,
+      );
+    },
+  );
+});

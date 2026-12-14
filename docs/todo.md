@@ -97,9 +97,6 @@ commit each. Everything below is still open, most important first in each sectio
   of June 8, so the label is right.
 - One Transactions response after Undo reported a count of 0, and the next read was correct. The
   count and page queries run separately. Not reproduced.
-- Creates and edits check that their wallets and funds are live before the write transaction,
-  so a retire landing between the two could post into a hidden wallet. That needs the same empty
-  wallet retired and written to within milliseconds.
 - Undo after the cleared event changed in another tab restores by row id. It needs an edit in
   another tab inside the toast's lifetime.
 - The first load test's four DELETE 500s. Every cleanup since, over 1,900 deletes, went through

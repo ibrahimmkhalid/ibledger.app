@@ -127,7 +127,8 @@ Break one of these and the ledger is lying:
    and an entry with a row can't be deleted.
 6. **A deleted wallet or fund holds no money,** cleared or with pending.
    Overview leaves deleted entries out, so one holding money breaks the
-   first invariant on screen. The delete guards check both figures, and
+   first invariant on screen. Creates and edits check the original and new
+   entries under the same lock as deletion. The delete guards check both figures, and
    `deletedEntryHoldsMoney()` in `src/db/balances.ts` rolls back a delete,
    clear or undo that would leave money behind.
 
@@ -294,8 +295,8 @@ a $500 minimum.
 `src/app/api/transactions/event-filters.ts`. Same knowledge in two places, so
 the two search behaviours can drift apart.
 
-**No test database.** Route handlers, the SQL in `src/db/balances.ts`, and
-every ownership check are covered by nothing but typecheck and manual use.
+**No test database.** Transaction write tests use a mock Drizzle client.
+The SQL in `src/db/balances.ts` still depends on manual verification.
 
 **Tracker pages fetch themselves on mount.** All four nav pages are `"use client"` and
 call `apiJson` from an effect, which costs a round trip per navigation and a
