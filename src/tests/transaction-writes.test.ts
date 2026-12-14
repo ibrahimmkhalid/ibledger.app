@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { POST as clearPending } from "@/app/api/transactions/clear-pending/route";
 import { PATCH } from "@/app/api/transactions/[id]/route";
 import { POST } from "@/app/api/transactions/route";
 
@@ -16,6 +17,7 @@ vi.mock("@/db", async () => {
   const tx = drizzle(query, { casing: "snake_case" });
   return {
     db: {
+      select: tx.select.bind(tx),
       transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     },
   };
@@ -34,6 +36,43 @@ function request(method: string, body: object) {
 describe("transaction writes", () => {
   beforeEach(() => {
     query.mockReset().mockResolvedValue({ rows: [] });
+  });
+
+  it("rejects a clear when more events match than were confirmed", async () => {
+    query.mockImplementation(async (sql) => ({
+      rows: sql.startsWith("update")
+        ? [
+            [7, null, 3, 5],
+            [8, null, 3, 5],
+          ]
+        : [],
+    }));
+    const response = await clearPending(
+      new NextRequest(
+        "http://localhost/api/transactions/clear-pending?expectedCount=1",
+        { method: "POST" },
+      ),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("Pending count changed");
+  });
+
+  it("counts the parent once when clearing a split", async () => {
+    query.mockImplementation(async (sql) => ({
+      rows: sql.startsWith("update")
+        ? [
+            [7, null, null, null],
+            [8, 7, 3, 5],
+          ]
+        : [],
+    }));
+    const response = await clearPending(
+      new NextRequest(
+        "http://localhost/api/transactions/clear-pending?expectedCount=1",
+        { method: "POST" },
+      ),
+    );
+    expect(await response.json()).toEqual({ cleared: 1, ids: [7, 8] });
   });
 
   it("locks before checking a new posting's wallet", async () => {

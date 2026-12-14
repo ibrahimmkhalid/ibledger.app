@@ -468,7 +468,7 @@ function TransactionsView() {
 
     setPageLoading(true);
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ expectedCount: String(totalCount) });
       appendTransactionFilterParams(
         params,
         normalizeTransactionsFilters(filters),
