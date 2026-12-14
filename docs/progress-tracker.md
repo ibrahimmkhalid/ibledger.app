@@ -23,16 +23,42 @@ says why in Notes.
 Whoever finishes the last phase: before calling the work done, walk the owner through every item
 here. Add to this list when a session leaves something only the owner can do.
 
-1. Apply `drizzle/0011_income_shares.sql` and then `drizzle/0012_entry_defaults.sql` (G37) to the
-   prod database before pushing. The dev branch already has both. The new code reads the
-   `income_shares` table, and `src/lib/auth.ts` reads users with `select()`, so prod code without
-   either fails. Both are plain SQL, one at a time:
-   `psql "<prod url>" -v ON_ERROR_STOP=1 -1 -f drizzle/0011_income_shares.sql`.
-2. Check the 0011 backfill. It uses the oldest live wallet, rounds ordinary fund shares
-   down to half points and gives Savings the rest. This query should return no rows.
-   It also catches ledgers that got no shares and shares pointing at deleted entries.
+Where it stands on 2026-12-13: the branch is pushed and
+[PR #9](https://github.com/ibrahimmkhalid/ibledger.app/pull/9) is open. The dev branch and the
+beta-dev branch the Netlify deploy preview uses both have 0011 and 0012, and the backfill check
+returned no rows on beta-dev. Prod has neither. Merging deploys to prod, so steps 1 to 3 come
+first. Run every step from the repo root in one shell, or note `$SINCE` down for step 4.
 
-   ```sql
+1. Get the prod connection string and note the time. `neonctl` fetches the URL, so it stays out
+   of shell history. `branches list` shows which branch is prod. Without a branch name, `cs`
+   picks the project's default branch.
+
+   ```sh
+   bun x neonctl auth
+   bun x neonctl projects list
+   bun x neonctl branches list --project-id <project-id>
+   PROD_URL=$(bun x neonctl cs <prod-branch> --project-id <project-id>)
+   SINCE=$(psql "$PROD_URL" -Atc "select now()::timestamp")
+   ```
+
+2. Apply 0011, then 0012 (G37). Both only add, so the version on `main` keeps working. The new
+   code reads `income_shares`, and `src/lib/auth.ts` reads users with `select()`, so the new
+   version fails without either. `-1` runs each file as one transaction.
+
+   ```sh
+   psql "$PROD_URL" -v ON_ERROR_STOP=1 -1 -f drizzle/0011_income_shares.sql
+   psql "$PROD_URL" -v ON_ERROR_STOP=1 -1 -f drizzle/0012_entry_defaults.sql
+   ```
+
+   Not `drizzle-kit migrate` or `push`. Prod has no `__drizzle_migrations` table, so `migrate`
+   starts again at 0000. `push` skips the 0011 backfill and drops `pull_percentage` early.
+
+3. Check the backfill. It puts every share in the oldest live wallet, rounds ordinary fund shares
+   down to half points and gives Savings the rest. This should return no rows. It also catches
+   ledgers that got no shares and shares on deleted funds or wallets.
+
+   ```sh
+   psql "$PROD_URL" <<'SQL'
    select u.id
    from users u
    left join income_shares s on s.user_id = u.id
@@ -43,16 +69,38 @@ here. Add to this list when a session leaves something only the owner can do.
    group by u.id
    having coalesce(sum(s.share), 0) <> 100
       or count(s.share) <> count(f.id) or count(s.share) <> count(w.id);
+   SQL
    ```
 
-3. Before publishing this branch, resolve the tracked dev account file in
-   [the pre-push checklist](todo.md#before-pushing). Push and open the PR after steps 1 and 2.
-   Until the new version is live, the old app can still create ledgers, change fund percentages
-   and delete entries without updating the backfill. Avoid those changes during the rollout.
-4. After deployment, repeat step 2 and check for percentage changes made in the old app
-   since the backfill. Resolve discrepancies in Setup before applying
-   `drizzle/0013_drop_fund_pull_percentage.sql`. Keep the column until the old version
-   is retired.
+   Then merge PR #9. Until the deploy is live, the old app can still change fund percentages,
+   create ledgers and delete entries without touching `income_shares`, so keep that window short.
+
+4. Once the deploy is live, run step 3 again, then list the funds the old app changed after the
+   backfill. Run it soon after the deploy, since fund edits in the new app show up too.
+
+   ```sh
+   psql "$PROD_URL" -v since="$SINCE" <<'SQL'
+   select f.user_id, f.id, f.name, f.pull_percentage, coalesce(sum(s.share), 0) as share
+   from funds f
+   left join income_shares s on s.user_id = f.user_id and s.fund_id = f.id
+   where f.deleted_at is null and not f.is_savings
+     and greatest(f.created_at, f.updated_at) > :'since'
+   group by f.id
+   order by f.user_id, f.id;
+   SQL
+   ```
+
+   Compare `share` with `pull_percentage`. Small gaps are the backfill's rounding. A ledger
+   created during the rollout shows `share` 0 on every fund, because the new app gives a ledger
+   with no shares 100% Savings on first load, and step 3 can't see that. Fix your own ledger in
+   Setup. For anyone else's, it's a prod write or a note to them.
+
+5. Apply 0013 once you're sure you won't roll back. A Netlify rollback brings back the old
+   version, which still reads `pull_percentage`.
+
+   ```sh
+   psql "$PROD_URL" -v ON_ERROR_STOP=1 -1 -f drizzle/0013_drop_fund_pull_percentage.sql
+   ```
 
 ## 1. Safety
 
