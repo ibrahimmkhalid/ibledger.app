@@ -95,6 +95,7 @@ export function IncomeModal(args: {
   wallets: Wallet[];
   funds: Fund[];
   locked?: boolean;
+  onSharesChanged?: () => Promise<void>;
   onSaved?: () => void | Promise<void>;
   onDeleted?: () => void | Promise<void>;
 }) {
@@ -106,6 +107,7 @@ export function IncomeModal(args: {
     wallets,
     funds,
     locked,
+    onSharesChanged,
     onSaved,
     onDeleted,
   } = args;
@@ -113,7 +115,6 @@ export function IncomeModal(args: {
   const { busy, error, clearError, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
-  const [shares, setShares] = useState(incomeShares);
 
   // The draft as the dialog opens; Cancel goes back to it.
   const startDraft = () => ({
@@ -151,7 +152,7 @@ export function IncomeModal(args: {
   const amountDollars = Number(amount) / 100;
   const named = namedShares({
     initialEvent,
-    incomeShares: shares,
+    incomeShares,
     wallets,
     funds,
   });
@@ -181,17 +182,20 @@ export function IncomeModal(args: {
   async function saveCreate() {
     await runWithBusy(async () => {
       try {
+        if (named.some((row) => !row.fundName || !row.walletName)) {
+          throw new ApiRequestError(
+            "Check the updated income split and save again.",
+            "shares",
+          );
+        }
         await apiJson("/api/transactions", {
           method: "POST",
-          body: JSON.stringify({ ...parseDraftForApi(), shares }),
+          body: JSON.stringify({ ...parseDraftForApi(), shares: incomeShares }),
         });
       } catch (e) {
         // The shares changed elsewhere: preview the new split.
         if (e instanceof ApiRequestError && e.field === "shares") {
-          const latest = await apiJson<{ rows: IncomeShareRow[] }>(
-            "/api/income-shares",
-          );
-          setShares(latest.rows);
+          await onSharesChanged?.();
         }
         throw e;
       }
