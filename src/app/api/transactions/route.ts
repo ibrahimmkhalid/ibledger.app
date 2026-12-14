@@ -276,7 +276,7 @@ export async function POST(request: NextRequest) {
           occurredAt,
           description,
           isPosting: false,
-          isPending: eventIsPending,
+          isPending: lines.some((line) => line.isPending),
           incomePull: null,
           fundId: null,
           walletId: null,

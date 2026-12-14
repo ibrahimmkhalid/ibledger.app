@@ -38,13 +38,56 @@ describe("transaction writes", () => {
 
   it("locks before checking a new posting's wallet", async () => {
     const response = await POST(
-      request("POST", { occurredAt: "2026-01-01", lines: [line] }),
+      request("POST", { occurredAt: "2026-01-01 00:00:00", lines: [line] }),
     );
     expect(response.status).toBe(400);
     expect(query.mock.calls[0][0]).toContain("pg_advisory_xact_lock");
     expect(query.mock.calls[1][0]).toContain('from "wallets"');
     expect(query.mock.calls[1][1]).toEqual([42, 3]);
     expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps mixed pending flags on a description-only edit", async () => {
+    query.mockImplementation(async (sql) => {
+      if (sql.includes('from "transactions"')) {
+        return sql.includes("limit")
+          ? {
+              rows: [
+                [
+                  7,
+                  42,
+                  null,
+                  "2026-01-01 00:00:00",
+                  null,
+                  false,
+                  true,
+                  null,
+                  null,
+                  null,
+                  0,
+                ],
+              ],
+            }
+          : {
+              rows: [
+                [8, "2026-01-01 00:00:00", null, false, -12, null, 3, 5],
+                [9, "2026-01-01 00:00:00", null, true, 12, null, 4, 5],
+              ],
+            };
+      }
+      if (sql.includes('from "wallets"')) return { rows: [[3], [4]] };
+      if (sql.includes('from "funds"')) return { rows: [[5]] };
+      return { rows: [] };
+    });
+    const response = await PATCH(
+      request("PATCH", { description: "Move" }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    const children = query.mock.calls.find(
+      ([sql]) => sql.startsWith("update") && sql.includes('"parent_id"'),
+    );
+    expect(children?.[0]).not.toContain('"is_pending"');
   });
 
   it.each([{ lines: [line] }, { isPending: false }])(
@@ -54,7 +97,19 @@ describe("transaction writes", () => {
         if (sql.includes('from "transactions"') && sql.includes("limit")) {
           return {
             rows: [
-              [7, 42, null, "2026-01-01", null, true, true, null, 5, 9, 12],
+              [
+                7,
+                42,
+                null,
+                "2026-01-01 00:00:00",
+                null,
+                true,
+                true,
+                null,
+                5,
+                9,
+                12,
+              ],
             ],
           };
         }
