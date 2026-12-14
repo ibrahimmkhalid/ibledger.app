@@ -94,6 +94,8 @@ from savings, which may go negative.
 `applySavingsDeficitClamp()` does this and is total-preserving:
 `sum(clamped) === sum(raw)`. It also returns the unclamped figures, because
 the delete guards and overspent badges need the real numbers.
+`clampBalanceSeries()` runs it at each period of the Analytics fund trend,
+but only with no filter on, since a filtered series isn't a whole balance.
 
 Savings sorts last in every list. `FUND_DISPLAY_ORDER` is the one ordering;
 spread it into a query rather than writing an `orderBy` by hand.

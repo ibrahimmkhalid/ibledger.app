@@ -508,6 +508,11 @@ export function HowToUseGuide() {
           directly. Average adds a rolling average line to each series on the
           trend charts.
         </p>
+        <p>
+          Balance on the Fund trend stops an overspent fund at $0.00, the same
+          as Overview. With a search, fund or wallet filter on, it adds up only
+          the matching transactions, so a fund can dip below $0.00.
+        </p>
       </Section>
 
       <Section icon={ArrowLeftRightIcon} title="Moving money">
