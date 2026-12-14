@@ -22,4 +22,19 @@ describe("periodKeysBetween", () => {
       periodKeysBetween(day("2025-11-30"), day("2026-02-01"), "month"),
     ).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"]);
   });
+
+  it("stops at the last date a filter accepts", () => {
+    expect(
+      periodKeysBetween(day("9999-12-30"), day("9999-12-31"), "day"),
+    ).toEqual(["9999-12-30", "9999-12-31"]);
+    expect(
+      periodKeysBetween(day("9999-11-15"), day("9999-12-31"), "month"),
+    ).toEqual(["9999-11", "9999-12"]);
+  });
+
+  it("gives up on a range with too many periods", () => {
+    expect(
+      periodKeysBetween(day("2000-01-01"), day("9999-12-31"), "day"),
+    ).toBeNull();
+  });
 });

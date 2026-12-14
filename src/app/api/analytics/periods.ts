@@ -23,9 +23,10 @@ export function periodKey(date: Date, groupBy: GroupBy) {
   )}`;
 }
 
-/** Every period key from start to end, inclusive, in order. */
+const MAX_PERIODS = 5000;
+
+/** Every period key from start to end, inclusive, in order. Null past MAX_PERIODS. */
 export function periodKeysBetween(start: Date, end: Date, groupBy: GroupBy) {
-  const last = periodKey(end, groupBy);
   const cursor =
     groupBy === "week"
       ? startOfWeek(start)
@@ -38,13 +39,9 @@ export function periodKeysBetween(start: Date, end: Date, groupBy: GroupBy) {
         );
 
   const keys: string[] = [];
-  // ISO keys sort as strings.
-  for (
-    let key = periodKey(cursor, groupBy);
-    key <= last;
-    key = periodKey(cursor, groupBy)
-  ) {
-    keys.push(key);
+  while (cursor <= end) {
+    if (keys.length === MAX_PERIODS) return null;
+    keys.push(periodKey(cursor, groupBy));
     if (groupBy === "month") cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     else cursor.setUTCDate(cursor.getUTCDate() + (groupBy === "week" ? 7 : 1));
   }
