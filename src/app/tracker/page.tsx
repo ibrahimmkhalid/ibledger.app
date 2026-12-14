@@ -193,7 +193,7 @@ export default function TrackerPage() {
 
     try {
       const res = await apiJson<ClearPendingResponse>(
-        "/api/transactions/clear-pending",
+        `/api/transactions/clear-pending?expectedCount=${pendingEventCount}`,
         { method: "POST" },
       );
       await refresh();

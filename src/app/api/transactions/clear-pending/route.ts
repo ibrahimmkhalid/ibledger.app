@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { transactions } from "@/db/schema";
-import { BadRequestError } from "@/app/api/query-params";
+import { BadRequestError, parseIntegerParam } from "@/app/api/query-params";
 import { buildEventFilterConditions } from "@/app/api/transactions/event-filters";
 import { deletedEntryHoldsMoney } from "@/db/balances";
 import { lockUserFunds } from "@/db/income-shares";
@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
 
     const searchParams = new URL(request.url).searchParams;
 
+    const expectedCount = searchParams.has("expectedCount")
+      ? parseIntegerParam(searchParams, "expectedCount", -1)
+      : null;
     const conditions = buildEventFilterConditions(searchParams, user.id);
     // Whatever the caller filtered on, only pending rows are candidates.
     conditions.push(eq(transactions.isPending, true));
@@ -38,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     // An event's postings carry their own pending flag, so settling the event
     // has to settle its children too or the balances never move.
-    const settled = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       await lockUserFunds(tx, user.id);
       const rows = await tx
         .update(transactions)
@@ -61,17 +64,19 @@ export async function POST(request: NextRequest) {
           fundId: transactions.fundId,
         });
 
+      const cleared = rows.filter((row) => row.parentId === null).length;
+      if (expectedCount !== null && cleared !== expectedCount) {
+        throw new BadRequestError(
+          "Pending count changed. Refresh and try again.",
+        );
+      }
       if (await deletedEntryHoldsMoney(tx, user.id, rows)) {
         throw new BadRequestError(LEAVES_DELETED_ENTRY_HOLDING_MONEY);
       }
-      return rows;
+      return { cleared, ids: rows.map((row) => row.id) };
     });
 
-    // Children come back too, and the caller asked how many events moved, so
-    // count what the update actually touched.
-    const cleared = settled.filter((row) => row.parentId === null).length;
-
-    return NextResponse.json({ cleared, ids: settled.map((row) => row.id) });
+    return NextResponse.json(result);
   } catch (error) {
     if (error instanceof BadRequestError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
