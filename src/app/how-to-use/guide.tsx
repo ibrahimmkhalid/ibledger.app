@@ -514,6 +514,11 @@ export function HowToUseGuide() {
           between funds, keep the wallet the same. A move changes where the
           money sits or what it&apos;s for, never the total.
         </p>
+        <p>
+          Edit on a move opens the Move form. If one side has cleared and the
+          other is still pending, it opens as two lines instead, each with its
+          own Pending switch.
+        </p>
         <p>This is also how you empty a wallet or fund before deleting it.</p>
       </Section>
 
