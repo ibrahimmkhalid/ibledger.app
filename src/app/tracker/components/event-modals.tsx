@@ -88,6 +88,7 @@ export function EventModals(args: {
         key={`create-income-${modalKey}`}
         open={createIncomeOpen}
         onOpenChange={onCreateIncomeOpenChange}
+        onSharesChanged={onSaved}
         incomeShares={incomeShares}
         wallets={wallets}
         funds={funds}
