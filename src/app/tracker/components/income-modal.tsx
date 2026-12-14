@@ -18,7 +18,7 @@ import { EventModalActions } from "@/app/tracker/components/event-modal-actions"
 import { AmountInput } from "@/app/tracker/components/amount-input";
 import { useConfirm } from "@/app/tracker/components/confirm-dialog";
 import { ResponsiveModal } from "@/app/tracker/components/responsive-modal";
-import { apiJson } from "@/app/tracker/lib/api";
+import { ApiRequestError, apiJson } from "@/app/tracker/lib/api";
 import { useBusy } from "@/app/tracker/components/use-busy";
 import {
   fmtAmount,
@@ -106,6 +106,7 @@ export function IncomeModal(args: {
   const { busy, error, clearError, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
+  const [shares, setShares] = useState(incomeShares);
 
   // The draft as the dialog opens; Cancel goes back to it.
   const startDraft = () => ({
@@ -144,7 +145,7 @@ export function IncomeModal(args: {
   const preview = sortByFund(
     splitRows(
       Number.isFinite(amountDollars) ? amountDollars : 0,
-      namedShares({ initialEvent, incomeShares, wallets, funds }),
+      namedShares({ initialEvent, incomeShares: shares, wallets, funds }),
     ),
     funds,
   );
@@ -166,10 +167,21 @@ export function IncomeModal(args: {
 
   async function saveCreate() {
     await runWithBusy(async () => {
-      await apiJson("/api/transactions", {
-        method: "POST",
-        body: JSON.stringify(parseDraftForApi()),
-      });
+      try {
+        await apiJson("/api/transactions", {
+          method: "POST",
+          body: JSON.stringify({ ...parseDraftForApi(), shares }),
+        });
+      } catch (e) {
+        // The shares changed elsewhere: preview the new split.
+        if (e instanceof ApiRequestError && e.field === "shares") {
+          const latest = await apiJson<{ rows: IncomeShareRow[] }>(
+            "/api/income-shares",
+          );
+          setShares(latest.rows);
+        }
+        throw e;
+      }
       await onSaved?.();
       onOpenChange(false);
     }, "Couldn't save");

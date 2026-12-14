@@ -5,13 +5,12 @@ import { db } from "@/db";
 import { funds, incomeShares, wallets } from "@/db/schema";
 import { lockUserFunds, readIncomeShares } from "@/db/income-shares";
 import {
-  parseObjectArray,
-  parseRequiredId,
+  parseIncomeShareRows,
   parseRequestJsonObject,
 } from "@/app/api/json-body";
 import { BadRequestError } from "@/app/api/query-params";
 import { requireUser } from "@/lib/auth";
-import { incomeSharesError, type IncomeShareRow } from "@/lib/income-shares";
+import { incomeSharesError } from "@/lib/income-shares";
 
 export async function GET() {
   try {
@@ -35,13 +34,7 @@ export async function PUT(request: NextRequest) {
     if (!user) return response;
 
     const data = await parseRequestJsonObject(request);
-    const rows: IncomeShareRow[] = parseObjectArray(data.rows, "rows").map(
-      (entry) => ({
-        fundId: parseRequiredId(entry.fundId, "fund id in rows"),
-        walletId: parseRequiredId(entry.walletId, "wallet id in rows"),
-        share: typeof entry.share === "number" ? entry.share : NaN,
-      }),
-    );
+    const rows = parseIncomeShareRows(data.rows, "rows");
 
     const invalid = incomeSharesError(rows);
     if (invalid) {
