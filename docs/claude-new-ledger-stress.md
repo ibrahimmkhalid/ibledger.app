@@ -1,7 +1,7 @@
 # Claude mobile stress test on a new ledger
 
 Claude Sonnet 5.5 ran about 40 sequences through the UI on `income-shares`
-at `1597eef`. The reviewer used User 2 in an incognito tab at 375 × 740 and
+at `a2eb0a6`. The reviewer used User 2 in an incognito tab at 375 × 740 and
 resized to 280 and 320 pixels wide. The landing page and onboarding supplied
 the product context. The reviewer had no tracker, code or prior review findings.
 

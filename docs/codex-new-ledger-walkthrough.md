@@ -1,6 +1,6 @@
 # Codex walkthrough of a new ledger
 
-GPT-6.2 Sol used the desktop app at 1280 × 800 on `income-shares` at `1597eef`.
+GPT-6.2 Sol used the desktop app at 1280 × 800 on `income-shares` at `a2eb0a6`.
 The reviewer read the tracker and follow-ups before testing User 1.
 
 The ordinary workflow passed. A $10.01 paycheck, two pending expenses and a

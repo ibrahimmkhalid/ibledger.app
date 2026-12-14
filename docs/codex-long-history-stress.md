@@ -1,7 +1,7 @@
 # Codex stress test with two years of history
 
 GPT-6.2 Sol tested User 3 in two desktop tabs at 1280 × 800. The checkout
-was `income-shares` at `1597eef`. The reviewer used the tracker and follow-ups
+was `income-shares` at `a2eb0a6`. The reviewer used the tracker and follow-ups
 to choose realistic sequences. The running build was not independently identified.
 
 **Add income saved a different split from its preview in both two-tab trials.**

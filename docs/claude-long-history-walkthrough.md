@@ -1,6 +1,6 @@
 # Claude walkthrough of a returning user's ledger
 
-Claude Sonnet 5.5 tested `income-shares` at `1597eef` using only the in-app
+Claude Sonnet 5.5 tested `income-shares` at `a2eb0a6` using only the in-app
 guide for product context. The reviewer used one incognito tab at 1280 × 800
 and the iPhone 12 Pro preset at 390 × 844, in the Los Angeles time zone.
 The app API supplied the test history, independent checks and cleanup.
