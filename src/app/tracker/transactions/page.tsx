@@ -303,7 +303,8 @@ function TransactionsView() {
 
           try {
             const preloaded = await fetchTransactionsPage(preloadQuery);
-            cache.set(cacheKey, preloaded);
+            if (preloaded.currentPage === targetPage)
+              cache.set(cacheKey, preloaded);
           } catch {
             // Preloading is best-effort; ignore failures.
           } finally {
@@ -351,14 +352,15 @@ function TransactionsView() {
         setLoadFailed(false);
         setFilters(next.filters);
         if (options?.resetDraft) setFilterDraft(filtersToDraft(next.filters));
-        writeQueryToUrl(next);
+        const loaded = { ...next, page: eventsRes.currentPage };
+        writeQueryToUrl(loaded);
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
         setIncomeShares(sharesRes.rows);
         setEntryDefaults(defaultsRes);
-        rememberPage(next, eventsRes);
+        rememberPage(loaded, eventsRes);
         applyResponse(eventsRes);
-        void preloadPages(next, eventsRes);
+        void preloadPages(loaded, eventsRes);
       } catch (e) {
         if (id !== requestId.current) return;
         setLoadFailed(true);
@@ -392,10 +394,11 @@ function TransactionsView() {
         );
         const response = cached ?? (await fetchTransactionsPage(query));
         if (id !== requestId.current) return;
-        rememberPage(query, response);
+        const loaded = { ...query, page: response.currentPage };
+        rememberPage(loaded, response);
         applyResponse(response);
-        writeQueryToUrl(query);
-        void preloadPages(query, response);
+        writeQueryToUrl(loaded);
+        void preloadPages(loaded, response);
       } catch (e) {
         if (id === requestId.current) {
           toast.error(
