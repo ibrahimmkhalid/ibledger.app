@@ -217,8 +217,14 @@ describe("assertEditableShares", () => {
     expect(() => assertEditableShares([Infinity, 50])).toThrow();
   });
 
-  it("throws when the shares other than the leftover's pass 100", () => {
+  it("throws on a negative share", () => {
+    expect(() => assertEditableShares([-10, 110])).toThrow();
+  });
+
+  it("throws unless the shares add up to 100", () => {
     expect(() => assertEditableShares([60, 60, 60])).toThrow();
+    expect(() => assertEditableShares([80, 80])).toThrow();
+    expect(() => assertEditableShares([20, 10])).toThrow();
     expect(() => assertEditableShares([33.3, 33.3, 33.4])).not.toThrow();
   });
 });
