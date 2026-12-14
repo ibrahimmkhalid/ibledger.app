@@ -24,6 +24,7 @@ import {
   parseIdList,
 } from "@/app/api/query-params";
 import { requireUser } from "@/lib/auth";
+import { clampBalanceSeries } from "@/lib/fund-balances";
 import { FUND_DISPLAY_ORDER } from "@/lib/fund-order";
 import { MONEY_TOLERANCE } from "@/lib/money";
 import {
@@ -446,38 +447,60 @@ export async function GET(request: NextRequest) {
       periodSource: Map<string, Map<string, ReturnType<typeof emptyMoney>>>,
       startingSource: Map<string, number>,
     ) {
-      return sourceRows
-        .map((row) => {
-          const key = String(row.id);
-          const totals = sourceTotals.get(key) ?? emptyMoney();
-          const periodMap = periodSource.get(key) ?? new Map();
-          const startingValue = startingSource.get(key) ?? 0;
-          let cumulative = 0;
-          return {
-            id: row.id,
-            name: row.name,
-            isSavings: row.isSavings ?? false,
-            total: totals.net,
-            spending: totals.spending,
-            income: totals.income,
-            points: sortedPeriods.map((period) => {
-              const total = periodMap.get(period) ?? emptyMoney();
-              cumulative += total.net;
-              return {
-                period,
-                label: periodLabel(period, groupBy),
-                value: total.net,
-                cumulative,
-                raw: startingValue + cumulative,
-              };
-            }),
-          };
-        })
-        .filter((series) =>
-          series.points.some((point) => point.value !== 0 || point.raw !== 0),
+      return sourceRows.map((row) => {
+        const key = String(row.id);
+        const totals = sourceTotals.get(key) ?? emptyMoney();
+        const periodMap = periodSource.get(key) ?? new Map();
+        const startingValue = startingSource.get(key) ?? 0;
+        let cumulative = 0;
+        return {
+          id: row.id,
+          name: row.name,
+          isSavings: row.isSavings ?? false,
+          total: totals.net,
+          spending: totals.spending,
+          income: totals.income,
+          points: sortedPeriods.map((period) => {
+            const total = periodMap.get(period) ?? emptyMoney();
+            cumulative += total.net;
+            return {
+              period,
+              label: periodLabel(period, groupBy),
+              value: total.net,
+              cumulative,
+              raw: startingValue + cumulative,
+            };
+          }),
+        };
+      });
+    }
+
+    // Drops series with nothing to draw and puts the largest first.
+    function plotted(series: ReturnType<typeof buildSeries>) {
+      return series
+        .filter((s) =>
+          s.points.some((point) => point.value !== 0 || point.raw !== 0),
         )
         .sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
     }
+
+    const fundSeries = buildSeries(
+      fundRows,
+      fundTotals,
+      fundPeriodTotals,
+      fundStartingBalances,
+    );
+    // Only an unfiltered ledger has whole fund balances to clamp.
+    const unfiltered =
+      fundIds.length === 0 &&
+      walletIds.length === 0 &&
+      incomeFilter === "all" &&
+      direction === "all" &&
+      minAmount === null &&
+      maxAmount === null &&
+      search === "" &&
+      pendingStatus !== "pending";
+    if (unfiltered) clampBalanceSeries(fundSeries);
 
     const byFundSpending = fundTotalsList
       .filter((fund) => fund.spending > 0)
@@ -513,18 +536,15 @@ export async function GET(request: NextRequest) {
       },
       summary,
       timeSeries,
-      walletSeries: buildSeries(
-        walletRows,
-        walletTotals,
-        walletPeriodTotals,
-        walletStartingBalances,
+      walletSeries: plotted(
+        buildSeries(
+          walletRows,
+          walletTotals,
+          walletPeriodTotals,
+          walletStartingBalances,
+        ),
       ),
-      fundSeries: buildSeries(
-        fundRows,
-        fundTotals,
-        fundPeriodTotals,
-        fundStartingBalances,
-      ),
+      fundSeries: plotted(fundSeries),
       categorizedSpending: byFundSpending,
       walletSpending: byWalletSpending,
     });
