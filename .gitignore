@@ -49,3 +49,7 @@ next-env.d.ts
 
 # local dev tooling
 .claude/
+
+# local working notes
+/docs/*
+!/docs/CONTEXT.md
