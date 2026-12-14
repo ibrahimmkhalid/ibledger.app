@@ -124,6 +124,11 @@ Break one of these and the ledger is lying:
    JSON 401 before any route runs.
 5. **Income shares total exactly 100%,** validated under the advisory lock,
    and an entry with a row can't be deleted.
+6. **A deleted wallet or fund holds no money,** cleared or with pending.
+   Overview leaves deleted entries out, so one holding money breaks the
+   first invariant on screen. The delete guards check both figures, and
+   `deletedEntryHoldsMoney()` in `src/db/balances.ts` rolls back a delete,
+   clear or undo that would leave money behind.
 
 ## Money is a float
 
