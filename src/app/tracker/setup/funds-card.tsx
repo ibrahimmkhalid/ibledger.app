@@ -18,10 +18,11 @@ const FUND: EntryKind = {
 
 function deleteReason(fund: Fund, getsIncome: boolean): string | null {
   if (fund.isSavings) return "Savings can't be deleted";
-  // The shown balance is clamped at $0.00; the guard needs the real one.
+  // The shown balances are clamped at $0.00; the guard needs the real ones.
+  const cleared = Number(fund.rawBalance ?? fund.balance);
   const raw = Number(fund.rawBalanceWithPending ?? fund.balanceWithPending);
   if (holdsMoney(raw) && raw < 0) return `Overspent by ${fmtAmount(-raw)}`;
-  if (holdsMoney(raw)) return HOLDS_MONEY_REASON;
+  if (holdsMoney(cleared) || holdsMoney(raw)) return HOLDS_MONEY_REASON;
   if (getsIncome) return STILL_GETS_INCOME_REASON;
   return null;
 }

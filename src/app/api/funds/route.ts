@@ -193,6 +193,7 @@ export async function DELETE(request: NextRequest) {
 
       const fundBalanceRow = await tx
         .select({
+          balance: clearedBalanceSql().as("balance"),
           balanceWithPending: pendingBalanceSql().as("balanceWithPending"),
         })
         .from(transactions)
@@ -206,7 +207,12 @@ export async function DELETE(request: NextRequest) {
         )
         .then((res) => res[0]);
 
-      if (holdsMoney(Number(fundBalanceRow?.balanceWithPending ?? 0))) {
+      // Both figures, because they can cancel out: $100 against a pending
+      // -$100 expense nets to zero while the fund still holds $100.
+      if (
+        holdsMoney(Number(fundBalanceRow?.balance ?? 0)) ||
+        holdsMoney(Number(fundBalanceRow?.balanceWithPending ?? 0))
+      ) {
         throw new BadRequestError(HOLDS_MONEY_REASON);
       }
 
