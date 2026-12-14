@@ -182,15 +182,12 @@ export function splitRows<T extends IncomeShareRow>(amount: number, rows: T[]) {
 
 /** Throws when an income event's shares can't be split again on edit. */
 export function assertEditableShares(shares: number[]) {
-  if (!shares.every((share) => Number.isFinite(share))) {
-    throw new Error("Income share is not a number on this income event");
+  if (!shares.every((share) => Number.isFinite(share) && share >= 0)) {
+    throw new Error("Income share on this income event is not 0 or more");
   }
-  const leftover = leftoverIndex(shares);
-  const others = shares.reduce(
-    (sum, share, i) => (i === leftover ? sum : sum + share),
-    0,
-  );
-  if (others > 100 + 1e-9) {
-    throw new Error("Income shares on this income event add up past 100%");
+  // Older income stored fractional shares, so the total allows float dust.
+  const total = shares.reduce((sum, share) => sum + share, 0);
+  if (Math.abs(total - 100) > 1e-6) {
+    throw new Error("Income shares on this income event don't add up to 100%");
   }
 }
