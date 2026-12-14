@@ -545,12 +545,12 @@ function symlogAmount(value: number) {
   );
 }
 
-function compactAxisAmount(value: number) {
+function compactAxisAmount(value: number, cents = false) {
   const absolute = Math.abs(value);
   const formatted =
     absolute >= 1000
       ? `$${(absolute / 1000).toFixed(absolute >= 10000 ? 0 : 1)}k`
-      : `$${absolute.toFixed(0)}`;
+      : `$${absolute.toFixed(cents ? 2 : 0)}`;
 
   return value < 0 ? `(${formatted})` : formatted;
 }
@@ -572,7 +572,12 @@ function linearAxisTicks(maxAmount: number) {
     { length: count * 2 + 1 },
     (_, i) => (i - count) * step,
   );
-  return { tickvals: values, ticktext: values.map(compactAxisAmount) };
+  // A step like $0.50 or $2.50 needs cents, or two ticks read the same.
+  const cents = !Number.isInteger(step);
+  return {
+    tickvals: values,
+    ticktext: values.map((value) => compactAxisAmount(value, cents)),
+  };
 }
 
 function cashflowAxisTicks(maxAmount: number, plotHeightPx: number) {
