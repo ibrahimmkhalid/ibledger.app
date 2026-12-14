@@ -3,6 +3,7 @@ import { and, asc, eq, isNull, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { funds, incomeShares, transactions, users, wallets } from "@/db/schema";
+import { lockUserFunds } from "@/db/income-shares";
 import { EMAIL_TAKEN_ERROR, currentUser } from "@/lib/auth";
 
 export async function POST() {
@@ -130,73 +131,80 @@ export async function POST() {
       });
     }
 
-    let savingsFund = await db
-      .select({ id: funds.id })
-      .from(funds)
-      .where(
-        and(
-          eq(funds.userId, dbUser.id),
-          eq(funds.isSavings, true),
-          isNull(funds.deletedAt),
-        ),
-      )
-      .limit(1)
-      .then((res) => res[0]);
+    // Under the lock, two first loads can't each create the defaults.
+    const savingsFundId = await db.transaction(async (tx) => {
+      await lockUserFunds(tx, dbUser.id);
 
-    if (!savingsFund) {
-      savingsFund = await db
-        .insert(funds)
-        .values({
-          userId: dbUser.id,
-          name: "Savings",
-          isSavings: true,
-        })
-        .returning({ id: funds.id })
+      let savingsFund = await tx
+        .select({ id: funds.id })
+        .from(funds)
+        .where(
+          and(
+            eq(funds.userId, dbUser.id),
+            eq(funds.isSavings, true),
+            isNull(funds.deletedAt),
+          ),
+        )
+        .limit(1)
         .then((res) => res[0]);
-    }
 
-    let firstWallet = await db
-      .select({ id: wallets.id })
-      .from(wallets)
-      .where(and(eq(wallets.userId, dbUser.id), isNull(wallets.deletedAt)))
-      .orderBy(asc(wallets.id))
-      .limit(1)
-      .then((res) => res[0]);
+      if (!savingsFund) {
+        savingsFund = await tx
+          .insert(funds)
+          .values({
+            userId: dbUser.id,
+            name: "Savings",
+            isSavings: true,
+          })
+          .returning({ id: funds.id })
+          .then((res) => res[0]);
+      }
 
-    if (!firstWallet) {
-      firstWallet = await db
-        .insert(wallets)
-        .values({
-          userId: dbUser.id,
-          name: "Bank",
-        })
-        .returning({ id: wallets.id })
+      let firstWallet = await tx
+        .select({ id: wallets.id })
+        .from(wallets)
+        .where(and(eq(wallets.userId, dbUser.id), isNull(wallets.deletedAt)))
+        .orderBy(asc(wallets.id))
+        .limit(1)
         .then((res) => res[0]);
-    }
 
-    // Keyed on having no rows, so users created before the table get one too.
-    const hasIncomeShares = await db
-      .select({ fundId: incomeShares.fundId })
-      .from(incomeShares)
-      .where(eq(incomeShares.userId, dbUser.id))
-      .limit(1)
-      .then((res) => res[0]);
+      if (!firstWallet) {
+        firstWallet = await tx
+          .insert(wallets)
+          .values({
+            userId: dbUser.id,
+            name: "Bank",
+          })
+          .returning({ id: wallets.id })
+          .then((res) => res[0]);
+      }
 
-    if (!hasIncomeShares) {
-      await db
-        .insert(incomeShares)
-        .values({
-          userId: dbUser.id,
-          fundId: savingsFund.id,
-          walletId: firstWallet.id,
-          share: 100,
-        })
-        .onConflictDoNothing();
-    }
+      // Keyed on having no rows, so users created before the table get one too.
+      const hasIncomeShares = await tx
+        .select({ fundId: incomeShares.fundId })
+        .from(incomeShares)
+        .where(eq(incomeShares.userId, dbUser.id))
+        .limit(1)
+        .then((res) => res[0]);
+
+      if (!hasIncomeShares) {
+        await tx
+          .insert(incomeShares)
+          .values({
+            userId: dbUser.id,
+            fundId: savingsFund.id,
+            walletId: firstWallet.id,
+            share: 100,
+          })
+          .onConflictDoNothing();
+      }
+
+      return savingsFund.id;
+    });
 
     return NextResponse.json({
       user: dbUser,
-      funds: { savingsFundId: savingsFund.id },
+      funds: { savingsFundId },
       onboarding: {
         required: true,
         redirectTo: "/tracker/onboarding",
