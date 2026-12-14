@@ -10,7 +10,19 @@ export const TRANSACTIONS_PRELOAD_RADIUS = 1;
 
 export type TransactionPendingFilter = "all" | "pending" | "cleared";
 export type TransactionIncomeFilter = "all" | "income" | "not_income";
-export type TransactionDirectionFilter = "all" | "in" | "out";
+// "in" and "out" compare the total; the rest look at each line.
+export const TRANSACTION_DIRECTIONS = [
+  "all",
+  "all_in",
+  "all_out",
+  "in",
+  "out",
+  "any_in",
+  "any_out",
+  "both",
+] as const;
+export type TransactionDirectionFilter =
+  (typeof TRANSACTION_DIRECTIONS)[number];
 
 export type TransactionsPageFilters = {
   search: string;
@@ -152,7 +164,7 @@ export function transactionsQueryFromParams(
         ["all", "income", "not_income"],
         "all",
       ),
-      direction: pick(params.get("direction"), ["all", "in", "out"], "all"),
+      direction: pick(params.get("direction"), TRANSACTION_DIRECTIONS, "all"),
     }),
   };
 }

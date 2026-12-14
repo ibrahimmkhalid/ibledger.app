@@ -488,6 +488,12 @@ export function HowToUseGuide() {
           full. Open a card to see the whole transaction.
         </p>
         <p>
+          The Direction filter checks those same matching lines, or every line
+          with no wallet or fund filter on. All in and All out need every line
+          to go that way. Overall in and Overall out go by the total. Any in and
+          Any out need one line going that way, and Has both needs one each way.
+        </p>
+        <p>
           A wallet or fund you&apos;ve deleted shows as Name (deleted).
           Transactions that use one show a lock and can&apos;t be edited, only
           deleted, and only when that leaves the deleted wallet or fund at

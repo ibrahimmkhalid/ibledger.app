@@ -23,7 +23,7 @@ describe("transactions page URL", () => {
         endDate: "2026-03-31",
         pendingStatus: "pending",
         income: "not_income",
-        direction: "out",
+        direction: "both",
       },
     };
 
