@@ -216,7 +216,8 @@ phase 6.
 
 Phase 6 shipped after every browser pass, so none of its strings have been seen in a running app.
 `git log --oneline ab09af2..357faa0` lists its commits. Check each one on the `dev-real-user` dev
-server, signed in with `.claude/dev-account.md`. Ask the owner to start the server.
+server, signed in as `claude-dev-account` from `docs/dev-accounts.md`. Ask the owner to start
+the server.
 
 Run the check against a full ledger, not the account's 15 entries. `.claude/sim/sim.py` (stdlib
 only, gitignored) writes about 1,900 entries over 2025-01-01 to 2026-11-30: paychecks through
@@ -335,8 +336,8 @@ Phases 1 to 5 moved or removed some of the strings the copy audit points at. Fin
 
 ## Browser verification
 
-Checked with the dev account (`.claude/dev-account.md`) on the `dev-real-user` dev server, at
-1280px on 2026-11-30 and at 390px (iPhone 12 Pro preset) on 2026-12-01.
+Checked with `claude-dev-account` from `docs/dev-accounts.md` on the `dev-real-user` dev server,
+at 1280px on 2026-11-30 and at 390px (iPhone 12 Pro preset) on 2026-12-01.
 
 Passed on desktop: G1, G2, G3, G4, G5, G6, G7, G8, G11, G12, G15, G16, G17, G18, G19, G20, G23,
 G26, G27, G28, G31, G32, G34, G35, G36, G37, G39, G40, G42, S1, S2, S3, S4, S6, S8, S10, S11.
@@ -375,7 +376,7 @@ and Savings, 15 transactions. The AUDIT wallet and funds made for these checks a
 - 2026-11-30: tracker added. Phases 1 to 5 done except G37 (blocked). Phase 6 not started; the copy
   audit asks for a different implementer.
 - 2026-11-30, second session: G37 built and migration 0012 applied to the dev branch. Dev
-  credentials saved to `.claude/dev-account.md`. Desktop browser pass done; see Browser
+  credentials saved to `docs/dev-accounts.md`. Desktop browser pass done; see Browser
   verification for what's left.
 - 2026-12-01: fixed G27, G6, G3 and S3 from the desktop pass, plus negative ticks on the trend
   axes. Phone pass and the remaining flows done; phase 6 (copy) is ready for its implementer.

@@ -49,3 +49,6 @@ next-env.d.ts
 
 # local dev tooling
 .claude/
+
+# local dev credentials
+docs/dev-accounts.md
