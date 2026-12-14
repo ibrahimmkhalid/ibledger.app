@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { refreshOnUndo } from "@/app/tracker/lib/pending";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { SetupSkeleton } from "@/app/tracker/components/loading-skeletons";
@@ -121,7 +122,13 @@ export function SetupEditor(args: {
 
   return (
     <div ref={clearUnsavedOnUnmount} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        ref={refreshOnUndo(() => {
+          void loadFunds();
+          void loadWallets();
+        })}
+        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      >
         <h1 className="text-2xl font-semibold">{title}</h1>
         {actions?.({ sharesDirty })}
       </div>
