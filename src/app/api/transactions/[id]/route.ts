@@ -124,15 +124,10 @@ export async function PATCH(
       }
 
       if (incomeLike) {
-        const nextAmountRaw = body.amount;
-        const nextTotal =
-          nextAmountRaw === null || nextAmountRaw === undefined
-            ? null
-            : Number(nextAmountRaw);
-
-        if (nextTotal === null || !isIncomeAmount(nextTotal)) {
+        const nextTotal = body.amount;
+        if (!isIncomeAmount(nextTotal)) {
           return NextResponse.json(
-            { error: "Income must be at least $0.01" },
+            { error: "Enter income between $0.01 and $9,999,999,999,999.99" },
             { status: 400 },
           );
         }

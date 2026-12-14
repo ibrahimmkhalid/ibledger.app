@@ -1,3 +1,5 @@
+import { MAX_CENTS_DIGITS } from "@/lib/money";
+
 export type IncomeShareRow = {
   fundId: number;
   walletId: number;
@@ -153,15 +155,23 @@ export function leftoverIndex(shares: number[]) {
 }
 
 /** An income amount has to come to at least a cent once split in whole cents. */
-export function isIncomeAmount(amount: number) {
-  return Number.isFinite(amount) && Math.round(amount * 100) >= 1;
+export function isIncomeAmount(amount: unknown): amount is number {
+  if (typeof amount !== "number") return false;
+  const cents = Math.round(amount * 100);
+  return cents >= 1 && cents < 10 ** MAX_CENTS_DIGITS;
 }
 
 /** Splits an amount in whole cents. The postings always add up to the amount. */
 export function splitIncome(amount: number, shares: number[]) {
   const cents = Math.round(amount * 100);
   const leftover = leftoverIndex(shares);
-  const parts = shares.map((share) => Math.floor((cents * share) / 100));
+  // Each $2 contributes an exact number of cents for half-point shares.
+  const parts = shares.map((share) =>
+    Number.isInteger(share * 2)
+      ? Math.floor(cents / 200) * (share * 2) +
+        Math.floor(((cents % 200) * share) / 100)
+      : Math.floor((cents * share) / 100),
+  );
   const others = parts.reduce(
     (sum, part, i) => (i === leftover ? sum : sum + part),
     0,
