@@ -43,6 +43,7 @@ import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
 import { fmtAmount } from "@/app/tracker/lib/format";
 import {
+  refreshOnUndo,
   toastCleared,
   type ClearPendingResponse,
 } from "@/app/tracker/lib/pending";
@@ -196,7 +197,7 @@ export default function TrackerPage() {
         { method: "POST" },
       );
       await refresh();
-      toastCleared(res, () => refresh());
+      toastCleared(res);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't clear pending");
     }
@@ -219,7 +220,10 @@ export default function TrackerPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div
+      ref={refreshOnUndo(() => void refresh())}
+      className="flex flex-col gap-6"
+    >
       {confirmDialog}
       <AddTransactionFab onClick={openCreateTransaction} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

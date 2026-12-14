@@ -48,6 +48,7 @@ import { TransactionEventCard } from "@/app/tracker/components/transaction-event
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import {
+  refreshOnUndo,
   toastCleared,
   type ClearPendingResponse,
 } from "@/app/tracker/lib/pending";
@@ -184,6 +185,7 @@ function TransactionsView() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const requestId = useRef(0);
+  const mounted = useRef(false);
   const [pageLoading, setPageLoading] = useState(false);
 
   // The URL is read on mount; after that the page writes it.
@@ -318,6 +320,7 @@ function TransactionsView() {
       next: TransactionsPageQuery,
       options?: { fullScreen?: boolean; resetDraft?: boolean },
     ) => {
+      if (!mounted.current) return;
       const id = ++requestId.current;
       if (options?.fullScreen) {
         setLoading(true);
@@ -481,13 +484,7 @@ function TransactionsView() {
         { page: 0, pageSize, filters: nextFilters },
         { resetDraft: true },
       );
-      toastCleared(res, async () => {
-        clearPageCache();
-        await refresh(
-          { page: 0, pageSize, filters: nextFilters },
-          { fullScreen: false },
-        );
-      });
+      toastCleared(res);
     } catch (e) {
       setPageLoading(false);
       toast.error(e instanceof Error ? e.message : "Couldn't clear pending");
@@ -500,10 +497,12 @@ function TransactionsView() {
   }, [router]);
 
   useEffect(() => {
+    mounted.current = true;
     // The page fetches itself on the client, so the load flag is set here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh(initialQuery, { fullScreen: true });
     return () => {
+      mounted.current = false;
       requestId.current += 1;
     };
     // Mount-only initial load.
@@ -530,7 +529,7 @@ function TransactionsView() {
   const showPagination = totalPages > 1;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={refreshOnUndo(handleRefresh)} className="flex flex-col gap-6">
       {confirmDialog}
       <AddTransactionFab onClick={openCreateTransaction} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
