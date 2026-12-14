@@ -27,10 +27,7 @@ commit each. Everything below is still open, most important first in each sectio
 
 ## Worth doing
 
-1. **Onboarding drops unsaved edits on a step switch.** Pressing How to use mid-onboarding
-   unmounts the editor and loses a shares draft without asking. Unsaved renames aren't covered by
-   the shares-only guard in Setup either.
-2. **The phone + button covers the last Funds row.** Seen at one scroll position over a pending
+1. **The phone + button covers the last Funds row.** Seen at one scroll position over a pending
    figure. Bottom padding the height of the button on the phone tracker pages should clear it.
 
 ## Needs a decision

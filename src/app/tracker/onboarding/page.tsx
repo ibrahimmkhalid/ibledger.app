@@ -9,6 +9,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { HowToUseGuide } from "@/app/how-to-use/guide";
+import { canLeave } from "@/app/tracker/lib/unsaved";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { OnboardingSkeleton } from "@/app/tracker/components/loading-skeletons";
@@ -38,6 +39,7 @@ export default function OnboardingPage() {
   }, [router]);
 
   async function finishSetup() {
+    if (!canLeave()) return;
     setFinishing(true);
     try {
       await apiJson("/api/onboard", {
@@ -94,7 +96,12 @@ export default function OnboardingPage() {
       onboarding
       actions={({ sharesDirty }) => (
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" onClick={() => setStep("guide")}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              if (canLeave()) setStep("guide");
+            }}
+          >
             <ArrowLeftIcon data-icon="inline-start" />
             How to use
           </Button>

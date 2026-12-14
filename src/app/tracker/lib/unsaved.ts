@@ -1,28 +1,26 @@
 import type { MouseEvent } from "react";
 
-// Set by a page with drafts. The browser asks before unloading, and AppShell
-// links ask before navigating away.
-let unsaved = false;
+let dirtyCount = 0;
 
 function onBeforeUnload(e: BeforeUnloadEvent) {
   e.preventDefault();
 }
 
-export function setUnsavedChanges(next: boolean) {
-  if (unsaved === next) return;
-  unsaved = next;
-  if (next) window.addEventListener("beforeunload", onBeforeUnload);
-  else window.removeEventListener("beforeunload", onBeforeUnload);
+/** Attach as a ref while a draft has unsaved changes. */
+export function trackUnsavedDraft() {
+  dirtyCount += 1;
+  if (dirtyCount === 1) window.addEventListener("beforeunload", onBeforeUnload);
+  return () => {
+    dirtyCount -= 1;
+    if (dirtyCount === 0)
+      window.removeEventListener("beforeunload", onBeforeUnload);
+  };
 }
 
-/** A stable ref callback for the page root: clears the flag on unmount. */
-export function clearUnsavedOnUnmount() {
-  return () => setUnsavedChanges(false);
+export function canLeave() {
+  return dirtyCount === 0 || window.confirm("Discard unsaved changes?");
 }
 
-/** Link onClick: cancels the navigation unless the user agrees to discard. */
 export function confirmLeave(e: MouseEvent) {
-  if (!unsaved) return;
-  if (window.confirm("Discard unsaved changes?")) setUnsavedChanges(false);
-  else e.preventDefault();
+  if (!canLeave()) e.preventDefault();
 }

@@ -14,10 +14,7 @@ import { FundsCard } from "@/app/tracker/setup/funds-card";
 import { IncomeSharesCard } from "@/app/tracker/setup/income-shares-card";
 import { WalletsCard } from "@/app/tracker/setup/wallets-card";
 import type { Fund, Wallet } from "@/app/tracker/types";
-import {
-  clearUnsavedOnUnmount,
-  setUnsavedChanges,
-} from "@/app/tracker/lib/unsaved";
+import { trackUnsavedDraft } from "@/app/tracker/lib/unsaved";
 import { rowsEqual, type IncomeShareRow } from "@/lib/income-shares";
 
 /**
@@ -125,7 +122,6 @@ export function SetupEditor(args: {
 
   const sharesDirty =
     savedShares !== null && !rowsEqual(savedShares, draftShares);
-  setUnsavedChanges(sharesDirty);
 
   const sharedRows = [...(savedShares ?? []), ...draftShares];
   const incomeFundIds = new Set(sharedRows.map((row) => row.fundId));
@@ -137,7 +133,10 @@ export function SetupEditor(args: {
   }
 
   return (
-    <div ref={clearUnsavedOnUnmount} className="flex flex-col gap-6">
+    <div
+      ref={sharesDirty ? trackUnsavedDraft : undefined}
+      className="flex flex-col gap-6"
+    >
       <div
         ref={refreshOnUndo(() => {
           void loadFunds();

@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { trackUnsavedDraft } from "@/app/tracker/lib/unsaved";
 import { apiJson } from "@/app/tracker/lib/api";
 import { NameModal } from "@/app/tracker/components/name-modal";
 import { ClearedWithPending } from "@/app/tracker/components/cleared-with-pending";
@@ -118,6 +119,7 @@ function EntryRow<T extends Entry>(props: {
       <TableCell>
         <div className="relative">
           <Input
+            ref={isDirty ? trackUnsavedDraft : undefined}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={handleKeyDown}
