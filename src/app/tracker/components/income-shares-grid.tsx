@@ -85,7 +85,7 @@ function EntryLabel(args: {
   );
 }
 
-/** A cell's slider and number. Typing stays local until Enter or blur. */
+/** Keep the typed text until blur while the grid shows its rounded share. */
 function ShareControl(args: CellArgs) {
   const { fund, color, wallet, rows, disabled, onChange } = args;
   const [text, setText] = useState<string | null>(null);
@@ -94,12 +94,6 @@ function ShareControl(args: CellArgs) {
   const ceiling = cellCeiling(rows, fund.id, wallet.id);
   const readOnly = ceiling === 0;
   const value = text ?? (share === 0 ? "" : String(share));
-
-  function commit() {
-    if (text === null) return;
-    setText(null);
-    onChange(commitCellText(rows, fund.id, wallet.id, text));
-  }
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -126,13 +120,18 @@ function ShareControl(args: CellArgs) {
         disabled={disabled}
         aria-label={`${fund.name} in ${wallet.name}`}
         placeholder={share === 0 ? String(shareLeft(rows)) : undefined}
-        onChange={(e) => setText(capTypedText(e.target.value, ceiling))}
-        onBlur={commit}
+        onChange={(e) => {
+          const next = capTypedText(e.target.value, ceiling);
+          setText(next);
+          onChange(commitCellText(rows, fund.id, wallet.id, next));
+        }}
+        onBlur={() => setText(null)}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           e.preventDefault();
           setText(null);
-          onChange(enterCellText(rows, fund.id, wallet.id, value));
+          if (text === null)
+            onChange(enterCellText(rows, fund.id, wallet.id, value));
         }}
         className={cn(
           "peer focus-visible:ring-ring focus:placeholder:text-muted-foreground h-9 w-12 shrink-0 [appearance:textfield] rounded-sm bg-transparent text-right text-sm tabular-nums outline-none placeholder:text-transparent focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50 md:h-7 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
