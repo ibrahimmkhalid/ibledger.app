@@ -38,7 +38,6 @@ export function ShareSlider(args: {
       style={{ touchAction: "none" }}
       onPointerDown={(e) => {
         if (inert) return;
-        // Keeps focus where it is, so a half-typed number is dropped, not committed.
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
         onPress();
