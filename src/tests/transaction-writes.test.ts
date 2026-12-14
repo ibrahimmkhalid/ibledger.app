@@ -23,6 +23,8 @@ vi.mock("@/db", async () => {
   };
 });
 
+const date = "2026-01-01 00:00:00";
+const parent = [7, 42, null, date, null, false, true, null, null, null, 0];
 const line = { walletId: 3, fundId: 5, amount: 12 };
 const ctx = { params: Promise.resolve({ id: "7" }) };
 
@@ -30,6 +32,17 @@ function request(method: string, body: object) {
   return new NextRequest("http://localhost/api/transactions", {
     method,
     body: JSON.stringify(body),
+  });
+}
+
+function mockSplit(children: unknown[][]) {
+  query.mockImplementation(async (sql) => {
+    if (sql.includes('from "transactions"')) {
+      return { rows: sql.includes("limit") ? [parent] : children };
+    }
+    if (sql.includes('from "wallets"')) return { rows: [[3], [4]] };
+    if (sql.includes('from "funds"')) return { rows: [[5]] };
+    return { rows: [] };
   });
 }
 
@@ -86,38 +99,51 @@ describe("transaction writes", () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
+  it("refuses to save income to a different wallet than previewed", async () => {
+    query.mockImplementation(async (sql) => ({
+      rows: sql.includes('from "income_shares"') ? [[5, 4, 100]] : [],
+    }));
+    const response = await POST(
+      request("POST", {
+        type: "income",
+        occurredAt: date,
+        amount: 100,
+        shares: [{ fundId: 5, walletId: 3, share: 100 }],
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).field).toBe("shares");
+    expect(query.mock.calls.some(([sql]) => sql.startsWith("insert"))).toBe(
+      false,
+    );
+  });
+
+  it("preserves fractional-cent postings when the income total is unchanged", async () => {
+    mockSplit([
+      [8, date, null, true, 6.012, 60, 3, 5],
+      [9, date, null, true, 4.008, 40, 4, 5],
+    ]);
+    const response = await PATCH(
+      request("PATCH", {
+        type: "income",
+        amount: 10.02,
+        description: "Paycheck",
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    const updates = query.mock.calls.filter(([sql]) =>
+      sql.startsWith("update"),
+    );
+    expect(updates).toHaveLength(2);
+    expect(updates.every(([sql]) => !sql.includes('"amount"'))).toBe(true);
+  });
+
   it("keeps mixed pending flags on a description-only edit", async () => {
-    query.mockImplementation(async (sql) => {
-      if (sql.includes('from "transactions"')) {
-        return sql.includes("limit")
-          ? {
-              rows: [
-                [
-                  7,
-                  42,
-                  null,
-                  "2026-01-01 00:00:00",
-                  null,
-                  false,
-                  true,
-                  null,
-                  null,
-                  null,
-                  0,
-                ],
-              ],
-            }
-          : {
-              rows: [
-                [8, "2026-01-01 00:00:00", null, false, -12, null, 3, 5],
-                [9, "2026-01-01 00:00:00", null, true, 12, null, 4, 5],
-              ],
-            };
-      }
-      if (sql.includes('from "wallets"')) return { rows: [[3], [4]] };
-      if (sql.includes('from "funds"')) return { rows: [[5]] };
-      return { rows: [] };
-    });
+    mockSplit([
+      [8, date, null, false, -12, null, 3, 5],
+      [9, date, null, true, 12, null, 4, 5],
+    ]);
     const response = await PATCH(
       request("PATCH", { description: "Move" }),
       ctx,
@@ -135,21 +161,7 @@ describe("transaction writes", () => {
       query.mockImplementation(async (sql, params) => {
         if (sql.includes('from "transactions"') && sql.includes("limit")) {
           return {
-            rows: [
-              [
-                7,
-                42,
-                null,
-                "2026-01-01 00:00:00",
-                null,
-                true,
-                true,
-                null,
-                5,
-                9,
-                12,
-              ],
-            ],
+            rows: [[7, 42, null, date, null, true, true, null, 5, 9, 12]],
           };
         }
         if (sql.includes('from "wallets"'))
