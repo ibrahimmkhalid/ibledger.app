@@ -419,6 +419,11 @@ export async function GET(request: NextRequest) {
         endDate ?? new Date(lastPosting.occurredAt),
         groupBy,
       );
+      if (!keys) {
+        throw new BadRequestError(
+          "Too many points to chart. Shorten the range or pick a larger Detail size.",
+        );
+      }
       for (const key of keys) periods.add(key);
     }
 

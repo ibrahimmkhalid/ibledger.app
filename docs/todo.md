@@ -9,20 +9,15 @@ doing. The ledger-accuracy findings and the follow-ups after them are fixed:
 
 ## Before merging
 
-1. **Fix the Analytics period loop** from [CodeRabbit](#from-coderabbit). Anyone can trigger it
-   from the To filter.
-2. **Run the owner checklist** in [progress-tracker.md](progress-tracker.md#for-the-owner-at-the-end).
+1. **Run the owner checklist** in [progress-tracker.md](progress-tracker.md#for-the-owner-at-the-end).
    It has the commands for 0011 and 0012, the backfill check, and what to do after the deploy.
 
 ## From CodeRabbit
 
-One CLI run against `main` at `6df2924`. It called all 17 findings major. Nine hold up.
+One CLI run against `main` at `6df2924`. It called all 17 findings major. Nine hold up. The
+Analytics period loop running forever past 9999-12-31, and building millions of points on a wide
+range, is fixed. The rest are open.
 
-- **Analytics loops forever past 9999-12-31.** `parseIsoDate` accepts that date. The key after
-  it is `+010000-01-01`, which sorts below the last key, so `periodKeysBetween` in
-  `src/app/api/analytics/periods.ts` never stops. A wide range by day also builds millions of
-  points per series. It hangs only the request that asked, until Netlify times it out. Reject
-  years outside a sane range and end the loop on a date comparison.
 - **The fund trend leaves deleted funds out of the Savings clamp.** A fund overspent by $40 in
   January and deleted later no longer lowers January's Savings point. Only past periods, since a
   fund has to be back at $0.00 before it can be deleted.
