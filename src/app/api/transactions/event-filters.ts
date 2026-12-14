@@ -190,22 +190,27 @@ export function buildEventFilterConditions(
     conditions.push(eq(transactions.isPending, false));
   }
 
-  if (fundIds.length > 0) {
-    const ids = sqlNumberList(fundIds);
-    const fundFilter = or(
-      inArray(transactions.fundId, fundIds),
-      childExistsSql(userId, sql`child."fund_id" in (${ids})`),
+  // One line has to match both the wallet and the fund filter.
+  if (fundIds.length > 0 || walletIds.length > 0) {
+    const ownLine = and(
+      fundIds.length > 0 ? inArray(transactions.fundId, fundIds) : undefined,
+      walletIds.length > 0
+        ? inArray(transactions.walletId, walletIds)
+        : undefined,
     );
-    if (fundFilter) conditions.push(fundFilter);
-  }
-
-  if (walletIds.length > 0) {
-    const ids = sqlNumberList(walletIds);
-    const walletFilter = or(
-      inArray(transactions.walletId, walletIds),
-      childExistsSql(userId, sql`child."wallet_id" in (${ids})`),
+    const childLine = sql.join(
+      [
+        fundIds.length > 0
+          ? sql`child."fund_id" in (${sqlNumberList(fundIds)})`
+          : null,
+        walletIds.length > 0
+          ? sql`child."wallet_id" in (${sqlNumberList(walletIds)})`
+          : null,
+      ].filter((condition) => condition !== null),
+      sql` and `,
     );
-    if (walletFilter) conditions.push(walletFilter);
+    const lineFilter = or(ownLine, childExistsSql(userId, childLine));
+    if (lineFilter) conditions.push(lineFilter);
   }
 
   if (incomeFilter === "income") {
