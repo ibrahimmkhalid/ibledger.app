@@ -67,14 +67,15 @@ function namedShares(args: {
   }));
 }
 
-/** Funds-list order, so Savings comes last; a deleted fund goes after it. */
+/** Funds-list order with Savings last; a deleted fund goes just before it. */
 function sortByFund<T extends { fundId: number | null }>(
   rows: T[],
   funds: Fund[],
 ) {
   const rank = (fundId: number | null) => {
     const i = funds.findIndex((f) => f.id === fundId);
-    return i === -1 ? funds.length : i;
+    if (i === -1) return funds.length;
+    return funds[i].isSavings ? funds.length + 1 : i;
   };
   return [...rows].sort((a, b) => rank(a.fundId) - rank(b.fundId));
 }
