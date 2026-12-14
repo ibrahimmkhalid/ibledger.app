@@ -16,6 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -376,6 +383,7 @@ export function StatusTypeDirectionControls(args: {
   onPatch: (patch: Partial<SharedFilterDraft>) => void;
 }) {
   const { draft, onPatch } = args;
+  const directionId = useId();
 
   return (
     <>
@@ -399,19 +407,47 @@ export function StatusTypeDirectionControls(args: {
           { value: "not_income", label: "Other" },
         ]}
       />
-      <SegmentedControl<TransactionDirectionFilter>
-        label="Direction"
-        value={draft.direction}
-        onChange={(direction) => onPatch({ direction })}
-        options={[
-          { value: "all", label: "All" },
-          { value: "in", label: "In" },
-          { value: "out", label: "Out" },
-        ]}
-      />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor={directionId}>Direction</Label>
+        <Select
+          value={draft.direction}
+          onValueChange={(value) =>
+            onPatch({
+              direction:
+                DIRECTION_OPTIONS.find((option) => option.value === value)
+                  ?.value ?? "all",
+            })
+          }
+        >
+          <SelectTrigger id={directionId} className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {DIRECTION_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </>
   );
 }
+
+const DIRECTION_OPTIONS: ReadonlyArray<{
+  value: TransactionDirectionFilter;
+  label: string;
+}> = [
+  { value: "all", label: "All" },
+  { value: "all_in", label: "All in" },
+  { value: "all_out", label: "All out" },
+  { value: "in", label: "Overall in" },
+  { value: "out", label: "Overall out" },
+  { value: "any_in", label: "Any in" },
+  { value: "any_out", label: "Any out" },
+  { value: "both", label: "Has both" },
+];
 
 export function AmountAndAccountFilters(args: {
   draft: Pick<
