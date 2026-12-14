@@ -73,9 +73,8 @@ export function countActiveFilters(filters: AnalyticsFilters) {
   const defaults = createDefaultAnalyticsFilters();
   let count = countActiveSharedFilters(filters);
   if (
-    (filters.startDate || filters.endDate) &&
-    (filters.startDate !== defaults.startDate ||
-      filters.endDate !== defaults.endDate)
+    filters.startDate !== defaults.startDate ||
+    filters.endDate !== defaults.endDate
   ) {
     count += 1;
   }
