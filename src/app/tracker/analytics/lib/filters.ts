@@ -6,8 +6,10 @@ import {
   normalizeAnalyticsFilters,
 } from "@/app/tracker/lib/analytics-page-query";
 import {
+  DATE_RANGE_PRESETS,
   DEFAULT_DATE_PRESET,
   DEFAULT_GRANULARITY_LEVEL,
+  GRANULARITY_LEVELS,
   GRANULARITY_SLOT_MAP,
   dateRangeForPreset,
 } from "@/app/tracker/analytics/lib/granularity";
@@ -36,17 +38,63 @@ export function createDefaultFilterDraft(): AnalyticsFilterDraft {
   };
 }
 
-export function draftToFilters(draft: AnalyticsFilterDraft): AnalyticsFilters {
+export function draftToFilters(
+  draft: AnalyticsFilterDraft,
+): AnalyticsFilterDraft {
   if (draft.startDate && draft.endDate && draft.startDate > draft.endDate) {
     throw new Error("From can't be after To");
   }
 
+  return { ...draft, ...normalizeAnalyticsFilters(draft) };
+}
+
+/** Reads the page's own URL. Anything malformed falls back to the default. */
+export function analyticsDraftFromParams(
+  params: Pick<URLSearchParams, "get">,
+): AnalyticsFilterDraft {
+  const defaults = createDefaultFilterDraft();
+  const pick = <T extends string>(
+    key: string,
+    options: readonly T[],
+    fallback: T,
+  ) => options.find((option) => option === params.get(key)) ?? fallback;
+  const ids = (key: string) => params.get(key)?.split(",").map(Number) ?? [];
+  const datePreset = pick(
+    "range",
+    DATE_RANGE_PRESETS.map((preset) => preset.value),
+    defaults.datePreset,
+  );
+
   return {
-    ...normalizeAnalyticsFilters(draft),
-    startDate: draft.startDate,
-    endDate: draft.endDate,
-    groupBy: draft.groupBy,
+    ...normalizeAnalyticsFilters({
+      search: params.get("search") ?? "",
+      fundIds: ids("fundIds"),
+      walletIds: ids("walletIds"),
+    }),
+    ...dateRangeForPreset(datePreset),
+    datePreset,
+    granularityLevel: pick(
+      "detail",
+      GRANULARITY_LEVELS,
+      defaults.granularityLevel,
+    ),
+    groupBy: pick("groupBy", ["day", "week", "month"], defaults.groupBy),
   };
+}
+
+/** The page's own URL query string, without defaults. */
+export function analyticsDraftToSearch(draft: AnalyticsFilterDraft) {
+  const defaults = createDefaultFilterDraft();
+  const params = new URLSearchParams();
+  if (draft.datePreset !== defaults.datePreset) {
+    params.set("range", draft.datePreset);
+  }
+  if (draft.granularityLevel !== defaults.granularityLevel) {
+    params.set("detail", draft.granularityLevel);
+  }
+  if (draft.groupBy !== defaults.groupBy) params.set("groupBy", draft.groupBy);
+  appendAnalyticsFilterParams(params, draft);
+  return params.toString();
 }
 
 export function analyticsFiltersKey(filters: AnalyticsFilters) {
