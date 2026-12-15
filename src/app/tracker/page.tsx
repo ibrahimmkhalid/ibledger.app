@@ -40,6 +40,7 @@ import { useConfirm } from "@/app/tracker/components/confirm-dialog";
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
+import { fetchEntryOptions } from "@/app/tracker/lib/entry-options";
 import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
 import { fmtAmount } from "@/app/tracker/lib/format";
 import {
@@ -112,7 +113,7 @@ export default function TrackerPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [events, setEvents] = useState<TransactionEvent[]>([]);
-  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>([]);
+  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>();
   const [entryDefaults, setEntryDefaults] = useState<EntryDefaults>();
 
   const [createTransactionOpen, setCreateTransactionOpen] = useState(false);
@@ -152,18 +153,17 @@ export default function TrackerPage() {
           return;
         }
 
-        const [overview, shares, defaults] = await Promise.all([
+        const [overview, options] = await Promise.all([
           apiJson<OverviewResponse>("/api/tracker/overview"),
-          apiJson<{ rows: IncomeShareRow[] }>("/api/income-shares"),
-          apiJson<EntryDefaults>("/api/entry-defaults"),
+          fetchEntryOptions(),
         ]);
 
         setWallets(overview.wallets);
         setFunds(overview.funds);
         setTotals(overview);
         setEvents(overview.events);
-        setIncomeShares(shares.rows);
-        setEntryDefaults(defaults);
+        setIncomeShares(options.incomeShares);
+        setEntryDefaults(options.entryDefaults);
       } catch (e) {
         toast.error(
           e instanceof Error
@@ -233,13 +233,14 @@ export default function TrackerPage() {
           refreshing={refreshing}
           onAddTransaction={openCreateTransaction}
           onAddIncome={openCreateIncome}
+          incomeShares={incomeShares}
         />
       </div>
 
       <EventModals
         wallets={wallets}
         funds={funds}
-        incomeShares={incomeShares}
+        incomeShares={incomeShares ?? []}
         entryDefaults={entryDefaults}
         modalKey={modalKey}
         createTransactionOpen={createTransactionOpen}

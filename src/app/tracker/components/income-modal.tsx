@@ -182,7 +182,10 @@ export function IncomeModal(args: {
   async function saveCreate() {
     await runWithBusy(async () => {
       try {
-        if (named.some((row) => !row.fundName || !row.walletName)) {
+        if (
+          !named.length ||
+          named.some((row) => !row.fundName || !row.walletName)
+        ) {
           throw new ApiRequestError(
             "Check the updated income split and save again.",
             "shares",
