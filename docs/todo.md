@@ -16,11 +16,9 @@ doing. The ledger-accuracy findings and the follow-ups after them are fixed:
 
 One CLI run against `main` at `6df2924`. It called all 17 findings major. Nine hold up. The
 Analytics period loop running forever past 9999-12-31, and building millions of points on a wide
-range, is fixed. The rest are open.
+range, is fixed. The fund trend also accounts for deleted funds when calculating past Savings
+balances. The rest are open.
 
-- **The fund trend leaves deleted funds out of the Savings clamp.** A fund overspent by $40 in
-  January and deleted later no longer lowers January's Savings point. Only past periods, since a
-  fund has to be back at $0.00 before it can be deleted.
 - **One failed side request blanks Overview or Transactions.** Both pages load in one
   `Promise.all` with `/api/income-shares` and `/api/entry-defaults`, so either failing hides the
   ledger too.
