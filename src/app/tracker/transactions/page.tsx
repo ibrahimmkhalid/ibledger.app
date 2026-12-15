@@ -47,6 +47,7 @@ import { TransactionsPagination } from "@/app/tracker/components/transactions-pa
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
+import { fetchEntryOptions } from "@/app/tracker/lib/entry-options";
 import {
   refreshOnUndo,
   toastCleared,
@@ -205,7 +206,7 @@ function TransactionsView() {
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
-  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>([]);
+  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>();
   const [entryDefaults, setEntryDefaults] = useState<EntryDefaults>();
 
   const [page, setPage] = useState(initialQuery.page);
@@ -339,12 +340,11 @@ function TransactionsView() {
           return;
         }
 
-        const [walletsRes, fundsRes, sharesRes, defaultsRes, eventsRes] =
+        const [walletsRes, fundsRes, entryOptions, eventsRes] =
           await Promise.all([
             apiJson<{ wallets: Wallet[] }>("/api/wallets?summary=false"),
             apiJson<{ funds: Fund[] }>("/api/funds?summary=false"),
-            apiJson<{ rows: IncomeShareRow[] }>("/api/income-shares"),
-            apiJson<EntryDefaults>("/api/entry-defaults"),
+            fetchEntryOptions(),
             fetchTransactionsPage(next),
           ]);
 
@@ -356,8 +356,8 @@ function TransactionsView() {
         writeQueryToUrl(loaded);
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
-        setIncomeShares(sharesRes.rows);
-        setEntryDefaults(defaultsRes);
+        setIncomeShares(entryOptions.incomeShares);
+        setEntryDefaults(entryOptions.entryDefaults);
         rememberPage(loaded, eventsRes);
         applyResponse(eventsRes);
         void preloadPages(loaded, eventsRes);
@@ -550,6 +550,7 @@ function TransactionsView() {
           refreshing={pageLoading}
           onAddTransaction={openCreateTransaction}
           onAddIncome={openCreateIncome}
+          incomeShares={incomeShares}
           disabled={pageLoading}
         />
       </div>
@@ -557,7 +558,7 @@ function TransactionsView() {
       <EventModals
         wallets={wallets}
         funds={funds}
-        incomeShares={incomeShares}
+        incomeShares={incomeShares ?? []}
         entryDefaults={entryDefaults}
         modalKey={modalKey}
         createTransactionOpen={createTransactionOpen}

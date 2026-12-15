@@ -17,11 +17,8 @@ doing. The ledger-accuracy findings and the follow-ups after them are fixed:
 One CLI run against `main` at `6df2924`. It called all 17 findings major. Nine hold up. The
 Analytics period loop running forever past 9999-12-31, and building millions of points on a wide
 range, is fixed. The fund trend also accounts for deleted funds when calculating past Savings
-balances. The rest are open.
+balances. Overview and Transactions still load when income shares or entry defaults fail.
 
-- **One failed side request blanks Overview or Transactions.** Both pages load in one
-  `Promise.all` with `/api/income-shares` and `/api/entry-defaults`, so either failing hides the
-  ledger too.
 - **Clear pending checks the count, not the set.** If a second tab swaps one pending entry for
   another, the count still matches and the new one clears. Undo still reverses it.
 - **Undo restores by row id.** Two findings, both under Left alone below.
