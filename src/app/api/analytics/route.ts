@@ -505,7 +505,26 @@ export async function GET(request: NextRequest) {
       maxAmount === null &&
       search === "" &&
       pendingStatus !== "pending";
-    if (unfiltered) clampBalanceSeries(fundSeries);
+    if (unfiltered) {
+      // Deleted funds still affect past Savings balances, but stay off the chart.
+      const deletedKeys = new Set([
+        ...fundStartingBalances.keys(),
+        ...fundPeriodTotals.keys(),
+      ]);
+      deletedKeys.delete("unassigned");
+      for (const fund of fundRows) deletedKeys.delete(String(fund.id));
+
+      const deletedSeries = Array.from(deletedKeys, (key) => {
+        const totals = fundPeriodTotals.get(key);
+        let balance = fundStartingBalances.get(key) ?? 0;
+        const points = sortedPeriods.map((period) => {
+          balance += totals?.get(period)?.net ?? 0;
+          return { raw: balance };
+        });
+        return { isSavings: false, points };
+      });
+      clampBalanceSeries([...fundSeries, ...deletedSeries]);
+    }
 
     const byFundSpending = fundTotalsList
       .filter((fund) => fund.spending > 0)
