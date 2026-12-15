@@ -1,3 +1,10 @@
+import type { Metadata } from "next";
+
+// Templates don't inherit, so this repeats the root's.
+export const metadata: Metadata = {
+  title: { default: "Overview", template: "%s · ibLedger" },
+};
+
 export default function TrackerLayout({
   children,
 }: {

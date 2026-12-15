@@ -39,3 +39,22 @@ export function applySavingsDeficitClamp<T extends FundBalance>(funds: T[]) {
       : Math.max(0, f.rawBalanceWithPending),
   }));
 }
+
+// Clamps every period of a balance trend in place, the way Overview clamps today.
+export function clampBalanceSeries(
+  series: Array<{ isSavings: boolean; points: Array<{ raw: number }> }>,
+) {
+  const periods = series[0]?.points.length ?? 0;
+  for (let i = 0; i < periods; i++) {
+    const clamped = applySavingsDeficitClamp(
+      series.map((s) => ({
+        isSavings: s.isSavings,
+        balance: s.points[i].raw,
+        balanceWithPending: s.points[i].raw,
+      })),
+    );
+    series.forEach((s, j) => {
+      s.points[i].raw = clamped[j].balance;
+    });
+  }
+}

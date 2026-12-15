@@ -7,6 +7,7 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
+  DrawerDescription,
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
@@ -14,6 +15,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -29,35 +31,56 @@ export function ResponsiveModal(args: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** id of the element (inside renderBody) that describes the modal. */
-  descriptionId?: string;
+  /** Shown above the body and announced as the modal's description. */
+  description?: string;
   desktopContentClassName?: string;
   desktopFooterClassName?: string;
   mobileContentClassName?: string;
   mobileFooterClassName?: string;
-  renderBody: (args: RenderArgs) => ReactNode;
+  renderBody?: (args: RenderArgs) => ReactNode;
   renderFooter?: (args: RenderArgs) => ReactNode;
+  /** Wraps body and footer in a form, so Enter submits; the footer's primary button is type="submit". */
+  onSubmit?: () => void;
 }) {
   const {
     open,
     onOpenChange,
     title,
-    descriptionId,
+    description,
     desktopContentClassName,
     desktopFooterClassName,
     mobileContentClassName,
     mobileFooterClassName,
     renderBody,
     renderFooter,
+    onSubmit,
   } = args;
 
   const isMobile = useIsMobile();
+  // Radix points aria-describedby at its own Description, so clear it without one.
+  const describedBy = description ? {} : { "aria-describedby": undefined };
+
+  // display: contents keeps the form out of the dialog's layout.
+  const withForm = (children: ReactNode) =>
+    onSubmit ? (
+      <form
+        className="contents"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        {children}
+      </form>
+    ) : (
+      children
+    );
 
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent
-          aria-describedby={descriptionId}
+          {...describedBy}
           className={cn(
             "data-[vaul-drawer-direction=bottom]:max-h-[92dvh]",
             mobileContentClassName,
@@ -78,16 +101,28 @@ export function ResponsiveModal(args: {
               </div>
             </DrawerHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
-              {renderBody({ isMobile })}
-            </div>
+            {withForm(
+              <>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+                  {description && (
+                    <DrawerDescription className="text-sm">
+                      {description}
+                    </DrawerDescription>
+                  )}
+                  {renderBody?.({ isMobile })}
+                </div>
 
-            {renderFooter && (
-              <DrawerFooter
-                className={cn("shrink-0 border-t p-3", mobileFooterClassName)}
-              >
-                {renderFooter({ isMobile })}
-              </DrawerFooter>
+                {renderFooter && (
+                  <DrawerFooter
+                    className={cn(
+                      "shrink-0 border-t p-3",
+                      mobileFooterClassName,
+                    )}
+                  >
+                    {renderFooter({ isMobile })}
+                  </DrawerFooter>
+                )}
+              </>,
             )}
           </div>
         </DrawerContent>
@@ -98,19 +133,33 @@ export function ResponsiveModal(args: {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        aria-describedby={descriptionId}
-        className={desktopContentClassName}
+        {...describedBy}
+        className={cn(
+          "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]",
+          desktopContentClassName,
+        )}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
-        {renderBody({ isMobile })}
+        {withForm(
+          <>
+            <div className="-m-1 grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-1 empty:hidden">
+              {description && (
+                <DialogDescription className="text-sm">
+                  {description}
+                </DialogDescription>
+              )}
+              {renderBody?.({ isMobile })}
+            </div>
 
-        {renderFooter && (
-          <DialogFooter className={desktopFooterClassName}>
-            {renderFooter({ isMobile })}
-          </DialogFooter>
+            {renderFooter && (
+              <DialogFooter className={desktopFooterClassName}>
+                {renderFooter({ isMobile })}
+              </DialogFooter>
+            )}
+          </>,
         )}
       </DialogContent>
     </Dialog>

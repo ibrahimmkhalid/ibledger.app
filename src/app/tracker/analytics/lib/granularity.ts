@@ -22,9 +22,6 @@ export const GROUP_BY_LABELS: Record<GroupBy, string> = {
   month: "Monthly",
 };
 
-// Shown on a slot with no bucket to offer.
-export const GRANULARITY_EMPTY_LABEL = "N/A";
-
 // Base (range, zoom) → bucket size before data-span capping.
 export const GRANULARITY_SLOT_MAP: Record<
   DateRangePreset,
@@ -44,11 +41,11 @@ export const DATE_RANGE_PRESETS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "all", label: "All time" },
-  { value: "last_week", label: "Last week" },
-  { value: "last_month", label: "Last month" },
-  { value: "last_3_months", label: "Last 3 months" },
-  { value: "last_6_months", label: "Last 6 months" },
-  { value: "last_year", label: "Last year" },
+  { value: "last_week", label: "Past 7 days" },
+  { value: "last_month", label: "Past month" },
+  { value: "last_3_months", label: "Past 3 months" },
+  { value: "last_6_months", label: "Past 6 months" },
+  { value: "last_year", label: "Past year" },
   { value: "ytd", label: "Year to date" },
 ];
 function toISODate(date: Date): string {

@@ -1,11 +1,11 @@
 import {
   ArrowLeftRightIcon,
+  ChartColumnIcon,
   ClockIcon,
   CoinsIcon,
   KeyboardIcon,
   ListIcon,
   PercentIcon,
-  PiggyBankIcon,
   ScaleIcon,
   SettingsIcon,
   TagIcon,
@@ -22,6 +22,9 @@ import { SAVINGS_COLOR, seriesColor } from "@/app/tracker/lib/series-colors";
 
 const HATCH =
   "repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,255,255,.18) 3px,rgba(255,255,255,.18) 6px)";
+
+const LOCKED_HATCH =
+  "repeating-linear-gradient(-45deg,transparent 0 3px,currentColor 3px 6px)";
 
 // Fixed, because the guide renders as both a server and a client component and
 // a local midnight would be a different instant in each.
@@ -72,15 +75,10 @@ function ExampleTransaction() {
   return (
     <Card size="sm" className="min-h-11 gap-1 py-1.5">
       <div className="px-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="text-muted-foreground min-w-0 truncate text-xs">
-            <span className="tabular-nums">
-              {fmtDateShort(EXAMPLE_DATE)} · Checking · Groceries
-            </span>
-          </div>
-          <div className="text-destructive text-sm tabular-nums">
-            {fmtAmount(-42.18)}
-          </div>
+        <div className="text-muted-foreground min-w-0 truncate text-xs">
+          <span className="tabular-nums">
+            {fmtDateShort(EXAMPLE_DATE)} · Checking · Groceries
+          </span>
         </div>
         <div className="mt-0.5 flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -92,13 +90,16 @@ function ExampleTransaction() {
               Market run
             </div>
           </div>
+          <div className="text-destructive shrink-0 text-sm whitespace-nowrap tabular-nums">
+            {fmtAmount(-42.18)}
+          </div>
         </div>
       </div>
     </Card>
   );
 }
 
-// The three icons a transaction card can carry, with what each one means.
+// The icons a transaction card can carry, with what each one means.
 function CardIconLegend() {
   const rows: Array<{ icon: LucideIcon; label: string; meaning: string }> = [
     {
@@ -115,6 +116,11 @@ function CardIconLegend() {
       icon: CoinsIcon,
       label: "Income",
       meaning: "money in, divided by your income shares",
+    },
+    {
+      icon: ArrowLeftRightIcon,
+      label: "Move",
+      meaning: "money moved between wallets or funds",
     },
   ];
 
@@ -165,49 +171,81 @@ function BalanceColumn(args: {
   );
 }
 
-// The allocation bar as it appears on the Setup page: one segment per fund,
-// savings hatched and sized by whatever the others leave behind.
-function AllocationBar() {
-  const segments = [
-    { name: "Groceries", pct: 25, color: GROCERIES, savings: false },
-    { name: "Rent", pct: 40, color: RENT, savings: false },
-    { name: "Savings", pct: 35, color: SAVINGS_COLOR, savings: true },
+// The Income shares grid from the Setup page, drawn static at 100%.
+function IncomeSharesFigure() {
+  const wallets = ["Checking", "Joint"];
+  const funds = [
+    { name: "Groceries", color: GROCERIES, savings: false, shares: [20, 0] },
+    { name: "Rent", color: RENT, savings: false, shares: [0, 30] },
+    { name: "Savings", color: SAVINGS_COLOR, savings: true, shares: [0, 50] },
   ];
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="border-border bg-muted/20 flex h-11 gap-1 overflow-hidden rounded-md border p-1">
-        {segments.map((segment) => (
-          <div
-            key={segment.name}
-            className="flex items-center justify-center overflow-hidden rounded-sm"
-            style={{
-              width: `${segment.pct}%`,
-              backgroundColor: segment.color.bg,
-              ...(segment.savings ? { backgroundImage: HATCH } : {}),
-            }}
-          >
-            <span
-              className="truncate px-1 text-xs font-semibold"
-              style={{ color: segment.color.fg }}
+    <table className="w-full text-xs tabular-nums">
+      <thead>
+        <tr>
+          <th />
+          {wallets.map((wallet) => (
+            <th
+              key={wallet}
+              className="text-foreground px-2 pb-2 text-right font-medium"
             >
-              {segment.name} {segment.pct}%
-            </span>
-          </div>
+              {wallet}
+            </th>
+          ))}
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        {funds.map((fund) => (
+          <tr key={fund.name}>
+            <th className="text-foreground py-1 pr-2 text-left font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <Swatch color={fund.color.bg} hatched={fund.savings} />
+                {fund.name}
+              </span>
+            </th>
+            {fund.shares.map((share, i) => (
+              <td key={wallets[i]} className="px-2 py-1">
+                <div className="flex items-center gap-2">
+                  <div className="bg-muted relative h-3 min-w-6 flex-1 overflow-hidden rounded-sm">
+                    <div
+                      className="absolute inset-y-0 left-0"
+                      style={{
+                        width: `${share}%`,
+                        backgroundColor: fund.color.bg,
+                        ...(fund.savings ? { backgroundImage: HATCH } : {}),
+                      }}
+                    />
+                    <div
+                      className="text-foreground/15 absolute inset-y-0 right-0"
+                      style={{
+                        left: `${share}%`,
+                        backgroundImage: LOCKED_HATCH,
+                      }}
+                    />
+                  </div>
+                  <span className="text-foreground w-8 text-right font-medium">
+                    {share === 0 ? "" : `${share}%`}
+                  </span>
+                </div>
+              </td>
+            ))}
+            <td className="py-1 pl-2 text-right">{sum(fund.shares)}%</td>
+          </tr>
         ))}
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
-        {segments.map((segment) => (
-          <div key={segment.name} className="flex items-center gap-1.5 text-xs">
-            <Swatch color={segment.color.bg} hatched={segment.savings} />
-            <span className="text-foreground font-medium">{segment.name}</span>
-            <span className="tabular-nums">
-              {fmtAmount((2000 * segment.pct) / 100)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+        <tr>
+          <td />
+          {wallets.map((wallet, i) => (
+            <td key={wallet} className="px-2 pt-2 text-right">
+              {sum(funds.map((fund) => fund.shares[i]))}%
+            </td>
+          ))}
+          <td className="text-foreground pt-2 pl-2 text-right">100%</td>
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -240,11 +278,11 @@ function ClearedPendingFigure() {
           <span className="text-foreground w-24 shrink-0 font-semibold tabular-nums">
             {fmtAmount(590)}
           </span>
-          <span>cleared, money that has actually settled</span>
+          <span>cleared balance</span>
         </div>
         <div className="flex items-baseline gap-2">
           <span className="w-24 shrink-0 tabular-nums">[+$190.00]</span>
-          <span>pending, on its way in and not counted yet</span>
+          <span>pending change, not cleared yet</span>
         </div>
       </div>
     </div>
@@ -256,7 +294,7 @@ function OverspentFigure() {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-foreground font-medium">Spending</span>
+          <span className="text-foreground font-medium">Dining</span>
           <span className="text-2xs bg-destructive/10 text-destructive inline-flex items-center rounded-full px-2 py-0.5 font-semibold">
             Overspent {fmtAmount(42)}
           </span>
@@ -288,14 +326,13 @@ export function HowToUseGuide() {
           money is for.
         </p>
 
-        <Figure caption="One line, two answers: it left Checking, and it came out of the Groceries budget.">
+        <Figure caption="It left Checking and came out of Groceries.">
           <ExampleTransaction />
         </Figure>
 
         <p>
-          Because every line picks one of each, your wallet balances and your
-          fund balances always come to the same total. They are two views of the
-          same money.
+          Every line picks one of each, so your wallets and your funds always
+          add up to the same total.
         </p>
 
         <Figure caption="Same $1,300, sorted two different ways.">
@@ -319,64 +356,68 @@ export function HowToUseGuide() {
         </Figure>
 
         <p>
-          Savings is a special fund. It can&apos;t be deleted, and it catches
-          whatever the other funds don&apos;t claim.
+          Savings is a special fund. It can&apos;t be deleted, and it covers any
+          other fund that overspends.
         </p>
+        <p>New transactions start on the wallet and fund you use most.</p>
       </Section>
 
       <Section icon={SettingsIcon} title="Setting up">
         <p>
-          Add every account your money actually sits in as a wallet, and add a
-          fund for each thing you set money aside for. You start with a Bank
-          wallet and a Savings fund. Rename them, add your own, or head straight
-          to the tracker.
+          Add a wallet for each account your money sits in, and a fund for each
+          thing you set money aside for. You start with a Bank wallet and a
+          Savings fund, and all income goes to Savings in Bank until you change
+          your income shares. You can rename, add and delete them later on the
+          Setup page.
         </p>
         <p>
-          Nothing you choose here is permanent. Wallets and funds can be
-          renamed, added, or removed later on the Setup page.
-        </p>
-        <p>
-          A new ledger starts at $0.00, so if you already have money in these
-          accounts, record it once as your first transaction, one line per
-          wallet, direction{" "}
-          <span className="text-foreground font-medium">In</span>, for the
-          amount sitting there. Put it against{" "}
-          <span className="text-foreground font-medium">Savings</span> unless it
-          is already earmarked for something. Money entered as a transaction
-          isn&apos;t split by your income shares, so it lands exactly where you
-          put it.
+          A new ledger starts at $0.00. To bring in money you already have, use
+          Add transaction, not Add income, with one{" "}
+          <span className="text-foreground font-medium">In</span> line per
+          wallet for the amount in it. Put it in{" "}
+          <span className="text-foreground font-medium">Savings</span> unless
+          it&apos;s already set aside for something. For a card you owe on, use
+          an <span className="text-foreground font-medium">Out</span> line.
         </p>
       </Section>
 
       <Section icon={PercentIcon} title="Income shares">
         <p>
-          Each fund other than Savings has an{" "}
-          <span className="text-foreground font-medium">income share</span>: the
-          percentage of each paycheck that flows into it. Savings keeps whatever
-          is left over, so the shares always add up to 100%.
+          Your{" "}
+          <span className="text-foreground font-medium">income shares</span>{" "}
+          decide where every paycheck goes. Each cell in the grid is the
+          percentage of every income that lands in that fund and wallet.
+          Together they must come to 100%.
         </p>
 
-        <Figure caption="A $2,000 paycheck splitting itself. Savings takes the 35% the other funds didn't claim.">
-          <AllocationBar />
+        <Figure caption="A $1,000 paycheck lands as $200 for Groceries in Checking, $300 for Rent in Joint and $500 for Savings in Joint.">
+          <IncomeSharesFigure />
         </Figure>
 
         <p>
-          Set the shares on the Setup page. Drag a divider on the allocation
-          bar, or focus a divider and use the arrow keys, holding Shift for
-          bigger steps. Nothing is saved until you press Confirm, and Revert
-          undoes every change.
+          To change them, press Edit on the Income shares card on Setup. Drag a
+          cell&apos;s slider or type a number. A cell can only take what&apos;s
+          left, the unhatched part of its track, so lower one cell before
+          raising another. Press Enter in an empty cell to give it everything
+          that&apos;s left. Nothing is saved until you press Save. Revert undoes
+          every change.
         </p>
         <p>
-          When you record income it splits itself by those shares. Open an
-          income entry to see the breakdown.
+          A fund or wallet with no share gets no income. Set its cells to 0
+          before deleting it.
+        </p>
+        <p>
+          Income splits by your shares to the cent when you record it. Add
+          income shows the split before you save. Changing your shares later
+          doesn&apos;t touch past income.
         </p>
       </Section>
 
       <Section icon={KeyboardIcon} title="Entering amounts">
         <p>
-          Amount fields fill in cents-first, so there is no decimal point to
-          type. This is true of every amount field in the app, including the
-          Minimum and Maximum filters on the Transactions page.
+          Amount fields fill in from the right, so you never type a decimal
+          point. Every amount field works this way, including the Minimum and
+          Maximum filters.
         </p>
 
         <Figure>
@@ -390,127 +431,141 @@ export function HowToUseGuide() {
 
       <Section icon={ClockIcon} title="Pending and cleared">
         <p>
-          Turn on <span className="text-foreground font-medium">Pending</span>{" "}
-          for money that hasn&apos;t settled yet. Pending amounts stay out of
-          your cleared balance until you clear them.
+          New transactions start as{" "}
+          <span className="text-foreground font-medium">Pending</span>. Moves
+          and income start cleared. Pending amounts stay out of your cleared
+          balance until you clear them, and pending transactions show a Pending
+          tag.
         </p>
 
-        <Figure caption="Every balance in the app reads this way: the settled figure first, the pending change in brackets.">
+        <Figure caption="Every balance in the app reads this way: the cleared figure first, the pending change in brackets.">
           <ClearedPendingFigure />
         </Figure>
 
         <p>
-          To settle several at once, filter the Transactions page to Status
-          &ldquo;Pending&rdquo; and use Clear pending. It settles exactly the
-          transactions matching your filters, and the button says how many.
-          Everything outside them stays pending. To settle the whole ledger in
-          one go, use Clear all pending on the Overview instead.
+          To clear several at once, filter the Transactions page to Status
+          Pending and press Clear pending. It clears only what matches your
+          filters, and the button shows how many. To clear everything, use Clear
+          all pending on the Overview.
         </p>
       </Section>
 
       <Section icon={TagsIcon} title="Transactions with several lines">
         <p>
-          A single transaction can split across several wallets and funds. Use
-          Add line in the transaction modal. Each line carries its own wallet,
-          fund, description, direction (in or out), amount, and pending flag.
-          The editor shows a running net total as you go, so you can check what
-          the whole entry comes to.
+          One transaction can span several wallets and funds. Press Add line in
+          Add transaction. Each line has its own wallet, fund, direction, amount
+          and Pending switch. With two or more lines, the transaction gets a
+          description and each line can have its own. Net total shows what the
+          whole transaction comes to.
         </p>
+
         <p>
           The transaction counts as pending if any one of its lines is pending.
         </p>
       </Section>
 
       <Section icon={ListIcon} title="Reading a transaction card">
-        <p>
-          Every entry in a list carries a small icon on the left saying what
-          kind of entry it is.
-        </p>
+        <p>The icon on the left of each transaction shows what kind it is.</p>
 
-        <Figure caption="The icon is the quickest way to tell an income entry from an ordinary one.">
+        <Figure>
           <CardIconLegend />
         </Figure>
 
         <p>
-          The grey line above the description is the entry&apos;s meta line. It
-          names the date, wallet and fund, and reads{" "}
-          <span className="text-foreground font-medium">Multiple</span> in place
-          of a name when the entry&apos;s lines span more than one wallet, or
-          more than one fund. Open the entry to see which.
+          The grey line above the description shows the date, wallet and fund.
+          It reads <span className="text-foreground font-medium">Multiple</span>{" "}
+          when the lines span more than one wallet or fund. Income shows no
+          fund. Open the transaction to see the breakdown.
         </p>
         <p>
-          A description in{" "}
-          <span className="text-foreground font-medium italic">italics</span>{" "}
-          means the transaction is still pending; the meta line spells that out
-          too.
+          A move between wallets or funds shows the amount moved and where it
+          went, like Checking → Cash. Anything else that nets to $0.00, like a
+          refund, shows ± and the amount that went each way.
+        </p>
+        <p>
+          With a wallet or fund filter on, a card shows only the lines that
+          match. With both on, a line has to match both. A move always shows in
+          full. Open a card to see the whole transaction.
+        </p>
+        <p>
+          The Direction filter checks those same matching lines, or every line
+          with no wallet or fund filter on. All in and All out need every line
+          to go that way. Overall in and Overall out go by the total. Any in and
+          Any out need one line going that way, and Has both needs one each way.
+        </p>
+        <p>
+          A wallet or fund you&apos;ve deleted shows as Name (deleted).
+          Transactions that use one show a lock and can&apos;t be edited, only
+          deleted, and only when that leaves the deleted wallet or fund at
+          $0.00.
         </p>
       </Section>
 
-      <Section icon={ArrowLeftRightIcon} title="Moving money between wallets">
+      <Section icon={ChartColumnIcon} title="Analytics">
         <p>
-          There is no separate transfer screen. A transfer is one transaction
-          with two lines that use the{" "}
-          <span className="text-foreground font-medium">same fund</span> and
-          opposite directions: an{" "}
-          <span className="text-foreground font-medium">Out</span> line on the
-          wallet the money leaves, and an{" "}
-          <span className="text-foreground font-medium">In</span> line of the
-          same amount on the wallet it arrives in.
+          Money in and Money out leave out moves and any other transaction that
+          nets to $0.00. Net counts the moves in and out of the wallets and
+          funds you&apos;ve filtered to, so with a filter on it can differ from
+          Money in less Money out.
         </p>
         <p>
-          Keeping both lines on the same fund is what makes it a transfer rather
-          than a spend: your wallet balances change, your fund balances
-          don&apos;t, and the net total of the transaction comes to $0.00.
+          The Cash flow chart uses a log scale by default, so small and large
+          amounts fit on one chart. Switch it to Linear to compare sizes
+          directly. Average adds a rolling average line to each series on the
+          trend charts.
         </p>
         <p>
-          This is also how you empty a wallet you want to delete, since a wallet
-          holding money can&apos;t be deleted.
+          Balance on the Fund trend stops an overspent fund at $0.00, the same
+          as Overview. With a search, fund or wallet filter on, it adds up only
+          the matching transactions, so a fund can dip below $0.00.
+        </p>
+      </Section>
+
+      <Section icon={ArrowLeftRightIcon} title="Moving money">
+        <p>
+          Use <span className="text-foreground font-medium">Move</span> in Add
+          transaction. Pick a wallet and a fund on each side and the amount. To
+          move between wallets, keep the fund the same on both sides. To move
+          between funds, keep the wallet the same. A move changes where the
+          money sits or what it&apos;s for, never the total.
+        </p>
+        <p>This is also how you empty a wallet or fund before deleting it.</p>
+        <p>
+          Edit on a move opens the Move form. If one side has cleared and the
+          other is still pending, it opens as two lines instead, each with its
+          own Pending switch.
         </p>
       </Section>
 
       <Section icon={TriangleAlertIcon} title="Overspending">
         <p>
-          Funds don&apos;t go below $0. When one would, it floors at zero, shows
-          an Overspent badge, and Savings covers the difference.
+          Funds don&apos;t go below $0.00. When one would, it stops at $0.00,
+          shows an Overspent badge, and Savings covers the difference. A badge
+          marked pending means the fund goes below $0.00 once its pending
+          transactions clear.
         </p>
 
-        <Figure caption="Spending ran $42.00 past its budget, so it sits at $0.00 and Savings is $42.00 lighter.">
+        <Figure caption="Dining went $42.00 over, so it shows $0.00 and Savings shows $42.00 less.">
           <OverspentFigure />
         </Figure>
 
         <p>
-          A badge marked &ldquo;pending&rdquo; means the fund is fine today, but
-          goes past zero once its pending transactions clear.
-        </p>
-      </Section>
-
-      <Section icon={PiggyBankIcon} title="Why Savings can go negative">
-        <p>
-          Savings is the buffer of last resort. Every other fund stops at $0.00
-          and shows an Overspent badge, and the shortfall does not vanish. It is
-          taken off Savings. Several overspent funds all come off the same
-          place, so the figure on Savings is your own savings minus everything
-          the other funds went over by.
-        </p>
-        <p>
-          That is why Savings has no Overspent badge of its own, and why it is
-          the one fund that can show a negative balance. A deeply negative
-          Savings means the ledger as a whole has paid out more than it has
-          taken in, not that one particular fund misbehaved.
-        </p>
-        <p>
-          To bring it back: record the income you have not entered yet, or lower
-          the other funds&apos; income shares so less is routed away from
-          Savings in the first place.
+          Every overspent fund&apos;s shortfall comes off Savings, so Savings is
+          the only fund that can go negative and it never shows a badge. A
+          negative Savings means the overspent funds are short by more than
+          Savings holds. Move money to them from other funds, record any income
+          you haven&apos;t entered, or raise Savings&apos; income share.
         </p>
       </Section>
 
       <Section icon={Trash2Icon} title="Deleting wallets and funds">
         <p>
-          A wallet or fund that still holds money, including pending money,
-          can&apos;t be deleted. Move the money elsewhere and clear any pending
-          transactions first.
+          You can delete a wallet or fund only when its balance is $0.00, both
+          cleared and with pending, and it has no income share. An overspent
+          fund shows $0.00 but isn&apos;t there yet, so move money in to cover
+          it. Past transactions stay, marked (deleted).
         </p>
+
         <p>
           Savings can&apos;t be deleted, and you always keep at least one
           wallet.

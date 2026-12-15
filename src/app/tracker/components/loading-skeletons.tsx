@@ -247,29 +247,6 @@ function PaginationSkeleton() {
   );
 }
 
-function AllocationSliderSkeleton() {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="border-border bg-muted/20 h-11 overflow-hidden rounded-md border p-1">
-        <div className="flex h-full gap-1">
-          <LoadingBlock className="h-full w-[34%] rounded-sm" />
-          <LoadingBlock className="h-full w-[22%] rounded-sm" />
-          <LoadingBlock className="h-full w-[18%] rounded-sm" />
-          <LoadingBlock className="h-full flex-1 rounded-sm" />
-        </div>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <LoadingBlock className="size-2.5 shrink-0 rounded-[3px]" />
-            <LoadingBlock className="h-3 w-20 rounded" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function OverviewSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-hidden>
@@ -361,8 +338,7 @@ export function SetupSkeleton() {
           titleWidth="w-16"
           actionWidths={["w-24", "w-20", "w-20"]}
         />
-        <div className="mt-4 flex flex-col gap-4">
-          <AllocationSliderSkeleton />
+        <div className="mt-4">
           <TableSkeleton rows={5} columns={4} includeActions />
         </div>
       </LoadingPanel>
@@ -371,6 +347,13 @@ export function SetupSkeleton() {
         <CardTitleSkeleton titleWidth="w-20" actionWidths={["w-20", "w-28"]} />
         <div className="mt-4">
           <TableSkeleton rows={4} columns={3} includeActions />
+        </div>
+      </LoadingPanel>
+
+      <LoadingPanel>
+        <CardTitleSkeleton titleWidth="w-28" actionWidths={["w-20", "w-20"]} />
+        <div className="mt-4">
+          <TableSkeleton rows={3} columns={3} />
         </div>
       </LoadingPanel>
     </div>
@@ -392,7 +375,14 @@ export function OnboardingSkeleton() {
       <LoadingPanel>
         <CardTitleSkeleton titleWidth="w-16" actionWidths={["w-20"]} />
         <div className="mt-4">
-          <TableSkeleton rows={4} columns={3} includeActions />
+          <TableSkeleton rows={4} columns={2} includeActions />
+        </div>
+      </LoadingPanel>
+
+      <LoadingPanel>
+        <CardTitleSkeleton titleWidth="w-28" />
+        <div className="mt-4">
+          <TableSkeleton rows={3} columns={3} />
         </div>
       </LoadingPanel>
     </div>

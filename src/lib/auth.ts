@@ -1,4 +1,4 @@
-import { currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
+import { auth, currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { isDevTestingEnabled } from "./dev-testing";
 import { testUser } from "./test_user";
@@ -17,6 +17,15 @@ export async function currentUser() {
   }
 
   return await clerkCurrentUser();
+}
+
+/** The caller's Clerk id from the session token, without a call to Clerk. */
+async function currentClerkId() {
+  if (isDevTestingEnabled()) {
+    return testUser.id;
+  }
+
+  return (await auth()).userId;
 }
 
 export const EMAIL_TAKEN_ERROR =
@@ -121,14 +130,31 @@ async function resolveIdentity(
 
 // Every route needs the same two steps: an authenticated caller, and the DB row
 // that caller maps to. Returns the row, or the response to hand straight back.
+function unauthorized() {
+  return {
+    user: null,
+    response: NextResponse.json(
+      { error: "You're signed out. Sign in again." },
+      { status: 401 },
+    ),
+  } as const;
+}
+
 export async function requireUser() {
+  const clerkId = await currentClerkId();
+  if (!clerkId) return unauthorized();
+
+  // A linked row needs no call to Clerk, which rate limits under load.
+  const linked = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.clerkId, clerkId), isNull(users.deletedAt)))
+    .limit(1)
+    .then((rows) => rows[0]);
+  if (linked) return { user: linked, response: null } as const;
+
   const authUser = await currentUser();
-  if (!authUser) {
-    return {
-      user: null,
-      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
-    } as const;
-  }
+  if (!authUser) return unauthorized();
 
   const identity = await resolveIdentity(authUser);
 

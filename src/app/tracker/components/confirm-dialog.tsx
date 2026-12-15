@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ResponsiveModal } from "@/app/tracker/components/responsive-modal";
 
 type ConfirmOptions = {
   title: string;
-  description?: ReactNode;
+  description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   /** Solid-red confirm button + destructive framing for irreversible actions. */
@@ -23,7 +23,6 @@ export function useConfirm() {
     (ConfirmOptions & { open: boolean }) | null
   >(null);
   const resolver = useRef<((value: boolean) => void) | null>(null);
-  const descriptionId = useId();
 
   const confirm = useCallback((opts: ConfirmOptions) => {
     return new Promise<boolean>((resolve) => {
@@ -48,23 +47,20 @@ export function useConfirm() {
         if (!open) settle(false);
       }}
       title={state.title}
-      descriptionId={state.description ? descriptionId : undefined}
-      renderBody={() =>
-        state.description ? (
-          <p id={descriptionId} className="text-muted-foreground text-sm">
-            {state.description}
-          </p>
-        ) : null
-      }
+      description={state.description}
       renderFooter={() => (
         <>
-          <Button variant="outline" onClick={() => settle(false)}>
+          <Button
+            variant="outline"
+            onClick={() => settle(false)}
+            autoFocus={state.destructive}
+          >
             {state.cancelLabel ?? "Cancel"}
           </Button>
           <Button
             variant={state.destructive ? "destructive-solid" : "default"}
             onClick={() => settle(true)}
-            autoFocus
+            autoFocus={!state.destructive}
           >
             {state.confirmLabel ?? "Confirm"}
           </Button>

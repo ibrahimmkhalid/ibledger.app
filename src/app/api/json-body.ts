@@ -1,4 +1,5 @@
 import { BadRequestError } from "@/app/api/query-params";
+import type { IncomeShareRow } from "@/lib/income-shares";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -99,6 +100,17 @@ export function parseObjectArray(input: unknown, name: string): JsonObject[] {
 
     return entry;
   });
+}
+
+export function parseIncomeShareRows(
+  input: unknown,
+  name: string,
+): IncomeShareRow[] {
+  return parseObjectArray(input, name).map((entry) => ({
+    fundId: parseRequiredId(entry.fundId, `fund id in ${name}`),
+    walletId: parseRequiredId(entry.walletId, `wallet id in ${name}`),
+    share: typeof entry.share === "number" ? entry.share : NaN,
+  }));
 }
 
 export function parseRequiredName(input: unknown, name: string): string {

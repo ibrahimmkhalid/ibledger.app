@@ -7,6 +7,8 @@ import {
   inArray,
   isNull,
   lt,
+  max,
+  min,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -22,12 +24,19 @@ import {
   parseIdList,
 } from "@/app/api/query-params";
 import { requireUser } from "@/lib/auth";
+import { clampBalanceSeries } from "@/lib/fund-balances";
 import { FUND_DISPLAY_ORDER } from "@/lib/fund-order";
+import { MONEY_TOLERANCE } from "@/lib/money";
+import {
+  isoDate,
+  periodKey,
+  periodKeysBetween,
+  type GroupBy,
+} from "@/app/api/analytics/periods";
 
 type PendingStatus = "all" | "pending" | "cleared";
 type IncomeFilter = "all" | "income" | "not_income";
 type DirectionFilter = "all" | "in" | "out";
-type GroupBy = "day" | "week" | "month";
 
 type PostingRow = {
   id: number;
@@ -40,6 +49,8 @@ type PostingRow = {
   walletName: string | null;
   fundId: number | null;
   fundName: string | null;
+  /** Its event nets to zero: a move, a reversal, a debt repaid in full. */
+  zeroNet: boolean;
 };
 
 type StartingBalanceRow = {
@@ -106,35 +117,15 @@ function applyAmount(total: ReturnType<typeof emptyMoney>, row: PostingRow) {
     total.cleared += amount;
   }
 
+  total.net += amount;
+
+  // Money that only changed places is neither earned nor spent.
+  if (row.zeroNet) return;
   if (amount >= 0) {
     total.income += amount;
   } else {
     total.spending += Math.abs(amount);
   }
-  total.net += amount;
-}
-
-function isoDate(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function startOfWeek(date: Date) {
-  const next = new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-  );
-  const day = next.getUTCDay();
-  const mondayOffset = day === 0 ? -6 : 1 - day;
-  next.setUTCDate(next.getUTCDate() + mondayOffset);
-  return next;
-}
-
-function periodKey(date: Date, groupBy: GroupBy) {
-  if (groupBy === "day") return isoDate(date);
-  if (groupBy === "week") return isoDate(startOfWeek(date));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(
-    2,
-    "0",
-  )}`;
 }
 
 function periodLabel(key: string, groupBy: GroupBy) {
@@ -281,8 +272,8 @@ export async function GET(request: NextRequest) {
           .where(and(...baseConditions, lt(transactions.occurredAt, startDate)))
       : Promise.resolve([]);
 
-    const [walletRows, fundRows, postingRows, startingRows] = await Promise.all(
-      [
+    const [walletRows, fundRows, postingRows, startingRows, ledgerBounds] =
+      await Promise.all([
         db
           .select({ id: wallets.id, name: wallets.name })
           .from(wallets)
@@ -293,7 +284,6 @@ export async function GET(request: NextRequest) {
             id: funds.id,
             name: funds.name,
             isSavings: funds.isSavings,
-            pullPercentage: funds.pullPercentage,
           })
           .from(funds)
           .where(and(eq(funds.userId, user.id), isNull(funds.deletedAt)))
@@ -310,6 +300,17 @@ export async function GET(request: NextRequest) {
             walletName: wallets.name,
             fundId: transactions.fundId,
             fundName: funds.name,
+            zeroNet: sql<boolean>`(
+              ${transactions.parentId} is not null
+              and abs((
+                select sum(sibling."amount")
+                from "transactions" sibling
+                where sibling."user_id" = ${user.id}
+                  and sibling."parent_id" = ${transactions.parentId}
+                  and sibling."is_posting" = true
+                  and sibling."deleted_at" is null
+              )) < ${MONEY_TOLERANCE}
+            )`,
           })
           .from(transactions)
           .leftJoin(wallets, eq(wallets.id, transactions.walletId))
@@ -317,8 +318,22 @@ export async function GET(request: NextRequest) {
           .where(and(...rangedConditions))
           .orderBy(asc(transactions.occurredAt), asc(transactions.id)),
         startingRowsPromise,
-      ],
-    );
+        // The whole ledger's dates, so a search can't change the Detail sizes.
+        db
+          .select({
+            first: min(transactions.occurredAt),
+            last: max(transactions.occurredAt),
+          })
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.userId, user.id),
+              eq(transactions.isPosting, true),
+              isNull(transactions.deletedAt),
+            ),
+          )
+          .then((rows) => rows[0]),
+      ]);
 
     const walletTotals = new Map<string, ReturnType<typeof emptyMoney>>();
     const fundTotals = new Map<string, ReturnType<typeof emptyMoney>>();
@@ -395,6 +410,23 @@ export async function GET(request: NextRequest) {
       fundPeriodTotals.set(fund.key, fundPeriod);
     }
 
+    // Quiet periods still take a slot, so gaps in time read as gaps.
+    const firstPosting = postingRows[0];
+    const lastPosting = postingRows.at(-1);
+    if (firstPosting && lastPosting) {
+      const keys = periodKeysBetween(
+        startDate ?? new Date(firstPosting.occurredAt),
+        endDate ?? new Date(lastPosting.occurredAt),
+        groupBy,
+      );
+      if (!keys) {
+        throw new BadRequestError(
+          "Too many points to chart. Shorten the range or pick a larger Detail size.",
+        );
+      }
+      for (const key of keys) periods.add(key);
+    }
+
     const sortedPeriods = Array.from(periods).sort();
     const walletTotalsList = walletRows.map((wallet) => ({
       id: wallet.id,
@@ -405,7 +437,6 @@ export async function GET(request: NextRequest) {
       id: fund.id,
       name: fund.name,
       isSavings: fund.isSavings,
-      pullPercentage: fund.pullPercentage,
       ...(fundTotals.get(String(fund.id)) ?? emptyMoney()),
     }));
 
@@ -416,41 +447,83 @@ export async function GET(request: NextRequest) {
     }));
 
     function buildSeries(
-      sourceRows: Array<{ id: number; name: string }>,
+      sourceRows: Array<{ id: number; name: string; isSavings?: boolean }>,
       sourceTotals: Map<string, ReturnType<typeof emptyMoney>>,
       periodSource: Map<string, Map<string, ReturnType<typeof emptyMoney>>>,
       startingSource: Map<string, number>,
     ) {
-      return sourceRows
-        .map((row) => {
-          const key = String(row.id);
-          const totals = sourceTotals.get(key) ?? emptyMoney();
-          const periodMap = periodSource.get(key) ?? new Map();
-          const startingValue = startingSource.get(key) ?? 0;
-          let cumulative = 0;
-          return {
-            id: row.id,
-            name: row.name,
-            total: totals.net,
-            spending: totals.spending,
-            income: totals.income,
-            points: sortedPeriods.map((period) => {
-              const total = periodMap.get(period) ?? emptyMoney();
-              cumulative += total.net;
-              return {
-                period,
-                label: periodLabel(period, groupBy),
-                value: total.net,
-                cumulative,
-                raw: startingValue + cumulative,
-              };
-            }),
-          };
-        })
-        .filter((series) =>
-          series.points.some((point) => point.value !== 0 || point.raw !== 0),
+      return sourceRows.map((row) => {
+        const key = String(row.id);
+        const totals = sourceTotals.get(key) ?? emptyMoney();
+        const periodMap = periodSource.get(key) ?? new Map();
+        const startingValue = startingSource.get(key) ?? 0;
+        let cumulative = 0;
+        return {
+          id: row.id,
+          name: row.name,
+          isSavings: row.isSavings ?? false,
+          total: totals.net,
+          spending: totals.spending,
+          income: totals.income,
+          points: sortedPeriods.map((period) => {
+            const total = periodMap.get(period) ?? emptyMoney();
+            cumulative += total.net;
+            return {
+              period,
+              label: periodLabel(period, groupBy),
+              value: total.net,
+              cumulative,
+              raw: startingValue + cumulative,
+            };
+          }),
+        };
+      });
+    }
+
+    // Drops series with nothing to draw and puts the largest first.
+    function plotted(series: ReturnType<typeof buildSeries>) {
+      return series
+        .filter((s) =>
+          s.points.some((point) => point.value !== 0 || point.raw !== 0),
         )
         .sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+    }
+
+    const fundSeries = buildSeries(
+      fundRows,
+      fundTotals,
+      fundPeriodTotals,
+      fundStartingBalances,
+    );
+    // Only an unfiltered ledger has whole fund balances to clamp.
+    const unfiltered =
+      fundIds.length === 0 &&
+      walletIds.length === 0 &&
+      incomeFilter === "all" &&
+      direction === "all" &&
+      minAmount === null &&
+      maxAmount === null &&
+      search === "" &&
+      pendingStatus !== "pending";
+    if (unfiltered) {
+      // Deleted funds still affect past Savings balances, but stay off the chart.
+      const deletedKeys = new Set([
+        ...fundStartingBalances.keys(),
+        ...fundPeriodTotals.keys(),
+      ]);
+      deletedKeys.delete("unassigned");
+      for (const fund of fundRows) deletedKeys.delete(String(fund.id));
+
+      const deletedSeries = Array.from(deletedKeys, (key) => {
+        const totals = fundPeriodTotals.get(key);
+        let balance = fundStartingBalances.get(key) ?? 0;
+        const points = sortedPeriods.map((period) => {
+          balance += totals?.get(period)?.net ?? 0;
+          return { raw: balance };
+        });
+        return { isSavings: false, points };
+      });
+      clampBalanceSeries([...fundSeries, ...deletedSeries]);
     }
 
     const byFundSpending = fundTotalsList
@@ -482,23 +555,20 @@ export async function GET(request: NextRequest) {
       range: {
         startDate: startDate ? isoDate(startDate) : null,
         endDate: endDate ? isoDate(endDate) : null,
-        firstTransactionAt: postingRows[0]?.occurredAt ?? null,
-        lastTransactionAt: postingRows.at(-1)?.occurredAt ?? null,
+        ledgerFirstAt: ledgerBounds?.first ?? null,
+        ledgerLastAt: ledgerBounds?.last ?? null,
       },
       summary,
       timeSeries,
-      walletSeries: buildSeries(
-        walletRows,
-        walletTotals,
-        walletPeriodTotals,
-        walletStartingBalances,
+      walletSeries: plotted(
+        buildSeries(
+          walletRows,
+          walletTotals,
+          walletPeriodTotals,
+          walletStartingBalances,
+        ),
       ),
-      fundSeries: buildSeries(
-        fundRows,
-        fundTotals,
-        fundPeriodTotals,
-        fundStartingBalances,
-      ),
+      fundSeries: plotted(fundSeries),
       categorizedSpending: byFundSpending,
       walletSpending: byWalletSpending,
     });

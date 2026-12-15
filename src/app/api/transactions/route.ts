@@ -3,19 +3,26 @@ import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
 import { funds, transactions, wallets } from "@/db/schema";
-import { parseRequestJsonObject } from "@/app/api/json-body";
+import {
+  parseIncomeShareRows,
+  parseRequestJsonObject,
+} from "@/app/api/json-body";
 import { BadRequestError, parseIntegerParam } from "@/app/api/query-params";
 import {
   parseCreateTransactionLines,
   parseOccurredAt,
 } from "@/app/api/transactions/validation";
+import { assertLiveEntries } from "@/app/api/transactions/live-entries";
 import { buildEventFilters } from "@/app/api/transactions/event-filters";
+import { lockUserFunds, readIncomeShares } from "@/db/income-shares";
 import { requireUser } from "@/lib/auth";
-import { FUND_DISPLAY_ORDER } from "@/lib/fund-order";
 import {
-  FUND_SHARE_SUM_ERROR,
-  fundSharesExceedHundred,
-} from "@/lib/fund-shares";
+  isIncomeAmount,
+  rowsEqual,
+  sortRows,
+  splitIncome,
+  totalShare,
+} from "@/lib/income-shares";
 
 export async function GET(request: NextRequest) {
   try {
@@ -67,8 +74,11 @@ export async function GET(request: NextRequest) {
     const totalCount = Number(countRow?.value ?? 0);
     const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
 
-    if (totalPages > 0 && page >= totalPages) {
-      return NextResponse.json({ error: "Invalid page" }, { status: 400 });
+    if (page > 0 && page >= totalPages) {
+      return NextResponse.json(
+        { error: "Invalid page", field: "page" },
+        { status: 400 },
+      );
     }
 
     const parentEventIds = events.filter((e) => !e.isPosting).map((e) => e.id);
@@ -156,87 +166,38 @@ export async function POST(request: NextRequest) {
     const type = body.type ? String(body.type) : "expense";
 
     if (type === "income") {
-      const walletId = Number(body.walletId);
-      const amount = Number(body.amount);
+      const amount = body.amount;
 
-      if (!walletId || Number.isNaN(walletId)) {
+      if (!isIncomeAmount(amount)) {
         return NextResponse.json(
-          { error: "Missing walletId" },
+          { error: "Enter income between $0.01 and $9,999,999,999,999.99" },
           { status: 400 },
         );
       }
-
-      if (!amount || Number.isNaN(amount) || amount <= 0) {
-        return NextResponse.json(
-          { error: "Income amount must be > 0" },
-          { status: 400 },
-        );
-      }
-
-      const [userFunds, ownedWallet] = await Promise.all([
-        db
-          .select({
-            id: funds.id,
-            isSavings: funds.isSavings,
-            pullPercentage: funds.pullPercentage,
-          })
-          .from(funds)
-          .where(and(eq(funds.userId, user.id), isNull(funds.deletedAt)))
-          .orderBy(...FUND_DISPLAY_ORDER),
-        db
-          .select({ id: wallets.id })
-          .from(wallets)
-          .where(
-            and(
-              eq(wallets.id, walletId),
-              eq(wallets.userId, user.id),
-              isNull(wallets.deletedAt),
-            ),
-          )
-          .limit(1)
-          .then((res) => res[0]),
-      ]);
-
-      if (!ownedWallet) {
-        return NextResponse.json(
-          { error: "Wallet not found" },
-          { status: 404 },
-        );
-      }
-
-      const savingsFundId = userFunds.find((f) => Boolean(f.isSavings))?.id;
-
-      if (!savingsFundId) {
-        return NextResponse.json(
-          {
-            error: "Missing savings fund. Call POST /api/bootstrap first.",
-          },
-          { status: 400 },
-        );
-      }
-
-      const normalizedPulls = userFunds
-        .filter((f) => !f.isSavings)
-        .map((f) => ({
-          destFundId: f.id,
-          percentage: Number(f.pullPercentage ?? 0),
-        }))
-        .filter((p) => p.percentage > 0);
-
-      const pullSum = normalizedPulls.reduce(
-        (acc: number, p: { destFundId: number; percentage: number }) =>
-          acc + p.percentage,
-        0,
-      );
-
-      if (fundSharesExceedHundred(pullSum)) {
-        return NextResponse.json(
-          { error: FUND_SHARE_SUM_ERROR },
-          { status: 400 },
-        );
-      }
+      // The split the caller previewed; any other split is refused.
+      const previewed = sortRows(parseIncomeShareRows(body.shares, "shares"));
 
       const eventId = await db.transaction(async (tx) => {
+        // Under the lock, no row can point at an entry deleted mid-request.
+        await lockUserFunds(tx, user.id);
+        const rows = await readIncomeShares(tx, user.id);
+
+        if (rows.length === 0) {
+          throw new BadRequestError(
+            "Set your income shares on the Setup page first.",
+          );
+        }
+        if (!rowsEqual(previewed, rows)) {
+          throw new BadRequestError(
+            "Income shares changed. Check the split and save again.",
+            "shares",
+          );
+        }
+        await assertLiveEntries(tx, user.id, rows);
+        if (totalShare(rows) !== 100) {
+          throw new Error("Income shares don't add up to 100%");
+        }
+
         const parent = await tx
           .insert(transactions)
           .values({
@@ -258,44 +219,25 @@ export async function POST(request: NextRequest) {
           throw new Error("Failed to create event");
         }
 
-        let allocatedTotal = 0;
-        const postingRows: Array<typeof transactions.$inferInsert> = [];
+        const amounts = splitIncome(
+          amount,
+          rows.map((row) => row.share),
+        );
 
-        for (const pull of normalizedPulls) {
-          const allocated = (amount * pull.percentage) / 100;
-          allocatedTotal += allocated;
-          postingRows.push({
+        await tx.insert(transactions).values(
+          rows.map((row, i) => ({
             userId: user.id,
             parentId: parent.id,
             occurredAt,
             description: null,
             isPosting: true,
             isPending: eventIsPending,
-            incomePull: pull.percentage,
-            walletId,
-            fundId: pull.destFundId,
-            amount: allocated,
-          });
-        }
-
-        // A full 100% split leaves savings nothing. A zero-amount child fails
-        // isIncomeLike() and makes the event uneditable, so omit it.
-        if (pullSum < 100) {
-          postingRows.push({
-            userId: user.id,
-            parentId: parent.id,
-            occurredAt,
-            description: null,
-            isPosting: true,
-            isPending: eventIsPending,
-            incomePull: 100 - pullSum,
-            walletId,
-            fundId: savingsFundId,
-            amount: amount - allocatedTotal,
-          });
-        }
-
-        await tx.insert(transactions).values(postingRows);
+            incomePull: row.share,
+            walletId: row.walletId,
+            fundId: row.fundId,
+            amount: amounts[i],
+          })),
+        );
 
         return parent.id;
       });
@@ -308,88 +250,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing lines" }, { status: 400 });
     }
 
-    const neededWalletIds = Array.from(
-      new Set(lines.map((l) => l.walletId).filter((id): id is number => !!id)),
-    );
-    const neededFundIds = Array.from(
-      new Set(lines.map((l) => l.fundId).filter((id): id is number => !!id)),
-    );
-
-    const [ownedWallets, fundRows] = await Promise.all([
-      neededWalletIds.length === 0
-        ? Promise.resolve([])
-        : db
-            .select({ id: wallets.id })
-            .from(wallets)
-            .where(
-              and(
-                eq(wallets.userId, user.id),
-                inArray(wallets.id, neededWalletIds),
-                isNull(wallets.deletedAt),
-              ),
-            ),
-      neededFundIds.length === 0
-        ? Promise.resolve([])
-        : db
-            .select({ id: funds.id })
-            .from(funds)
-            .where(
-              and(
-                eq(funds.userId, user.id),
-                inArray(funds.id, neededFundIds),
-                isNull(funds.deletedAt),
-              ),
-            ),
-    ]);
-
-    if (neededWalletIds.length > 0) {
-      if (ownedWallets.length !== neededWalletIds.length) {
-        return NextResponse.json(
-          { error: "One or more wallets not found" },
-          { status: 400 },
-        );
-      }
-    }
-
-    if (fundRows.length !== neededFundIds.length) {
-      return NextResponse.json(
-        { error: "One or more funds not found" },
-        { status: 400 },
-      );
-    }
-
-    // If this is a single-line event, store it as a posting-only event
-    // (no child rows) to reduce inserts.
-    if (lines.length === 1) {
-      const line = lines[0];
-      const posting = await db
-        .insert(transactions)
-        .values({
-          userId: user.id,
-          parentId: null,
-          occurredAt,
-          description,
-          isPosting: true,
-          isPending: line.isPending,
-          incomePull: null,
-          walletId: line.walletId ?? null,
-          fundId: line.fundId ?? null,
-          amount: line.amount,
-        })
-        .returning()
-        .then((res) => res[0]);
-
-      if (!posting) {
-        return NextResponse.json(
-          { error: "Failed to create event" },
-          { status: 500 },
-        );
-      }
-
-      return NextResponse.json({ eventId: posting.id });
-    }
-
     const eventId = await db.transaction(async (tx) => {
+      await lockUserFunds(tx, user.id);
+      await assertLiveEntries(tx, user.id, lines);
+
+      if (lines.length === 1) {
+        const [posting] = await tx
+          .insert(transactions)
+          .values({
+            userId: user.id,
+            occurredAt,
+            description,
+            isPosting: true,
+            isPending: lines[0].isPending,
+            walletId: lines[0].walletId,
+            fundId: lines[0].fundId,
+            amount: lines[0].amount,
+          })
+          .returning({ id: transactions.id });
+        return posting.id;
+      }
+
       const parent = await tx
         .insert(transactions)
         .values({
@@ -398,7 +279,7 @@ export async function POST(request: NextRequest) {
           occurredAt,
           description,
           isPosting: false,
-          isPending: eventIsPending,
+          isPending: lines.some((line) => line.isPending),
           incomePull: null,
           fundId: null,
           walletId: null,
@@ -432,7 +313,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ eventId });
   } catch (error) {
     if (error instanceof BadRequestError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: error.message, field: error.field },
+        { status: 400 },
+      );
     }
 
     const message =

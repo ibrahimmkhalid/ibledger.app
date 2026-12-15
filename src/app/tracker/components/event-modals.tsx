@@ -3,8 +3,10 @@
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 
-import { isIncomeLike } from "@/app/tracker/lib/events";
+import { isIncomeLike, usesDeletedEntry } from "@/app/tracker/lib/events";
 import type { Fund, TransactionEvent, Wallet } from "@/app/tracker/types";
+import type { EntryDefaults } from "@/lib/entry-defaults";
+import type { IncomeShareRow } from "@/lib/income-shares";
 
 const TransactionModal = dynamic(
   () =>
@@ -25,6 +27,8 @@ const IncomeModal = dynamic(
 export function EventModals(args: {
   wallets: Wallet[];
   funds: Fund[];
+  incomeShares: IncomeShareRow[];
+  entryDefaults: EntryDefaults | undefined;
   /** Changes on every opening; remounts the modals so their forms start fresh. */
   modalKey: number;
   createTransactionOpen: boolean;
@@ -38,6 +42,8 @@ export function EventModals(args: {
   const {
     wallets,
     funds,
+    incomeShares,
+    entryDefaults,
     modalKey,
     createTransactionOpen,
     onCreateTransactionOpenChange,
@@ -49,6 +55,9 @@ export function EventModals(args: {
   } = args;
 
   const detailsIsIncome = detailsEvent ? isIncomeLike(detailsEvent) : false;
+  const detailsLocked = detailsEvent
+    ? usesDeletedEntry(detailsEvent, { wallets, funds })
+    : false;
 
   const closeDetails = (open: boolean) => {
     if (!open) onDetailsEventChange(null);
@@ -68,8 +77,9 @@ export function EventModals(args: {
         onOpenChange={onCreateTransactionOpenChange}
         wallets={wallets}
         funds={funds}
+        defaults={entryDefaults}
         onSaved={async () => {
-          toast.success("Transaction saved");
+          toast.success("Transaction added");
           await onSaved();
         }}
       />
@@ -78,9 +88,12 @@ export function EventModals(args: {
         key={`create-income-${modalKey}`}
         open={createIncomeOpen}
         onOpenChange={onCreateIncomeOpenChange}
+        onSharesChanged={onSaved}
+        incomeShares={incomeShares}
         wallets={wallets}
+        funds={funds}
         onSaved={async () => {
-          toast.success("Income saved");
+          toast.success("Income added");
           await onSaved();
         }}
       />
@@ -92,7 +105,8 @@ export function EventModals(args: {
         wallets={wallets}
         funds={funds}
         initialEvent={detailsEvent}
-        onSaved={() => afterDetails("Transaction updated")}
+        locked={detailsLocked}
+        onSaved={() => afterDetails("Transaction saved")}
         onDeleted={() => afterDetails("Transaction deleted")}
       />
 
@@ -100,9 +114,12 @@ export function EventModals(args: {
         key={`details-income-${modalKey}`}
         open={Boolean(detailsEvent) && detailsIsIncome}
         onOpenChange={closeDetails}
+        incomeShares={incomeShares}
         wallets={wallets}
+        funds={funds}
         initialEvent={detailsEvent}
-        onSaved={() => afterDetails("Income updated")}
+        locked={detailsLocked}
+        onSaved={() => afterDetails("Income saved")}
         onDeleted={() => afterDetails("Income deleted")}
       />
     </>

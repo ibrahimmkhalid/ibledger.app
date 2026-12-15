@@ -2,7 +2,9 @@
 
 import { CoinsIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 
+import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
 import { Button } from "@/components/ui/button";
+import type { IncomeShareRow } from "@/lib/income-shares";
 import { cn } from "@/lib/utils";
 
 /** The Refresh / Add transaction / Add income trio in both page headers. */
@@ -11,6 +13,7 @@ export function TrackerActions(props: {
   refreshing?: boolean;
   onAddTransaction: () => void;
   onAddIncome: () => void;
+  incomeShares: IncomeShareRow[] | undefined;
   disabled?: boolean;
 }) {
   return (
@@ -19,24 +22,44 @@ export function TrackerActions(props: {
         variant="outline"
         onClick={props.onRefresh}
         disabled={props.disabled || props.refreshing}
+        aria-label="Refresh"
       >
         <RefreshCwIcon className={cn(props.refreshing && "animate-spin")} />
-        Refresh
+        <span className="hidden sm:inline">Refresh</span>
       </Button>
-      <Button onClick={props.onAddTransaction} disabled={props.disabled}>
+      {/* Phones have the floating button instead. */}
+      <Button
+        onClick={props.onAddTransaction}
+        disabled={props.disabled}
+        className="hidden sm:inline-flex"
+      >
         <PlusIcon />
         Add transaction
       </Button>
-      <Button
-        variant="outline"
-        onClick={props.onAddIncome}
-        disabled={props.disabled}
-      >
-        {/* Same icon the cards give an income entry, so the button and the
-            row it produces read as the same thing. */}
-        <CoinsIcon />
-        Add income
-      </Button>
+      {props.incomeShares?.length ? (
+        <Button
+          variant="outline"
+          onClick={props.onAddIncome}
+          disabled={props.disabled}
+        >
+          <CoinsIcon />
+          Add income
+        </Button>
+      ) : (
+        <UnavailableActionButton
+          variant="outline"
+          size="default"
+          label="Add income"
+          reason={
+            props.incomeShares
+              ? "Set your income shares on the Setup page first."
+              : "Couldn't load income shares. Refresh to try again."
+          }
+        >
+          <CoinsIcon />
+          Add income
+        </UnavailableActionButton>
+      )}
     </div>
   );
 }

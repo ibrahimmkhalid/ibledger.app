@@ -48,32 +48,67 @@ Some shapes worth recognising:
   signs, different wallets. Wallet balances move, fund balances don't, the
   event nets to zero.
 - **Income** is one event whose children each carry a non-null `incomePull`,
-  the fund's share percentage at the moment it was recorded. All children are
-  positive and land in a single wallet. `isIncomeLike()` in
+  the share of the fund and wallet pair at the moment it was recorded.
+  Children can land in different wallets, and each is zero or positive: small
+  amounts can split to $0.00 postings. `isIncomeLike()` in
   `src/app/tracker/lib/events.ts` is the canonical test.
 - **Pending** (`isPending`) means recorded but not yet cleared. Balances are
   computed both ways: cleared-only, and cleared-plus-pending.
 
 ### Income shares
 
-`funds.pullPercentage`, called "Income share" everywhere in the UI and never
-by its column name, decides how an income event splits across funds. Shares are
-capped at 100% in total. The cap is enforced under a per-user Postgres
-advisory lock (`FUND_LOCK_NAMESPACE`), because two concurrent writes would
-otherwise each validate against the same pre-update state and together commit
-an over-100% total.
+`income_shares` decides how an income event splits. Each row is one fund and
+wallet pair with a share: a percentage above 0, at most 100, in steps of 0.5.
+A pair gets income exactly when it has a row, so a new fund or wallet gets
+none until the user gives it a share. Any pair can hold a share: a fund can
+split across wallets and a wallet can take several funds.
+
+Row order is fund id, then wallet id. Every read sorts by it, the Setup and
+onboarding editors keep their draft in it, and the income split uses it to
+break ties.
+
+The shares always total exactly 100%. `PUT /api/income-shares` replaces all of
+a user's rows in one transaction under a per-user Postgres advisory lock
+(`FUND_LOCK_NAMESPACE`). Fund and wallet deletes take the same lock and refuse
+an entry that still has a row, so a delete can't race a save, and a row never
+points at a deleted entry.
+
+Income splits in whole cents, in `splitIncome()` in `src/lib/income-shares.ts`.
+The amount becomes integer cents, every posting but one gets its share of
+those cents rounded down, and the leftover posting takes the rest. The
+leftover is the row with the largest share, the first in row order on a tie.
+The postings always add up to the amount typed. Add income sends the rows it
+previewed as `shares`, and the route refuses the save when they no longer
+match the saved rows under the lock, so income never lands on a split the
+user didn't see. Editing an income event's amount runs the same split over
+its existing postings, each with its own `incomePull`, so a later change to
+the shares never rewrites past income. An edit that keeps the amount keeps
+the postings as they are.
 
 ### The savings fund
 
-Exactly one fund per user carries `isSavings`. It is the leftover bucket, and
-it absorbs overspending: for display, non-savings funds clamp at zero and
-every deficit is subtracted from savings, which may go negative.
+Exactly one fund per user carries `isSavings`. It gets income only through its
+own rows in `income_shares`, like any other fund, but it absorbs overspending:
+for display, non-savings funds clamp at zero and every deficit is subtracted
+from savings, which may go negative.
 `applySavingsDeficitClamp()` does this and is total-preserving:
 `sum(clamped) === sum(raw)`. It also returns the unclamped figures, because
 the delete guards and overspent badges need the real numbers.
+`clampBalanceSeries()` runs it at each period of the Analytics fund trend,
+but only with no filter on, since a filtered series isn't a whole balance.
 
 Savings sorts last in every list. `FUND_DISPLAY_ORDER` is the one ordering;
 spread it into a query rather than writing an `orderBy` by hand.
+
+### Entry defaults
+
+New transactions start on the wallet and fund the user used most in
+single-line entries over the last 90 days, so income, moves and splits don't
+count. `getEntryDefaults()` in `src/db/entry-defaults.ts` caches the pair on
+`users` and recomputes it on read once it is 30 days old or names a deleted
+entry, so wallet and fund deletes never touch it. Future-dated entries don't
+count. Until a live wallet and a live fund both have entries to count, it
+falls back to the first wallet and fund and caches nothing.
 
 ## Invariants
 
@@ -86,10 +121,18 @@ Break one of these and the ledger is lying:
    rather than return numbers it can't reconcile; the route turns that into a 500. A ledger that silently totals wrong is worse than one that errors.
 3. **Every query filters on `userId`.** There is no row-level security. A
    missing filter is one user reading another's ledger.
-4. **`requireUser()` is the only auth door.** Nine of ten API routes use it.
+4. **`requireUser()` is the only auth door.** Eleven of twelve API routes use it.
    `/api/bootstrap` is the deliberate exception, since it is what creates the
-   user row.
-5. **Fund shares total at most 100%,** validated under the advisory lock.
+   user row. The middleware also answers a signed-out `/api` call with a
+   JSON 401 before any route runs.
+5. **Income shares total exactly 100%,** validated under the advisory lock,
+   and an entry with a row can't be deleted.
+6. **A deleted wallet or fund holds no money,** cleared or with pending.
+   Overview leaves deleted entries out, so one holding money breaks the
+   first invariant on screen. Creates and edits check the original and new
+   entries under the same lock as deletion. The delete guards check both figures, and
+   `deletedEntryHoldsMoney()` in `src/db/balances.ts` rolls back a delete,
+   clear or undo that would leave money behind.
 
 ## Money is a float
 
@@ -104,6 +147,9 @@ not money. `holdsMoney` fails closed on NaN and Infinity, so a broken balance
 computation blocks a destructive action rather than reading as "holds
 nothing". Float dust is load-bearing in a few other places too:
 `nullif(sum, 0)`, `walletDelta !== 0`.
+
+Income splits in whole cents, so new income postings carry no fractions of a
+cent. Older fund splits still do.
 
 This is an accepted tradeoff, not an oversight. **The migration target is
 integer cents**, stored as an integer and converted at the API boundary, so the
@@ -187,7 +233,7 @@ There is no test database and no end-to-end suite. The gate is
 request to `main`.
 
 `bun run test` is Vitest over the pure arithmetic: the balance clamp, the
-dust tolerance, the share validators, the event display math, the currency
+dust tolerance, the income share functions, the event display math, the currency
 formatters, the amount input masking. That is the code with no type-level
 protection and the most room for a float bug.
 
@@ -241,12 +287,18 @@ semantics don't change, at the cost of staleness between refreshes. A rollup
 table updated transactionally is the better long-term ledger design and the
 much larger change.
 
+**Amount filters ignore the wallet and fund filters.** Under a wallet or fund
+filter, a multi-line card shows only the lines that match
+(`scopeToEntries()`), but Minimum and Maximum still compare the event's full
+amount on the server, so a $1000 paycheck shows as its $200 share yet passes
+a $500 minimum.
+
 **`textSearchSql` is defined twice**, in `src/app/api/analytics/route.ts` and
 `src/app/api/transactions/event-filters.ts`. Same knowledge in two places, so
 the two search behaviours can drift apart.
 
-**No test database.** Route handlers, the SQL in `src/db/balances.ts`, and
-every ownership check are covered by nothing but typecheck and manual use.
+**No test database.** Transaction write tests use a mock Drizzle client.
+The SQL in `src/db/balances.ts` still depends on manual verification.
 
 **Tracker pages fetch themselves on mount.** All four nav pages are `"use client"` and
 call `apiJson` from an effect, which costs a round trip per navigation and a

@@ -1,3 +1,4 @@
+import { MAX_CENTS_DIGITS } from "@/lib/money";
 import { fmtAmount } from "@/app/tracker/lib/format";
 
 // An empty amount renders as an empty field, not "$0.00". Wire this through
@@ -9,10 +10,6 @@ export function formatCentsToDisplay(cents: number | string): string {
   if (!Number.isFinite(n)) return "";
   return fmtAmount(n / 100, "plain");
 }
-
-// The most digits of cents a double holds exactly; at 16 an entry silently
-// rounds. The ceiling is $9,999,999,999,999.99.
-const MAX_CENTS_DIGITS = 15;
 
 export function parseInputAsCents(value: string): string {
   const cleaned = value.replace(/[^0-9]/g, "");

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { applySavingsDeficitClamp } from "@/lib/fund-balances";
+import {
+  applySavingsDeficitClamp,
+  clampBalanceSeries,
+} from "@/lib/fund-balances";
 
 const fund = (isSavings: boolean, balance: number, withPending = balance) => ({
   isSavings,
@@ -65,5 +68,17 @@ describe("applySavingsDeficitClamp", () => {
     expect(() =>
       applySavingsDeficitClamp([fund(true, 10), fund(true, 10)]),
     ).toThrow("found 2");
+  });
+});
+
+describe("clampBalanceSeries", () => {
+  it("clamps each period on its own", () => {
+    const fun = { isSavings: false, points: [{ raw: 5 }, { raw: -4 }] };
+    const savings = { isSavings: true, points: [{ raw: 100 }, { raw: 100 }] };
+
+    clampBalanceSeries([fun, savings]);
+
+    expect(fun.points.map((p) => p.raw)).toEqual([5, 0]);
+    expect(savings.points.map((p) => p.raw)).toEqual([100, 96]);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -39,7 +40,14 @@ import { useConfirm } from "@/app/tracker/components/confirm-dialog";
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
+import { fetchEntryOptions } from "@/app/tracker/lib/entry-options";
+import { markDeletedEntries, usesDeletedEntry } from "@/app/tracker/lib/events";
 import { fmtAmount } from "@/app/tracker/lib/format";
+import {
+  refreshOnUndo,
+  toastCleared,
+  type ClearPendingResponse,
+} from "@/app/tracker/lib/pending";
 import { CircleCheckIcon } from "lucide-react";
 import type {
   EventsResponse,
@@ -48,28 +56,48 @@ import type {
   TransactionEvent,
   Wallet,
 } from "@/app/tracker/types";
+import type { EntryDefaults } from "@/lib/entry-defaults";
+import type { IncomeShareRow } from "@/lib/income-shares";
 
 type OverviewResponse = OverviewTotals & EventsResponse;
+
+// Padding widens the tap area; the negative margins keep the row's size.
+const entryLinkClass =
+  "-mx-2 -my-2.5 inline-block px-2 py-2.5 whitespace-normal hover:underline";
+
+// Phones stack the pending delta under the balance so the table fits.
+function BalanceCell(args: { cleared: number; withPending: number }) {
+  return (
+    <TableCell className="text-right text-sm tabular-nums">
+      <div className="flex flex-col items-end sm:block">
+        <ClearedWithPending
+          cleared={args.cleared}
+          withPending={args.withPending}
+        />
+      </div>
+    </TableCell>
+  );
+}
 
 function overspentBadge(args: { raw: number; label?: string }) {
   const raw = Number(args.raw);
   if (!Number.isFinite(raw) || raw >= 0) return null;
+  const reason = `${
+    args.label ? "Goes below $0.00 once pending clears" : "Below $0.00"
+  }. Savings covers the difference.`;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {/* A button so keyboard users can focus it to open the tooltip. */}
+        {/* A button so keyboard and touch users can reach the reason. */}
         <button
           type="button"
+          onClick={() => toast.info(reason)}
           className="text-2xs bg-destructive/10 text-destructive focus-visible:ring-ring inline-flex cursor-help items-center rounded-full px-2 py-0.5 font-semibold focus-visible:ring-2 focus-visible:outline-none"
         >
           Overspent{args.label ? ` (${args.label})` : ""} {fmtAmount(-raw)}
         </button>
       </TooltipTrigger>
-      <TooltipContent>
-        This fund went below $0
-        {args.label ? " once pending clears" : ""}; Savings covers the
-        difference.
-      </TooltipContent>
+      <TooltipContent>{reason}</TooltipContent>
     </Tooltip>
   );
 }
@@ -85,6 +113,8 @@ export default function TrackerPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [events, setEvents] = useState<TransactionEvent[]>([]);
+  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>();
+  const [entryDefaults, setEntryDefaults] = useState<EntryDefaults>();
 
   const [createTransactionOpen, setCreateTransactionOpen] = useState(false);
   const [createIncomeOpen, setCreateIncomeOpen] = useState(false);
@@ -123,14 +153,17 @@ export default function TrackerPage() {
           return;
         }
 
-        const overview = await apiJson<OverviewResponse>(
-          "/api/tracker/overview",
-        );
+        const [overview, options] = await Promise.all([
+          apiJson<OverviewResponse>("/api/tracker/overview"),
+          fetchEntryOptions(),
+        ]);
 
         setWallets(overview.wallets);
         setFunds(overview.funds);
         setTotals(overview);
         setEvents(overview.events);
+        setIncomeShares(options.incomeShares);
+        setEntryDefaults(options.entryDefaults);
       } catch (e) {
         toast.error(
           e instanceof Error
@@ -154,24 +187,19 @@ export default function TrackerPage() {
     const noun = pendingEventCount === 1 ? "transaction" : "transactions";
     const ok = await confirm({
       title: `Clear all ${pendingEventCount.toLocaleString()} pending ${noun}?`,
-      description: `${pendingEventCount === 1 ? "It folds" : "They fold"} into your cleared balance right away.`,
       confirmLabel: "Clear all pending",
     });
     if (!ok) return;
 
     try {
-      const { cleared } = await apiJson<{ cleared: number }>(
-        "/api/transactions/clear-pending",
+      const res = await apiJson<ClearPendingResponse>(
+        `/api/transactions/clear-pending?expectedCount=${pendingEventCount}`,
         { method: "POST" },
       );
       await refresh();
-      toast.success(
-        `Cleared ${cleared.toLocaleString()} pending ${
-          cleared === 1 ? "transaction" : "transactions"
-        }`,
-      );
+      toastCleared(res);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to clear pending");
+      toast.error(e instanceof Error ? e.message : "Couldn't clear pending");
     }
   }, [confirm, pendingEventCount, refresh]);
 
@@ -192,7 +220,10 @@ export default function TrackerPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div
+      ref={refreshOnUndo(() => void refresh())}
+      className="flex flex-col gap-6"
+    >
       {confirmDialog}
       <AddTransactionFab onClick={openCreateTransaction} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -202,12 +233,15 @@ export default function TrackerPage() {
           refreshing={refreshing}
           onAddTransaction={openCreateTransaction}
           onAddIncome={openCreateIncome}
+          incomeShares={incomeShares}
         />
       </div>
 
       <EventModals
         wallets={wallets}
         funds={funds}
+        incomeShares={incomeShares ?? []}
+        entryDefaults={entryDefaults}
         modalKey={modalKey}
         createTransactionOpen={createTransactionOpen}
         onCreateTransactionOpenChange={setCreateTransactionOpen}
@@ -271,13 +305,18 @@ export default function TrackerPage() {
               <TableBody>
                 {wallets.map((w) => (
                   <TableRow key={w.id}>
-                    <TableCell>{w.name}</TableCell>
-                    <TableCell className="text-right text-sm tabular-nums">
-                      <ClearedWithPending
-                        cleared={w.balance}
-                        withPending={w.balanceWithPending}
-                      />
+                    <TableCell>
+                      <Link
+                        href={`/tracker/transactions?walletIds=${w.id}`}
+                        className={entryLinkClass}
+                      >
+                        {w.name}
+                      </Link>
                     </TableCell>
+                    <BalanceCell
+                      cleared={w.balance}
+                      withPending={w.balanceWithPending}
+                    />
                   </TableRow>
                 ))}
               </TableBody>
@@ -302,7 +341,12 @@ export default function TrackerPage() {
                   <TableRow key={f.id}>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span>{f.name}</span>
+                        <Link
+                          href={`/tracker/transactions?fundIds=${f.id}`}
+                          className={entryLinkClass}
+                        >
+                          {f.name}
+                        </Link>
                         {!f.isSavings &&
                           (overspentBadge({
                             raw: Number(f.rawBalance ?? f.balance),
@@ -315,12 +359,10 @@ export default function TrackerPage() {
                             }))}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right text-sm tabular-nums">
-                      <ClearedWithPending
-                        cleared={f.balance}
-                        withPending={f.balanceWithPending}
-                      />
-                    </TableCell>
+                    <BalanceCell
+                      cleared={f.balance}
+                      withPending={f.balanceWithPending}
+                    />
                   </TableRow>
                 ))}
               </TableBody>
@@ -333,28 +375,27 @@ export default function TrackerPage() {
         <CardHeader>
           <CardTitle>Recent transactions</CardTitle>
           <CardAction>
-            <Button
-              variant="outline"
-              onClick={() => router.push("/tracker/transactions")}
-            >
-              View all
+            <Button variant="outline" asChild>
+              <Link href="/tracker/transactions">View all</Link>
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           {events.length === 0 ? (
             <div className="text-muted-foreground flex flex-col items-center gap-3 py-8 text-center">
-              <p className="text-sm">
-                No transactions yet. Add your first one to get started.
-              </p>
+              <p className="text-sm">No transactions yet.</p>
               <Button onClick={openCreateTransaction}>Add transaction</Button>
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
-              {events.slice(0, 10).map((ev) => (
+              {markDeletedEntries(events.slice(0, 10), {
+                wallets,
+                funds,
+              }).map((ev) => (
                 <TransactionEventCard
                   key={ev.id}
                   event={ev}
+                  locked={usesDeletedEntry(ev, { wallets, funds })}
                   onClick={() => openDetails(ev)}
                 />
               ))}

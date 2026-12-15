@@ -26,16 +26,18 @@ import { EventModalActions } from "@/app/tracker/components/event-modal-actions"
 import { ResponsiveModal } from "@/app/tracker/components/responsive-modal";
 import { AmountInput } from "@/app/tracker/components/amount-input";
 import { useConfirm } from "@/app/tracker/components/confirm-dialog";
-import { UnavailableActionButton } from "@/app/tracker/components/unavailable-action-button";
 import { apiJson } from "@/app/tracker/lib/api";
+import { eventFigure, eventMove } from "@/app/tracker/lib/events";
 import { useBusy } from "@/app/tracker/components/use-busy";
 import {
   fmtAmount,
+  fmtDateShort,
   isoToday,
   toDateInputValue,
 } from "@/app/tracker/lib/format";
 import { cn } from "@/lib/utils";
 import type { Fund, TransactionEvent, Wallet } from "@/app/tracker/types";
+import type { EntryDefaults } from "@/lib/entry-defaults";
 
 import { Trash2Icon } from "lucide-react";
 
@@ -51,6 +53,148 @@ type LineDraft = {
   amount: string; // absolute
   isPending: boolean;
 };
+
+const DIRECTIONS: { value: Direction; label: string }[] = [
+  { value: "out", label: "Out" },
+  { value: "in", label: "In" },
+];
+
+type Mode = "transaction" | "move";
+
+const MODES: { value: Mode; label: string }[] = [
+  { value: "transaction", label: "Transaction" },
+  { value: "move", label: "Move" },
+];
+
+function SegmentedToggle<T extends string>(args: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={args.label}
+      className="border-input bg-input/20 dark:bg-input/30 inline-flex h-10 w-fit shrink-0 items-center gap-0.5 rounded-md border p-0.5 sm:pointer-fine:h-7"
+    >
+      {args.options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={args.value === option.value}
+          onClick={() => args.onChange(option.value)}
+          disabled={args.disabled}
+          className={cn(
+            "flex h-full items-center rounded-sm px-2 text-sm font-medium transition-colors md:pointer-fine:text-xs",
+            args.value === option.value
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function EntrySelect(args: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { id: number; name: string }[];
+  disabled: boolean;
+}) {
+  return (
+    <Select
+      value={args.value}
+      onValueChange={args.onChange}
+      disabled={args.disabled}
+    >
+      <SelectTrigger aria-label={args.label} className="w-full min-w-0">
+        <SelectValue placeholder="-" />
+      </SelectTrigger>
+      <SelectContent>
+        {args.options.map((o) => (
+          <SelectItem key={o.id} value={String(o.id)}>
+            {o.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+type MoveDraft = {
+  fromWalletId: string;
+  fromFundId: string;
+  toWalletId: string;
+  toFundId: string;
+  amount: string;
+  isPending: boolean;
+  /** An edited move's lines, so their ids and descriptions carry over. */
+  from?: LineDraft;
+  to?: LineDraft;
+};
+
+function moveLines(move: MoveDraft): LineDraft[] {
+  return [
+    {
+      ...(move.from ?? defaultLineDraft()),
+      walletId: move.fromWalletId,
+      fundId: move.fromFundId,
+      direction: "out",
+      amount: move.amount,
+      isPending: move.isPending,
+    },
+    {
+      ...(move.to ?? defaultLineDraft()),
+      walletId: move.toWalletId,
+      fundId: move.toFundId,
+      direction: "in",
+      amount: move.amount,
+      isPending: move.isPending,
+    },
+  ];
+}
+
+function initialMove(
+  lines: LineDraft[],
+  isMove: boolean,
+  wallets: Wallet[],
+  funds: Fund[],
+  defaults: EntryDefaults | undefined,
+): MoveDraft {
+  const from = lines.find((l) => l.direction === "out");
+  const to = lines.find((l) => l.direction === "in");
+  if (isMove && from && to) {
+    return {
+      fromWalletId: from.walletId,
+      fromFundId: from.fundId,
+      toWalletId: to.walletId,
+      toFundId: to.fundId,
+      amount: from.amount,
+      isPending: from.isPending,
+      from,
+      to,
+    };
+  }
+
+  const [first] = initialLineDrafts(null, wallets, funds, defaults);
+  // To starts on another wallet, or on another fund when there's one wallet.
+  const otherWallet = wallets.find((w) => String(w.id) !== first.walletId);
+  const otherFund = funds.find((f) => String(f.id) !== first.fundId);
+  return {
+    fromWalletId: first.walletId,
+    fromFundId: first.fundId,
+    toWalletId: otherWallet ? String(otherWallet.id) : first.walletId,
+    toFundId: otherWallet || !otherFund ? first.fundId : String(otherFund.id),
+    amount: "",
+    isPending: false,
+  };
+}
 
 function makeKey() {
   return String(Math.random()).slice(2);
@@ -73,6 +217,7 @@ function initialLineDrafts(
   initialEvent: TransactionEvent | null | undefined,
   wallets: Wallet[],
   funds: Fund[],
+  defaults: EntryDefaults | undefined,
 ): LineDraft[] {
   if (initialEvent) {
     const eventLines =
@@ -98,7 +243,8 @@ function initialLineDrafts(
         transactionId: l.id,
         walletId: l.walletId ? String(l.walletId) : "",
         fundId: l.fundId ? String(l.fundId) : "",
-        description: l.description ?? "",
+        description:
+          initialEvent.children.length > 0 ? (l.description ?? "") : "",
         direction,
         amount: abs ? String(Math.round(abs * 100)) : "",
         isPending: Boolean(l.isPending),
@@ -106,9 +252,11 @@ function initialLineDrafts(
     });
   }
 
-  const defaultWalletId = wallets[0]?.id;
+  const defaultWalletId = defaults?.walletId ?? wallets[0]?.id;
   const preferredFundId =
-    funds.find((f) => !f.isSavings)?.id ?? funds.find((f) => f.isSavings)?.id;
+    defaults?.fundId ??
+    funds.find((f) => !f.isSavings)?.id ??
+    funds.find((f) => f.isSavings)?.id;
 
   return [
     defaultLineDraft({
@@ -127,6 +275,9 @@ export function TransactionModal(args: {
   wallets: Wallet[];
   funds: Fund[];
   initialEvent?: TransactionEvent | null;
+  /** Where a new transaction's first line starts. */
+  defaults?: EntryDefaults;
+  locked?: boolean;
   onSaved?: () => void | Promise<void>;
   onDeleted?: () => void | Promise<void>;
 }) {
@@ -136,25 +287,61 @@ export function TransactionModal(args: {
     wallets,
     funds,
     initialEvent,
+    defaults,
+    locked,
     onSaved,
     onDeleted,
   } = args;
 
-  const { busy, error, runWithBusy } = useBusy();
+  const { busy, error, clearError, runWithBusy } = useBusy();
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState(false);
 
-  const [occurredAt, setOccurredAt] = useState(() =>
-    initialEvent ? toDateInputValue(initialEvent.occurredAt) : isoToday(),
+  // A move whose two lines differ in pending status edits as lines.
+  const [lineA, lineB] = initialEvent?.children ?? [];
+  const isMove = Boolean(
+    initialEvent &&
+    eventMove(initialEvent) &&
+    lineA?.isPending === lineB?.isPending,
   );
-  const [description, setDescription] = useState(
-    initialEvent?.description ?? "",
-  );
+  // The draft as the dialog opens; Cancel goes back to it.
+  const startDraft = () => {
+    const lines = initialLineDrafts(initialEvent, wallets, funds, defaults);
+    return {
+      occurredAt: initialEvent
+        ? toDateInputValue(initialEvent.occurredAt)
+        : isoToday(),
+      description: initialEvent?.description ?? "",
+      lines,
+      mode: (isMove ? "move" : "transaction") as Mode,
+      move: initialMove(lines, isMove, wallets, funds, defaults),
+    };
+  };
+  const [start] = useState(startDraft);
+  const [occurredAt, setOccurredAt] = useState(start.occurredAt);
+  const [description, setDescription] = useState(start.description);
   const dateId = useId();
   const descriptionId = useId();
-  const [lines, setLines] = useState<LineDraft[]>(() =>
-    initialLineDrafts(initialEvent, wallets, funds),
-  );
+  const [lines, setLines] = useState<LineDraft[]>(start.lines);
+  const [mode, setMode] = useState<Mode>(start.mode);
+  const [move, setMove] = useState<MoveDraft>(start.move);
+
+  function cancelEdit() {
+    const fresh = startDraft();
+    setOccurredAt(fresh.occurredAt);
+    setDescription(fresh.description);
+    setLines(fresh.lines);
+    setMode(fresh.mode);
+    setMove(fresh.move);
+    clearError();
+    setEditing(false);
+  }
+  const moveAmountId = useId();
+  const movePendingId = useId();
+
+  function patchMove(patch: Partial<MoveDraft>) {
+    setMove((prev) => ({ ...prev, ...patch }));
+  }
 
   function patchLine(key: string, patch: Partial<LineDraft>) {
     setLines((prev) =>
@@ -162,8 +349,15 @@ export function TransactionModal(args: {
     );
   }
 
+  // A lone line has no description box, so its text moves up or is dropped.
   function removeLine(key: string) {
-    setLines((prev) => prev.filter((l) => l.key !== key));
+    const rest = lines.filter((l) => l.key !== key);
+    if (rest.length !== 1) {
+      setLines(rest);
+      return;
+    }
+    if (!description.trim()) setDescription(rest[0].description);
+    setLines([{ ...rest[0], description: "" }]);
   }
 
   function addLine() {
@@ -182,7 +376,16 @@ export function TransactionModal(args: {
   }
 
   function parseLinesForApi() {
-    const parsed = lines.map((l) => {
+    if (
+      mode === "move" &&
+      move.fromWalletId === move.toWalletId &&
+      move.fromFundId === move.toFundId
+    ) {
+      throw new Error("From and To can't match");
+    }
+
+    const activeLines = mode === "move" ? moveLines(move) : lines;
+    const parsed = activeLines.map((l) => {
       const abs = Number(l.amount) / 100;
       if (Number.isNaN(abs) || abs <= 0) {
         throw new Error("Every line needs an amount above $0");
@@ -198,7 +401,10 @@ export function TransactionModal(args: {
 
       const signedAmount = l.direction === "out" ? -abs : abs;
 
-      const description = l.description.trim() ? l.description.trim() : null;
+      const description =
+        activeLines.length > 1 && l.description.trim()
+          ? l.description.trim()
+          : null;
 
       return {
         transactionId,
@@ -234,7 +440,7 @@ export function TransactionModal(args: {
       });
       await onSaved?.();
       onOpenChange(false);
-    }, "Failed to save");
+    }, "Couldn't save");
   }
 
   async function saveEdit() {
@@ -253,7 +459,7 @@ export function TransactionModal(args: {
         }),
       });
       await onSaved?.();
-    }, "Failed to save");
+    }, "Couldn't save");
   }
 
   async function deleteEvent() {
@@ -272,12 +478,17 @@ export function TransactionModal(args: {
         method: "DELETE",
       });
       await onDeleted?.();
-    }, "Failed to delete");
+    }, "Couldn't delete");
   }
 
-  const title = initialEvent ? "Transaction details" : "Add transaction";
+  const title = !initialEvent
+    ? "Add transaction"
+    : editing
+      ? "Edit transaction"
+      : "Transaction details";
 
   const readOnly = Boolean(initialEvent) && !editing;
+  const figure = initialEvent ? eventFigure(initialEvent) : null;
 
   const breakdown =
     initialEvent && initialEvent.children.length > 0
@@ -308,9 +519,6 @@ export function TransactionModal(args: {
     0,
   );
 
-  const removeLineReason =
-    lines.length <= 1 ? "A transaction needs at least one line" : null;
-
   function renderTotalRow(label: string, total: number) {
     return (
       <div className="mt-3 flex items-baseline justify-between gap-3 border-t pt-2">
@@ -330,10 +538,10 @@ export function TransactionModal(args: {
   function renderBreakdown(isMobile: boolean) {
     if (!initialEvent || editing) return null;
 
-    const subtitle =
-      initialEvent.children.length > 0
-        ? `${initialEvent.children.length} lines`
-        : "Single line";
+    const multiLine = initialEvent.children.length > 0;
+    const subtitle = multiLine
+      ? `${initialEvent.children.length} lines`
+      : "Single line";
 
     if (isMobile) {
       return (
@@ -357,12 +565,14 @@ export function TransactionModal(args: {
                       <div className="truncate text-sm font-medium">
                         {titleLine}
                       </div>
-                      <div className="text-muted-foreground truncate text-xs">
-                        {c.description ?? ""}
-                      </div>
+                      {multiLine && (
+                        <div className="text-muted-foreground truncate text-xs">
+                          {c.description ?? ""}
+                        </div>
+                      )}
                       <div className="text-muted-foreground mt-1 text-[11px] capitalize">
                         {dir}
-                        {c.isPending ? " - pending" : ""}
+                        {c.isPending ? " · pending" : ""}
                       </div>
                     </div>
                     <div className="text-right text-sm tabular-nums">
@@ -390,7 +600,7 @@ export function TransactionModal(args: {
               <TableRow>
                 <TableHead className="w-2/12 min-w-0">Wallet</TableHead>
                 <TableHead className="w-2/12 min-w-0">Fund</TableHead>
-                <TableHead>Description</TableHead>
+                {multiLine && <TableHead>Description</TableHead>}
                 <TableHead className="w-1/12 min-w-0">Direction</TableHead>
                 <TableHead className="w-2/12 min-w-0 text-right">
                   Amount
@@ -406,7 +616,7 @@ export function TransactionModal(args: {
                   <TableRow key={c.id}>
                     <TableCell>{c.walletName ?? ""}</TableCell>
                     <TableCell>{c.fundName ?? ""}</TableCell>
-                    <TableCell>{c.description ?? ""}</TableCell>
+                    {multiLine && <TableCell>{c.description ?? ""}</TableCell>}
                     <TableCell className="capitalize">{dir}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       <span className={n < 0 ? "text-destructive" : ""}>
@@ -425,322 +635,234 @@ export function TransactionModal(args: {
     );
   }
 
+  function renderMoveForm(isMobile: boolean) {
+    const side = (
+      label: string,
+      walletId: string,
+      fundId: string,
+      onChange: (patch: { walletId?: string; fundId?: string }) => void,
+    ) => (
+      <div className="flex flex-col gap-2">
+        <div className="text-xs/relaxed leading-none font-medium">{label}</div>
+        <div className="grid grid-cols-2 gap-2">
+          <EntrySelect
+            label={`${label} wallet`}
+            value={walletId}
+            onChange={(next) => onChange({ walletId: next })}
+            options={wallets}
+            disabled={busy}
+          />
+          <EntrySelect
+            label={`${label} fund`}
+            value={fundId}
+            onChange={(next) => onChange({ fundId: next })}
+            options={funds}
+            disabled={busy}
+          />
+        </div>
+      </div>
+    );
+
+    return (
+      <div className={cn("grid gap-4", isMobile && "mt-3 gap-3")}>
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          {side("From", move.fromWalletId, move.fromFundId, (p) =>
+            patchMove({
+              fromWalletId: p.walletId ?? move.fromWalletId,
+              fromFundId: p.fundId ?? move.fromFundId,
+            }),
+          )}
+          {side("To", move.toWalletId, move.toFundId, (p) =>
+            patchMove({
+              toWalletId: p.walletId ?? move.toWalletId,
+              toFundId: p.fundId ?? move.toFundId,
+            }),
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={moveAmountId}>Amount</Label>
+            <AmountInput
+              id={moveAmountId}
+              value={move.amount}
+              onValueChange={(amount) => patchMove({ amount })}
+              placeholder="$0.00"
+              disabled={busy}
+              autoFocus
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 self-end rounded-md border px-3 py-2">
+            <Label htmlFor={movePendingId}>Pending</Label>
+            <Switch
+              id={movePendingId}
+              checked={move.isPending}
+              onCheckedChange={(isPending) => patchMove({ isPending })}
+              disabled={busy}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function renderLinesEditor(isMobile: boolean) {
     if (initialEvent && !editing) return null;
+
+    const multi = lines.length > 1;
+
+    const amountControl = (l: LineDraft, index: number) => (
+      <div className="flex min-w-0 items-center gap-2">
+        <SegmentedToggle
+          label={`Direction for line ${index + 1}`}
+          options={DIRECTIONS}
+          value={l.direction}
+          onChange={(direction) => patchLine(l.key, { direction })}
+          disabled={busy}
+        />
+        <AmountInput
+          aria-label={`Amount for line ${index + 1}`}
+          value={l.amount}
+          onValueChange={(amount) => patchLine(l.key, { amount })}
+          placeholder="$0.00"
+          disabled={busy}
+          autoFocus={!initialEvent && index === 0}
+        />
+      </div>
+    );
+
+    const walletSelect = (l: LineDraft, index: number) => (
+      <EntrySelect
+        label={`Wallet for line ${index + 1}`}
+        value={l.walletId}
+        onChange={(walletId) => patchLine(l.key, { walletId })}
+        options={wallets}
+        disabled={busy}
+      />
+    );
+
+    const fundSelect = (l: LineDraft, index: number) => (
+      <EntrySelect
+        label={`Fund for line ${index + 1}`}
+        value={l.fundId}
+        onChange={(fundId) => patchLine(l.key, { fundId })}
+        options={funds}
+        disabled={busy}
+      />
+    );
+
+    const descriptionInput = (l: LineDraft, index: number) => (
+      <Input
+        value={l.description}
+        onChange={(e) => patchLine(l.key, { description: e.target.value })}
+        aria-label={`Description for line ${index + 1}`}
+        placeholder="Optional"
+        disabled={busy}
+      />
+    );
+
+    const pendingSwitch = (l: LineDraft, index: number) => (
+      <Switch
+        checked={l.isPending}
+        onCheckedChange={(checked) => patchLine(l.key, { isPending: checked })}
+        aria-label={`Pending for line ${index + 1}`}
+        disabled={busy}
+      />
+    );
+
+    const removeButton = (l: LineDraft, index: number) => (
+      <Button
+        type="button"
+        variant="outline"
+        size={isMobile ? "sm" : "default"}
+        onClick={() => removeLine(l.key)}
+        aria-label={`Remove line ${index + 1}`}
+        disabled={busy}
+      >
+        <Trash2Icon />
+      </Button>
+    );
+
+    const header = (
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-sm font-medium">Lines</div>
+        <Button
+          type="button"
+          variant="outline"
+          size={isMobile ? "sm" : "default"}
+          onClick={addLine}
+          disabled={busy}
+        >
+          Add line
+        </Button>
+      </div>
+    );
 
     if (isMobile) {
       return (
         <div className="mt-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-sm font-medium">Lines</div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addLine}
-              disabled={busy}
-            >
-              Add line
-            </Button>
-          </div>
-
+          {header}
           <div className="mt-3 flex flex-col gap-2">
             {lines.map((l, index) => (
-              <div key={l.key} className="rounded-md border p-2">
+              <div
+                key={l.key}
+                className="flex flex-col gap-2 rounded-md border p-2"
+              >
+                {amountControl(l, index)}
                 <div className="grid grid-cols-2 gap-2">
-                  <Select
-                    value={l.walletId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        walletId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Wallet for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {wallets.map((w) => (
-                        <SelectItem key={w.id} value={String(w.id)}>
-                          {w.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Select
-                    value={l.fundId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        fundId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Fund for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {funds.map((f) => (
-                        <SelectItem key={f.id} value={String(f.id)}>
-                          {f.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {walletSelect(l, index)}
+                  {fundSelect(l, index)}
                 </div>
-
-                <div className="mt-2">
-                  <Input
-                    value={l.description}
-                    onChange={(e) =>
-                      patchLine(l.key, { description: e.target.value })
-                    }
-                    aria-label={`Description for line ${index + 1}`}
-                    placeholder="Description (optional)"
-                    disabled={busy}
-                  />
-                </div>
-
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <Select
-                    value={l.direction}
-                    onValueChange={(value) => {
-                      const dir: Direction = value === "in" ? "in" : "out";
-                      patchLine(l.key, { direction: dir });
-                    }}
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Direction for line ${index + 1}`}
-                      className="w-full min-w-0 capitalize"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="out">Out</SelectItem>
-                      <SelectItem value="in">In</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <AmountInput
-                    aria-label={`Amount for line ${index + 1}`}
-                    value={l.amount}
-                    onValueChange={(amount) => patchLine(l.key, { amount })}
-                    placeholder="$0.00"
-                    disabled={busy}
-                  />
-                </div>
-
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="text-muted-foreground text-xs">Pending</div>
-                    <Switch
-                      checked={l.isPending}
-                      onCheckedChange={(checked) =>
-                        patchLine(l.key, { isPending: checked })
-                      }
-                      aria-label={`Pending for line ${index + 1}`}
-                      disabled={busy}
-                    />
-                  </div>
-
-                  {removeLineReason ? (
-                    <UnavailableActionButton
-                      variant="outline"
-                      size="sm"
-                      label={`Can't remove line ${index + 1}`}
-                      reason={removeLineReason}
-                    >
-                      <Trash2Icon />
-                    </UnavailableActionButton>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => removeLine(l.key)}
-                      aria-label={`Remove line ${index + 1}`}
-                      disabled={busy}
-                    >
-                      <Trash2Icon />
-                    </Button>
-                  )}
+                {multi && descriptionInput(l, index)}
+                <div className="flex items-center justify-between gap-2">
+                  {/* The label is the hit area: 44px tall, not the 16px switch. */}
+                  <label className="flex min-h-11 items-center gap-2">
+                    <span className="text-muted-foreground text-xs">
+                      Pending
+                    </span>
+                    {pendingSwitch(l, index)}
+                  </label>
+                  {multi && removeButton(l, index)}
                 </div>
               </div>
             ))}
           </div>
-          {renderTotalRow("Net total", draftTotal)}
+          {multi && renderTotalRow("Net total", draftTotal)}
         </div>
       );
     }
 
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-sm font-medium">Lines</div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addLine}
-            disabled={busy}
-          >
-            Add line
-          </Button>
-        </div>
-
+        {header}
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-3/12 min-w-0">Amount</TableHead>
               <TableHead className="w-2/12 min-w-0">Wallet</TableHead>
               <TableHead className="w-2/12 min-w-0">Fund</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="w-1/12 min-w-0">Direction</TableHead>
-              <TableHead className="w-2/12 min-w-0">Amount</TableHead>
+              {multi && <TableHead>Description</TableHead>}
               <TableHead className="w-1/24 min-w-0">Pending</TableHead>
-              <TableHead className="w-1/24 min-w-0"></TableHead>
+              {multi && <TableHead className="w-1/24 min-w-0"></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {lines.map((l, index) => (
               <TableRow key={l.key}>
-                <TableCell>
-                  <Select
-                    value={l.walletId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        walletId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Wallet for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {wallets.map((w) => (
-                        <SelectItem key={w.id} value={String(w.id)}>
-                          {w.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={l.fundId}
-                    onValueChange={(value) =>
-                      patchLine(l.key, {
-                        fundId: value == null ? "" : String(value),
-                      })
-                    }
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Fund for line ${index + 1}`}
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {funds.map((f) => (
-                        <SelectItem key={f.id} value={String(f.id)}>
-                          {f.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Input
-                    value={l.description}
-                    onChange={(e) =>
-                      patchLine(l.key, { description: e.target.value })
-                    }
-                    aria-label={`Description for line ${index + 1}`}
-                    placeholder="(optional)"
-                    disabled={busy}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={l.direction}
-                    onValueChange={(value) => {
-                      const dir: Direction = value === "in" ? "in" : "out";
-                      patchLine(l.key, { direction: dir });
-                    }}
-                    disabled={busy}
-                  >
-                    <SelectTrigger
-                      aria-label={`Direction for line ${index + 1}`}
-                      className="w-full min-w-0 capitalize"
-                    >
-                      <SelectValue placeholder="-" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="out">Out</SelectItem>
-                      <SelectItem value="in">In</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <AmountInput
-                    aria-label={`Amount for line ${index + 1}`}
-                    value={l.amount}
-                    onValueChange={(amount) => patchLine(l.key, { amount })}
-                    placeholder="$0.00"
-                    disabled={busy}
-                  />
-                </TableCell>
+                <TableCell>{amountControl(l, index)}</TableCell>
+                <TableCell>{walletSelect(l, index)}</TableCell>
+                <TableCell>{fundSelect(l, index)}</TableCell>
+                {multi && <TableCell>{descriptionInput(l, index)}</TableCell>}
                 <TableCell>
                   <div className="flex items-center justify-center">
-                    <Switch
-                      checked={l.isPending}
-                      onCheckedChange={(checked) =>
-                        patchLine(l.key, { isPending: checked })
-                      }
-                      aria-label={`Pending for line ${index + 1}`}
-                      disabled={busy}
-                    />
+                    {pendingSwitch(l, index)}
                   </div>
                 </TableCell>
-                <TableCell>
-                  {removeLineReason ? (
-                    <UnavailableActionButton
-                      variant="outline"
-                      size="default"
-                      label={`Can't remove line ${index + 1}`}
-                      reason={removeLineReason}
-                    >
-                      <Trash2Icon />
-                    </UnavailableActionButton>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => removeLine(l.key)}
-                      aria-label={`Remove line ${index + 1}`}
-                      disabled={busy}
-                    >
-                      <Trash2Icon />
-                    </Button>
-                  )}
-                </TableCell>
+                {multi && <TableCell>{removeButton(l, index)}</TableCell>}
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        {renderTotalRow("Net total", draftTotal)}
+        {multi && renderTotalRow("Net total", draftTotal)}
       </div>
     );
   }
@@ -756,48 +878,93 @@ export function TransactionModal(args: {
         desktopFooterClassName="flex items-center justify-between gap-2"
         renderBody={({ isMobile }) => (
           <>
-            {error && <div className="text-destructive text-sm">{error}</div>}
+            {!readOnly && (!initialEvent || isMove) && (
+              <SegmentedToggle
+                label="Kind"
+                options={MODES}
+                value={mode}
+                onChange={(next) => {
+                  setMode(next);
+                  clearError();
+                }}
+                disabled={busy}
+              />
+            )}
 
-            <div
-              className={
-                isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
-              }
-            >
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={dateId}>Date</Label>
-                <Input
-                  id={dateId}
-                  type="date"
-                  value={occurredAt}
-                  onChange={(e) => setOccurredAt(e.target.value)}
-                  disabled={readOnly}
-                />
+            {readOnly && initialEvent ? (
+              <div className={cn("flex flex-col gap-0.5", isMobile && "mt-3")}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <div className="min-w-0 truncate text-sm font-medium">
+                    {initialEvent.description ?? "(no description)"}
+                  </div>
+                  <div
+                    className={cn(
+                      "text-sm whitespace-nowrap tabular-nums",
+                      figure?.tone === "out" && "text-destructive",
+                      figure?.tone === "income" && "text-income",
+                    )}
+                  >
+                    {figure?.text}
+                  </div>
+                </div>
+                <div className="text-muted-foreground text-xs">
+                  {[
+                    fmtDateShort(initialEvent.occurredAt),
+                    figure?.route,
+                    initialEvent.isPending && "Pending",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={descriptionId}>Description</Label>
-                <Input
-                  id={descriptionId}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Grocery run"
-                  disabled={readOnly}
-                />
+            ) : (
+              <div
+                className={
+                  isMobile ? "mt-3 grid gap-3" : "grid gap-4 md:grid-cols-2"
+                }
+              >
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={dateId}>Date</Label>
+                  <Input
+                    id={dateId}
+                    type="date"
+                    value={occurredAt}
+                    onChange={(e) => setOccurredAt(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={descriptionId}>Description</Label>
+                  <Input
+                    id={descriptionId}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="e.g. Grocery run"
+                  />
+                </div>
               </div>
-            </div>
+            )}
             {renderBreakdown(isMobile)}
-            {renderLinesEditor(isMobile)}
+            {readOnly
+              ? null
+              : mode === "move"
+                ? renderMoveForm(isMobile)
+                : renderLinesEditor(isMobile)}
           </>
         )}
+        onSubmit={() => {
+          if (readOnly) return;
+          void (initialEvent ? saveEdit() : saveCreate());
+        }}
         renderFooter={() => (
           <EventModalActions
             hasInitialEvent={Boolean(initialEvent)}
             editing={editing}
+            locked={locked}
             busy={busy}
+            error={error}
             onDelete={deleteEvent}
             onStartEdit={() => setEditing(true)}
-            onCancelEdit={() => setEditing(false)}
-            onCreate={saveCreate}
-            onSaveEdit={saveEdit}
+            onCancelEdit={cancelEdit}
           />
         )}
       />

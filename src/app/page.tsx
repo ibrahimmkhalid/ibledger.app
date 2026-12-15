@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+import { LocalToday } from "@/app/local-today";
 import { fmtAmount, fmtDateShort } from "@/app/tracker/lib/format";
 import { isDevTestingEnabled } from "@/lib/dev-testing";
 
@@ -17,28 +18,19 @@ const heroCtaClass =
 // Mirrors the tracker's TransactionEventCard so the landing page shows the
 // same card the app renders.
 function ExampleTransactionCard(args: {
-  occurredAt: Date;
   walletName: string;
   fundName: string;
   description: string;
   net: number;
 }) {
-  const meta = [fmtDateShort(args.occurredAt), args.walletName, args.fundName]
-    .filter(Boolean)
-    .join(" · ");
-
   return (
     <Card size="sm" className="min-h-11 gap-1 py-1.5">
       <div className="px-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="text-muted-foreground min-w-0 truncate text-xs">
-            <span className="tabular-nums">{meta}</span>
-          </div>
-          <div className="text-sm tabular-nums">
-            <span className={args.net < 0 ? "text-destructive" : ""}>
-              {fmtAmount(args.net)}
-            </span>
-          </div>
+        <div className="text-muted-foreground min-w-0 truncate text-xs">
+          <span className="tabular-nums">
+            <LocalToday serverDate={fmtDateShort(new Date())} /> ·{" "}
+            {args.walletName} · {args.fundName}
+          </span>
         </div>
 
         <div className="mt-0.5 flex items-start justify-between gap-3">
@@ -50,6 +42,11 @@ function ExampleTransactionCard(args: {
             <div className="min-w-0 truncate text-sm font-medium">
               {args.description}
             </div>
+          </div>
+          <div className="shrink-0 text-sm whitespace-nowrap tabular-nums">
+            <span className={args.net < 0 ? "text-destructive" : ""}>
+              {fmtAmount(args.net)}
+            </span>
           </div>
         </div>
       </div>
@@ -74,12 +71,12 @@ function PrimaryCta() {
         </Button>
       </SignedIn>
       <SignedOut>
-        <SignUpButton>
+        <SignUpButton forceRedirectUrl="/tracker">
           <Button size="lg" className={heroCtaClass}>
             Start your ledger
           </Button>
         </SignUpButton>
-        <SignInButton>
+        <SignInButton forceRedirectUrl="/tracker">
           <Button variant="outline" size="lg" className={heroCtaClass}>
             Sign in
           </Button>
@@ -107,14 +104,8 @@ function ConceptColumn(args: {
 }
 
 export default function Home() {
-  const today = new Date();
-
   return (
     <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="bg-[radial-gradient(closest-side,theme(colors.primary/22),transparent)] dark:bg-[radial-gradient(closest-side,theme(colors.primary/16),transparent)] absolute -top-32 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full blur-3xl" />
-      </div>
-
       <section className="mx-auto w-full max-w-3xl px-4 pt-20 pb-16 text-center sm:pt-28">
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Where your money sits.
@@ -123,11 +114,9 @@ export default function Home() {
         </h1>
 
         <p className="text-muted-foreground mx-auto mt-5 max-w-lg text-base text-pretty">
-          ibLedger is a personal ledger where every transaction picks a{" "}
-          <span className="text-foreground font-medium">wallet</span> (where the
-          money sits) and a{" "}
-          <span className="text-foreground font-medium">fund</span> (what
-          it&apos;s for). One ledger, two answers.
+          A personal ledger where every transaction picks a{" "}
+          <span className="text-foreground font-medium">wallet</span> and a{" "}
+          <span className="text-foreground font-medium">fund</span>.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -145,25 +134,18 @@ export default function Home() {
         <div className="border-border bg-card/70 rounded-2xl border p-4 shadow-sm backdrop-blur">
           <div className="flex flex-col gap-2">
             <ExampleTransactionCard
-              occurredAt={today}
               walletName="Checking"
               fundName="Groceries"
               description="Market run"
               net={-42.18}
             />
             <ExampleTransactionCard
-              occurredAt={today}
               walletName="Cash"
               fundName="Coffee"
               description="Quick stop"
               net={-4.5}
             />
           </div>
-          <p className="text-muted-foreground mt-3 px-1 text-xs">
-            The <span className="text-foreground">wallet</span> says where the
-            money sits. The <span className="text-primary">fund</span> says what
-            it&apos;s for.
-          </p>
         </div>
       </section>
 
@@ -185,7 +167,7 @@ export default function Home() {
               cards above carry and the one the guide's card legend explains.
               ArrowLeftRight is reserved for transfers between wallets. */}
           <ConceptColumn icon={TagIcon} title="Transactions">
-            Every line picks one of each. Both views stay balanced.
+            Every line picks one of each, so both totals always match.
           </ConceptColumn>
         </div>
       </section>
@@ -204,8 +186,8 @@ export default function Home() {
                 Paychecks split themselves
               </h3>
               <p className="text-muted-foreground mt-1 text-sm">
-                Set each fund&apos;s share once. Every paycheck allocates
-                itself, with no monthly re-budgeting.
+                Set your shares across funds and wallets once. Every paycheck
+                splits by them, to the cent.
               </p>
             </div>
             <div>
@@ -213,8 +195,8 @@ export default function Home() {
                 Cleared and pending, side by side
               </h3>
               <p className="text-muted-foreground mt-1 text-sm">
-                Always see what you can really spend, not just what&apos;s about
-                to clear.
+                Every balance shows what has cleared, with pending changes
+                beside it.
               </p>
             </div>
             <div>
@@ -222,8 +204,8 @@ export default function Home() {
                 Overspending stays visible
               </h3>
               <p className="text-muted-foreground mt-1 text-sm">
-                Funds floor at $0 and show an overspent badge, with Savings
-                covering the gap.
+                An overspent fund stops at $0.00 and shows a badge. Savings
+                covers the gap.
               </p>
             </div>
           </div>

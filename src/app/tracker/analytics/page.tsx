@@ -1,29 +1,24 @@
 "use client";
 
 import {
-  CheckIcon,
-  ChevronDownIcon,
-  ClockIcon,
-  ListFilterIcon,
   RefreshCwIcon,
-  RotateCcwIcon,
   TrendingDownIcon,
   TrendingUpDownIcon,
   TrendingUpIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -40,6 +35,10 @@ import {
   PlotlyChart,
   SpendingBars,
   StatCard,
+  AverageToggle,
+  CashflowScaleToggle,
+  type CashflowScale,
+  HiddenSeriesNote,
   TrendModeToggle,
   cashflowNetPlot,
   trendPlot,
@@ -47,30 +46,30 @@ import {
 } from "@/app/tracker/analytics/charts";
 import {
   DATE_RANGE_PRESETS,
-  GRANULARITY_EMPTY_LABEL,
   GRANULARITY_LEVELS,
   GROUP_BY_LABELS,
   dateRangeForPreset,
   groupByForGranularity,
 } from "@/app/tracker/analytics/lib/granularity";
 import {
+  analyticsDraftFromParams,
+  analyticsDraftToSearch,
   analyticsFiltersKey,
   buildAnalyticsUrl,
   countActiveFilters,
-  createDefaultAnalyticsFilters,
   createDefaultFilterDraft,
   draftToFilters,
   isDefaultAnalyticsFilters,
 } from "@/app/tracker/analytics/lib/filters";
 import type {
   AnalyticsFilterDraft,
-  AnalyticsFilters,
   AnalyticsResponse,
   DateRangePreset,
   GranularityLevel,
   TrendMode,
 } from "@/app/tracker/analytics/types";
 import {
+  FilterPanel,
   FilterSearchField,
   MultiSelectDropdown,
   SegmentedControl,
@@ -79,35 +78,70 @@ import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
 import { fmtAmount } from "@/app/tracker/lib/format";
 import type { Fund, Wallet } from "@/app/tracker/types";
+
+let writtenSearch: string | null = null;
+
+function writeDraftToUrl(draft: AnalyticsFilterDraft) {
+  // A load can land after the user has left the page.
+  if (window.location.pathname !== "/tracker/analytics") return;
+  const search = analyticsDraftToSearch(draft);
+  writtenSearch = search;
+  window.history.replaceState(
+    null,
+    "",
+    search ? `?${search}` : window.location.pathname,
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it.
 export default function AnalyticsPage() {
+  return (
+    <Suspense fallback={<AnalyticsSkeleton />}>
+      <AnalyticsRoute />
+    </Suspense>
+  );
+}
+
+// Starts the view over when a link changes the URL, not when the page does.
+function AnalyticsRoute() {
+  const search = useSearchParams().toString();
+  const [view, setView] = useState({ search, key: 0 });
+  if (search !== view.search) {
+    setView({
+      search,
+      key: search === writtenSearch ? view.key : view.key + 1,
+    });
+  }
+  return <AnalyticsView key={view.key} />;
+}
+
+function AnalyticsView() {
   const router = useRouter();
   const searchId = useId();
   const dateRangeId = useId();
 
   const [loading, setLoading] = useState(true);
   const [pageLoading, setPageLoading] = useState(false);
-  const [filtersExpanded, setFiltersExpanded] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return window.matchMedia("(min-width: 640px)").matches;
-  });
-  const [filters, setFilters] = useState<AnalyticsFilters>(() =>
-    createDefaultAnalyticsFilters(),
-  );
-  const [filterDraft, setFilterDraft] = useState<AnalyticsFilterDraft>(() =>
-    createDefaultFilterDraft(),
-  );
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  // The URL is read on mount; after that the page writes it.
+  const searchParams = useSearchParams();
+  const [initialDraft] = useState(() => analyticsDraftFromParams(searchParams));
+  const [filters, setFilters] = useState(initialDraft);
+  const [filterDraft, setFilterDraft] = useState(initialDraft);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
   const [trendMode, setTrendMode] = useState<TrendMode>("cumulative");
+  const [showAverage, setShowAverage] = useState(false);
+  const [cashflowScale, setCashflowScale] = useState<CashflowScale>("log");
   const plotTheme = usePlotTheme();
 
   const dataBounds = useMemo(
     () => ({
-      first: analytics?.range.firstTransactionAt ?? null,
-      last: analytics?.range.lastTransactionAt ?? null,
+      first: analytics?.range.ledgerFirstAt ?? null,
+      last: analytics?.range.ledgerLastAt ?? null,
     }),
-    [analytics?.range.firstTransactionAt, analytics?.range.lastTransactionAt],
+    [analytics?.range.ledgerFirstAt, analytics?.range.ledgerLastAt],
   );
 
   const granularityState = useMemo(
@@ -129,6 +163,14 @@ export default function AnalyticsPage() {
       dataBounds.last,
     ],
   );
+
+  // Only the bucket sizes this range can draw; one or none needs no control.
+  const detailOptions = GRANULARITY_LEVELS.flatMap((level) => {
+    const slot = granularityState.slots[level];
+    return slot.groupBy && !slot.disabled
+      ? [{ value: level, label: GROUP_BY_LABELS[slot.groupBy] }]
+      : [];
+  });
 
   /** The draft with granularity resolved against the range the data covers. */
   const resolvedDraft = useMemo(
@@ -157,7 +199,7 @@ export default function AnalyticsPage() {
 
   const loadAnalytics = useCallback(
     async (
-      nextFilters: AnalyticsFilters,
+      nextFilters: AnalyticsFilterDraft,
       options?: { fullScreen?: boolean },
     ) => {
       if (options?.fullScreen) {
@@ -185,10 +227,10 @@ export default function AnalyticsPage() {
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
         setAnalytics(analyticsRes);
+        setFilters(nextFilters);
+        writeDraftToUrl(nextFilters);
       } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : "Failed to load analytics",
-        );
+        toast.error(e instanceof Error ? e.message : "Couldn't load analytics");
       } finally {
         if (options?.fullScreen) {
           if (!redirected) setLoading(false);
@@ -203,7 +245,6 @@ export default function AnalyticsPage() {
   const applyFilters = useCallback(async () => {
     try {
       const nextFilters = draftToFilters(resolvedDraft);
-      setFilters(nextFilters);
       await loadAnalytics(nextFilters);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Invalid filters");
@@ -211,11 +252,9 @@ export default function AnalyticsPage() {
   }, [resolvedDraft, loadAnalytics]);
 
   const resetFilters = useCallback(async () => {
-    const defaults = createDefaultAnalyticsFilters();
     const defaultDraft = createDefaultFilterDraft();
-    setFilters(defaults);
     setFilterDraft(defaultDraft);
-    await loadAnalytics(defaults);
+    await loadAnalytics(defaultDraft);
   }, [loadAnalytics]);
 
   const patchFilterDraft = useCallback(
@@ -234,7 +273,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     // The page fetches itself on the client, so the load flag is set here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadAnalytics(createDefaultAnalyticsFilters(), { fullScreen: true });
+    void loadAnalytics(initialDraft, { fullScreen: true });
     // Mount-only initial load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -246,20 +285,29 @@ export default function AnalyticsPage() {
   const summary = analytics?.summary;
   const groupBy = analytics?.groupBy ?? "month";
   const timeSeries = analytics?.timeSeries ?? [];
-  const cashflowNetChart = cashflowNetPlot(timeSeries, plotTheme, 360);
+  const cashflowNetChart = cashflowNetPlot(
+    timeSeries,
+    plotTheme,
+    360,
+    cashflowScale,
+  );
   const walletTrendChart = trendPlot(
     analytics?.walletSeries ?? [],
+    wallets.map((w) => w.id),
     groupBy,
     plotTheme,
     360,
     trendMode,
+    showAverage,
   );
   const fundTrendChart = trendPlot(
     analytics?.fundSeries ?? [],
+    funds.map((f) => f.id),
     groupBy,
     plotTheme,
     360,
     trendMode,
+    showAverage,
   );
   const cashflowNetTickAxis = { points: timeSeries, groupBy };
   const walletTickAxis = {
@@ -276,165 +324,90 @@ export default function AnalyticsPage() {
       : summary && summary.net < 0
         ? "spending"
         : "neutral";
-  const activeFilterLabel =
-    activeFilterCount === 0
-      ? "No filters applied"
-      : `${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} applied`;
-
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Analytics</h1>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Analytics</h1>
         <Button
           variant="outline"
           onClick={() => void loadAnalytics(filters)}
           disabled={pageLoading}
+          aria-label="Refresh"
         >
           <RefreshCwIcon className={cn(pageLoading && "animate-spin")} />
-          Refresh
+          <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
-          <CardDescription>{activeFilterLabel}</CardDescription>
-          <CardAction>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-expanded={filtersExpanded}
-              aria-controls="analytics-filters-panel"
-              onClick={() => setFiltersExpanded((expanded) => !expanded)}
+      <FilterPanel
+        expanded={filtersExpanded}
+        onExpandedChange={setFiltersExpanded}
+        activeCount={activeFilterCount}
+        dirty={filtersDirty}
+        busy={pageLoading}
+        resetDisabled={isDefaultAnalyticsFilters(filters) && !filtersDirty}
+        onApply={() => void applyFilters()}
+        onReset={() => void resetFilters()}
+      >
+        <FilterSearchField
+          id={searchId}
+          value={filterDraft.search}
+          onChange={(search) => patchFilterDraft({ search })}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={dateRangeId}>Date range</Label>
+            <Select
+              value={filterDraft.datePreset}
+              onValueChange={(value) =>
+                patchFilterDraft({
+                  datePreset: value as DateRangePreset,
+                  ...dateRangeForPreset(value as DateRangePreset),
+                })
+              }
             >
-              <ListFilterIcon />
-              {activeFilterCount > 0 && (
-                <span className="bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums">
-                  {activeFilterCount}
-                </span>
-              )}
-              <ChevronDownIcon
-                className={cn(
-                  "text-muted-foreground transition-transform duration-200",
-                  filtersExpanded && "rotate-180",
-                )}
-              />
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void applyFilters();
-            }}
-            id="analytics-filters-panel"
-            inert={!filtersExpanded}
-            className={cn(
-              "grid transition-[grid-template-rows] duration-200 ease-in-out",
-              filtersExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-            )}
-          >
-            <div className="overflow-hidden">
-              <div className="flex flex-col gap-3">
-                <FilterSearchField
-                  id={searchId}
-                  value={filterDraft.search}
-                  onChange={(search) => patchFilterDraft({ search })}
-                />
+              <SelectTrigger id={dateRangeId} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DATE_RANGE_PRESETS.map((preset) => (
+                  <SelectItem key={preset.value} value={preset.value}>
+                    {preset.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor={dateRangeId}>Date range</Label>
-                    <Select
-                      value={filterDraft.datePreset}
-                      onValueChange={(value) =>
-                        patchFilterDraft({
-                          datePreset: value as DateRangePreset,
-                          ...dateRangeForPreset(value as DateRangePreset),
-                        })
-                      }
-                    >
-                      <SelectTrigger id={dateRangeId} className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {DATE_RANGE_PRESETS.map((preset) => (
-                          <SelectItem key={preset.value} value={preset.value}>
-                            {preset.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+          {detailOptions.length > 1 && (
+            <SegmentedControl<GranularityLevel>
+              label="Detail"
+              value={resolvedDraft.granularityLevel}
+              onChange={(granularityLevel) =>
+                patchFilterDraft({ granularityLevel })
+              }
+              options={detailOptions}
+            />
+          )}
 
-                  <SegmentedControl<GranularityLevel>
-                    label="Detail"
-                    value={resolvedDraft.granularityLevel}
-                    onChange={(granularityLevel) =>
-                      patchFilterDraft({ granularityLevel })
-                    }
-                    options={GRANULARITY_LEVELS.map((level) => {
-                      const slot = granularityState.slots[level];
-                      return {
-                        value: level,
-                        label: slot.groupBy
-                          ? GROUP_BY_LABELS[slot.groupBy]
-                          : GRANULARITY_EMPTY_LABEL,
-                        disabled: slot.disabled,
-                        reason: slot.reason ?? undefined,
-                      };
-                    })}
-                  />
+          <MultiSelectDropdown
+            label="Funds"
+            allLabel="All funds"
+            options={funds}
+            selectedIds={filterDraft.fundIds}
+            onChange={(fundIds) => patchFilterDraft({ fundIds })}
+          />
 
-                  <MultiSelectDropdown
-                    label="Funds"
-                    allLabel="All funds"
-                    options={funds}
-                    selectedIds={filterDraft.fundIds}
-                    onChange={(fundIds) => patchFilterDraft({ fundIds })}
-                  />
-
-                  <MultiSelectDropdown
-                    label="Wallets"
-                    allLabel="All wallets"
-                    options={wallets}
-                    selectedIds={filterDraft.walletIds}
-                    onChange={(walletIds) => patchFilterDraft({ walletIds })}
-                  />
-                </div>
-              </div>
-
-              <div className="border-border mt-3 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="submit" disabled={pageLoading || !filtersDirty}>
-                    <CheckIcon />
-                    {filtersDirty ? "Apply" : "Applied"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => void resetFilters()}
-                    disabled={
-                      pageLoading ||
-                      (isDefaultAnalyticsFilters(filters) && !filtersDirty)
-                    }
-                  >
-                    <RotateCcwIcon />
-                    Reset
-                  </Button>
-                </div>
-                <span className="text-muted-foreground text-xs">
-                  {activeFilterLabel}
-                </span>
-              </div>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <MultiSelectDropdown
+            label="Wallets"
+            allLabel="All wallets"
+            options={wallets}
+            selectedIds={filterDraft.walletIds}
+            onChange={(walletIds) => patchFilterDraft({ walletIds })}
+          />
+        </div>
+      </FilterPanel>
 
       <div
         className={cn(
@@ -443,7 +416,7 @@ export default function AnalyticsPage() {
         )}
         aria-busy={pageLoading}
       >
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           <StatCard
             title="Net"
             value={fmtAmount(summary?.net ?? 0)}
@@ -451,27 +424,27 @@ export default function AnalyticsPage() {
             tone={netTone}
           />
           <StatCard
-            title="Income"
+            title="Money in"
             value={fmtAmount(summary?.income ?? 0)}
             icon={<TrendingUpIcon className="size-4" />}
             tone="income"
           />
           <StatCard
-            title="Spending"
+            title="Money out"
             value={fmtAmount(summary?.spending ?? 0)}
             icon={<TrendingDownIcon className="size-4" />}
-            tone="spending"
-          />
-          <StatCard
-            title="Pending"
-            value={fmtAmount(summary?.pending ?? 0)}
-            icon={<ClockIcon className="size-4" />}
-            tone="neutral"
+            tone={summary?.spending ? "spending" : "neutral"}
           />
         </div>
 
         <ExpandableChartCard
           title="Cash flow"
+          action={
+            <CashflowScaleToggle
+              value={cashflowScale}
+              onChange={setCashflowScale}
+            />
+          }
           expandedChildren={
             <PlotlyChart
               data={cashflowNetChart.data}
@@ -479,7 +452,7 @@ export default function AnalyticsPage() {
               height={680}
               fill
               tickAxis={cashflowNetTickAxis}
-              ariaLabel="Expanded cashflow chart"
+              ariaLabel="Expanded cash flow chart"
             />
           }
         >
@@ -493,7 +466,8 @@ export default function AnalyticsPage() {
         </ExpandableChartCard>
 
         <section className="space-y-2">
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <AverageToggle value={showAverage} onChange={setShowAverage} />
             <TrendModeToggle value={trendMode} onChange={setTrendMode} />
           </div>
           <div className="grid gap-6 xl:grid-cols-2">
@@ -517,6 +491,7 @@ export default function AnalyticsPage() {
                 tickAxis={walletTickAxis}
                 ariaLabel="Wallet trend chart"
               />
+              <HiddenSeriesNote hidden={walletTrendChart.hidden} />
             </ExpandableChartCard>
 
             <ExpandableChartCard
@@ -539,6 +514,7 @@ export default function AnalyticsPage() {
                 tickAxis={fundTickAxis}
                 ariaLabel="Fund trend chart"
               />
+              <HiddenSeriesNote hidden={fundTrendChart.hidden} />
             </ExpandableChartCard>
           </div>
         </section>
@@ -546,24 +522,24 @@ export default function AnalyticsPage() {
         <div className="grid gap-6 xl:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Wallet spending</CardTitle>
+              <CardTitle>Money out by wallet</CardTitle>
             </CardHeader>
             <CardContent>
               <SpendingBars
                 rows={analytics?.walletSpending ?? []}
-                emptyLabel="No wallet spending in this selection."
+                emptyLabel="No money out in this range."
               />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Fund spending</CardTitle>
+              <CardTitle>Money out by fund</CardTitle>
             </CardHeader>
             <CardContent>
               <SpendingBars
                 rows={analytics?.categorizedSpending ?? []}
-                emptyLabel="No fund spending in this selection."
+                emptyLabel="No money out in this range."
               />
             </CardContent>
           </Card>

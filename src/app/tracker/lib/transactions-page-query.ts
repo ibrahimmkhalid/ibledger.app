@@ -1,11 +1,28 @@
-import { apiJson } from "@/app/tracker/lib/api";
-import type { EventsResponse, TransactionsPageSize } from "@/app/tracker/types";
+import { parseIsoDate } from "@/lib/iso-date";
+import { ApiRequestError, apiJson } from "@/app/tracker/lib/api";
+import {
+  TRANSACTIONS_PAGE_SIZE_OPTIONS,
+  type EventsResponse,
+  type TransactionsPageSize,
+} from "@/app/tracker/types";
 
 export const TRANSACTIONS_PRELOAD_RADIUS = 1;
 
 export type TransactionPendingFilter = "all" | "pending" | "cleared";
 export type TransactionIncomeFilter = "all" | "income" | "not_income";
-export type TransactionDirectionFilter = "all" | "in" | "out";
+// "in" and "out" compare the total; the rest look at each line.
+export const TRANSACTION_DIRECTIONS = [
+  "all",
+  "all_in",
+  "all_out",
+  "in",
+  "out",
+  "any_in",
+  "any_out",
+  "both",
+] as const;
+export type TransactionDirectionFilter =
+  (typeof TRANSACTION_DIRECTIONS)[number];
 
 export type TransactionsPageFilters = {
   search: string;
@@ -33,6 +50,8 @@ export const DEFAULT_TRANSACTIONS_FILTERS: TransactionsPageFilters = {
   income: "all",
   direction: "all",
 };
+
+export const DEFAULT_TRANSACTIONS_PAGE_SIZE: TransactionsPageSize = 20;
 
 export type TransactionsPageQuery = {
   page: number;
@@ -97,6 +116,73 @@ export function appendTransactionFilterParams(
   if (filters.direction !== "all") params.set("direction", filters.direction);
 }
 
+function pick<T extends string>(
+  value: string | null,
+  options: readonly T[],
+  fallback: T,
+): T {
+  return options.find((option) => option === value) ?? fallback;
+}
+
+function parseAmount(value: string | null) {
+  const n = value === null ? NaN : Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Reads the page's own URL. Anything malformed falls back to the default. */
+export function transactionsQueryFromParams(
+  params: Pick<URLSearchParams, "get">,
+): TransactionsPageQuery {
+  const date = (value: string | null) =>
+    value && parseIsoDate(value) ? value : "";
+  const page = Number(params.get("page"));
+  const pageSize = Number(params.get("pageSize"));
+  const ids = (value: string | null) =>
+    value ? value.split(",").map(Number) : [];
+
+  return {
+    // 1-based in the URL, 0-based everywhere else.
+    page: Number.isSafeInteger(page) && page > 1 ? page - 1 : 0,
+    pageSize:
+      TRANSACTIONS_PAGE_SIZE_OPTIONS.find((size) => size === pageSize) ??
+      DEFAULT_TRANSACTIONS_PAGE_SIZE,
+    filters: normalizeTransactionsFilters({
+      search: params.get("search") ?? "",
+      fundIds: ids(params.get("fundIds")),
+      walletIds: ids(params.get("walletIds")),
+      minAmount: parseAmount(params.get("minAmount")),
+      maxAmount: parseAmount(params.get("maxAmount")),
+      startDate: date(params.get("startDate")),
+      endDate: date(params.get("endDate")),
+      pendingStatus: pick(
+        params.get("pendingStatus"),
+        ["all", "pending", "cleared"],
+        "all",
+      ),
+      income: pick(
+        params.get("income"),
+        ["all", "income", "not_income"],
+        "all",
+      ),
+      direction: pick(params.get("direction"), TRANSACTION_DIRECTIONS, "all"),
+    }),
+  };
+}
+
+/** The page's own URL query string, without defaults. */
+export function transactionsQueryToSearch(query: TransactionsPageQuery) {
+  const params = new URLSearchParams();
+  if (query.page > 0) params.set("page", String(query.page + 1));
+  if (query.pageSize !== DEFAULT_TRANSACTIONS_PAGE_SIZE) {
+    params.set("pageSize", String(query.pageSize));
+  }
+  appendTransactionFilterParams(
+    params,
+    normalizeTransactionsFilters(query.filters),
+  );
+  return params.toString();
+}
+
 export function buildTransactionsPageUrl(query: TransactionsPageQuery): string {
   const params = new URLSearchParams({
     page: String(query.page),
@@ -114,7 +200,20 @@ export function buildTransactionsPageUrl(query: TransactionsPageQuery): string {
 export async function fetchTransactionsPage(
   query: TransactionsPageQuery,
 ): Promise<EventsResponse> {
-  return apiJson<EventsResponse>(buildTransactionsPageUrl(query));
+  try {
+    return await apiJson<EventsResponse>(buildTransactionsPageUrl(query));
+  } catch (error) {
+    if (
+      query.page > 0 &&
+      error instanceof ApiRequestError &&
+      error.field === "page"
+    ) {
+      return apiJson<EventsResponse>(
+        buildTransactionsPageUrl({ ...query, page: 0 }),
+      );
+    }
+    throw error;
+  }
 }
 
 export function getAdjacentPages(

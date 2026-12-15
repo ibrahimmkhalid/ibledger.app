@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ export function UnavailableActionButton(args: {
   size?: "icon" | "icon-sm" | "icon-xs" | "default" | "sm";
   variant?: "ghost" | "outline";
   className?: string;
+  autoFocus?: boolean;
   children: ReactNode;
 }) {
   const {
@@ -32,8 +33,11 @@ export function UnavailableActionButton(args: {
     size = "icon",
     variant = "ghost",
     className,
+    autoFocus,
     children,
   } = args;
+  // The focus autoFocus gives skips the tooltip; hover and later focus show it.
+  const quietFocus = useRef(autoFocus);
 
   return (
     <Tooltip>
@@ -45,6 +49,11 @@ export function UnavailableActionButton(args: {
           aria-disabled="true"
           aria-label={`${label}: ${reason}`}
           onClick={() => toast.info(reason)}
+          autoFocus={autoFocus}
+          onFocus={(e) => {
+            if (quietFocus.current) e.preventDefault();
+            quietFocus.current = false;
+          }}
           className={cn(
             "text-muted-foreground cursor-help opacity-50 hover:bg-transparent hover:text-current dark:hover:bg-transparent",
             className,

@@ -11,6 +11,8 @@ export class ApiRequestError extends Error {
   }
 }
 
+const FALLBACK_ERROR = "Something went wrong. Try again.";
+
 export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -18,7 +20,12 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
       "content-type": "application/json",
       ...(init?.headers ?? {}),
     },
+  }).catch(() => {
+    throw new Error("Can't reach ibLedger. Check your connection.");
   });
+  if (res.status >= 500) {
+    throw new Error(`Server error (${res.status}). Try again.`);
+  }
 
   // Error responses from proxies or crashes may be empty or HTML; a parse
   // failure must not preempt the friendly error below with a SyntaxError.
@@ -30,15 +37,13 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
     const message = body?.error;
     const field = typeof body?.field === "string" ? body.field : undefined;
     throw new ApiRequestError(
-      typeof message === "string" && message !== ""
-        ? message
-        : "Something went wrong. Please try again.",
+      typeof message === "string" && message !== "" ? message : FALLBACK_ERROR,
       field,
     );
   }
 
   if (data === null) {
-    throw new Error("Something went wrong. Please try again.");
+    throw new Error(FALLBACK_ERROR);
   }
 
   return data as T;

@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm";
 
 import { transactions } from "@/db/schema";
+import { MONEY_TOLERANCE } from "@/lib/money";
 import {
   BadRequestError,
   fuzzyLikePatterns,
@@ -28,13 +29,53 @@ function addDays(date: Date, days: number) {
 
 export type PendingStatus = "all" | "pending" | "cleared";
 export type IncomeFilter = "all" | "income" | "not_income";
-export type DirectionFilter = "all" | "in" | "out";
+const DIRECTIONS = [
+  "all",
+  "all_in",
+  "all_out",
+  "in",
+  "out",
+  "any_in",
+  "any_out",
+  "both",
+] as const;
+export type DirectionFilter = (typeof DIRECTIONS)[number];
 
 function sqlNumberList(ids: number[]) {
   return sql.join(
     ids.map((id) => sql`${id}`),
     sql`, `,
   );
+}
+
+// The event's own posting or its children, narrowed to the wallet and fund filters.
+function eventLinesSql(userId: number, fundIds: number[], walletIds: number[]) {
+  return sql`from "transactions" line
+    where line."user_id" = ${userId}
+      and line."is_posting" = true
+      and line."deleted_at" is null
+      and (line."id" = ${transactions.id} or line."parent_id" = ${transactions.id})
+      ${fundIds.length > 0 ? sql`and line."fund_id" in (${sqlNumberList(fundIds)})` : sql``}
+      ${walletIds.length > 0 ? sql`and line."wallet_id" in (${sqlNumberList(walletIds)})` : sql``}`;
+}
+
+function directionSql(
+  direction: Exclude<DirectionFilter, "all">,
+  lines: SQL<unknown>,
+) {
+  const hasIn = sql`exists (select 1 ${lines} and line."amount" > 0)`;
+  const hasOut = sql`exists (select 1 ${lines} and line."amount" < 0)`;
+  const net = sql`(select coalesce(sum(line."amount"), 0) ${lines})`;
+  const byDirection: Record<typeof direction, SQL<unknown>> = {
+    in: sql`${net} > ${MONEY_TOLERANCE}`,
+    out: sql`${net} < ${-MONEY_TOLERANCE}`,
+    all_in: sql`(${hasIn} and not ${hasOut})`,
+    all_out: sql`(${hasOut} and not ${hasIn})`,
+    any_in: hasIn,
+    any_out: hasOut,
+    both: sql`(${hasIn} and ${hasOut})`,
+  };
+  return byDirection[direction];
 }
 
 function childExistsSql(userId: number, condition: SQL<unknown>) {
@@ -156,7 +197,7 @@ export function buildEventFilterConditions(
   const direction = parseEnumParam<DirectionFilter>(
     searchParams,
     "direction",
-    ["all", "in", "out"],
+    DIRECTIONS,
     "all",
   );
   const fundIds = parseIdList(searchParams, "fundIds");
@@ -190,22 +231,27 @@ export function buildEventFilterConditions(
     conditions.push(eq(transactions.isPending, false));
   }
 
-  if (fundIds.length > 0) {
-    const ids = sqlNumberList(fundIds);
-    const fundFilter = or(
-      inArray(transactions.fundId, fundIds),
-      childExistsSql(userId, sql`child."fund_id" in (${ids})`),
+  // One line has to match both the wallet and the fund filter.
+  if (fundIds.length > 0 || walletIds.length > 0) {
+    const ownLine = and(
+      fundIds.length > 0 ? inArray(transactions.fundId, fundIds) : undefined,
+      walletIds.length > 0
+        ? inArray(transactions.walletId, walletIds)
+        : undefined,
     );
-    if (fundFilter) conditions.push(fundFilter);
-  }
-
-  if (walletIds.length > 0) {
-    const ids = sqlNumberList(walletIds);
-    const walletFilter = or(
-      inArray(transactions.walletId, walletIds),
-      childExistsSql(userId, sql`child."wallet_id" in (${ids})`),
+    const childLine = sql.join(
+      [
+        fundIds.length > 0
+          ? sql`child."fund_id" in (${sqlNumberList(fundIds)})`
+          : null,
+        walletIds.length > 0
+          ? sql`child."wallet_id" in (${sqlNumberList(walletIds)})`
+          : null,
+      ].filter((condition) => condition !== null),
+      sql` and `,
     );
-    if (walletFilter) conditions.push(walletFilter);
+    const lineFilter = or(ownLine, childExistsSql(userId, childLine));
+    if (lineFilter) conditions.push(lineFilter);
   }
 
   if (incomeFilter === "income") {
@@ -214,10 +260,10 @@ export function buildEventFilterConditions(
     conditions.push(sql`not (${incomeExists})`);
   }
 
-  if (direction === "in") {
-    conditions.push(sql`${eventAmount} > 0`);
-  } else if (direction === "out") {
-    conditions.push(sql`${eventAmount} < 0`);
+  if (direction !== "all") {
+    conditions.push(
+      directionSql(direction, eventLinesSql(userId, fundIds, walletIds)),
+    );
   }
 
   for (const pattern of fuzzyLikePatterns(search)) {

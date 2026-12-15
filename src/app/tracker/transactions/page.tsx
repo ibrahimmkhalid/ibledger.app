@@ -1,34 +1,21 @@
 "use client";
 
 import {
+  Suspense,
   useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
-  type FormEvent,
 } from "react";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  CircleCheckIcon,
-  ListFilterIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { CircleCheckIcon, RotateCcwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -42,6 +29,7 @@ import { cn } from "@/lib/utils";
 import {
   AmountAndAccountFilters,
   DateRangeFilters,
+  FilterPanel,
   FilterSearchField,
   StatusTypeDirectionControls,
   countActiveTransactionFilters,
@@ -59,6 +47,17 @@ import { TransactionsPagination } from "@/app/tracker/components/transactions-pa
 import { TransactionEventCard } from "@/app/tracker/components/transaction-event-card";
 import { apiJson } from "@/app/tracker/lib/api";
 import { checkBootstrapOrRedirect } from "@/app/tracker/lib/bootstrap";
+import { fetchEntryOptions } from "@/app/tracker/lib/entry-options";
+import {
+  refreshOnUndo,
+  toastCleared,
+  type ClearPendingResponse,
+} from "@/app/tracker/lib/pending";
+import {
+  markDeletedEntries,
+  scopeToEntries,
+  usesDeletedEntry,
+} from "@/app/tracker/lib/events";
 import {
   DEFAULT_TRANSACTIONS_FILTERS,
   appendTransactionFilterParams,
@@ -67,6 +66,8 @@ import {
   normalizeTransactionsFilters,
   transactionsFiltersCacheKey,
   transactionsPageCacheKey,
+  transactionsQueryFromParams,
+  transactionsQueryToSearch,
   type TransactionsPageFilters,
   type TransactionsPageQuery,
 } from "@/app/tracker/lib/transactions-page-query";
@@ -78,8 +79,8 @@ import type {
   Wallet,
 } from "@/app/tracker/types";
 import { TRANSACTIONS_PAGE_SIZE_OPTIONS } from "@/app/tracker/types";
-
-const DEFAULT_PAGE_SIZE: TransactionsPageSize = 20;
+import type { EntryDefaults } from "@/lib/entry-defaults";
+import type { IncomeShareRow } from "@/lib/income-shares";
 
 type TransactionsFilterDraft = Omit<
   TransactionsPageFilters,
@@ -87,12 +88,6 @@ type TransactionsFilterDraft = Omit<
 > & {
   minAmount: string;
   maxAmount: string;
-};
-
-const DEFAULT_FILTER_DRAFT: TransactionsFilterDraft = {
-  ...DEFAULT_TRANSACTIONS_FILTERS,
-  minAmount: "",
-  maxAmount: "",
 };
 
 function filtersToDraft(
@@ -112,12 +107,12 @@ function draftToFilters(
   const maxAmount = parseFilterAmount(draft.maxAmount, "Maximum");
 
   if (minAmount !== null && maxAmount !== null && minAmount > maxAmount) {
-    throw new Error("Minimum amount cannot exceed maximum amount");
+    throw new Error("Minimum can't be more than Maximum");
   }
 
   // ISO dates compare correctly as strings.
   if (draft.startDate && draft.endDate && draft.startDate > draft.endDate) {
-    throw new Error("The From date cannot be after the To date");
+    throw new Error("From can't be after To");
   }
 
   return normalizeTransactionsFilters({
@@ -144,7 +139,41 @@ function applyEventsResponse(
   setters.setPageSize(response.pageSize as TransactionsPageSize);
 }
 
+let writtenSearch: string | null = null;
+
+function writeQueryToUrl(query: TransactionsPageQuery) {
+  const search = transactionsQueryToSearch(query);
+  writtenSearch = search;
+  window.history.replaceState(
+    null,
+    "",
+    search ? `?${search}` : window.location.pathname,
+  );
+}
+
+// useSearchParams needs a Suspense boundary above it.
 export default function TransactionsPage() {
+  return (
+    <Suspense fallback={<TransactionsSkeleton />}>
+      <TransactionsRoute />
+    </Suspense>
+  );
+}
+
+// Starts the view over when a link changes the URL, not when the page does.
+function TransactionsRoute() {
+  const search = useSearchParams().toString();
+  const [view, setView] = useState({ search, key: 0 });
+  if (search !== view.search) {
+    setView({
+      search,
+      key: search === writtenSearch ? view.key : view.key + 1,
+    });
+  }
+  return <TransactionsView key={view.key} />;
+}
+
+function TransactionsView() {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
   const pageSizeId = useId();
@@ -155,28 +184,37 @@ export default function TransactionsPage() {
   const endDateId = useId();
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const requestId = useRef(0);
+  const mounted = useRef(false);
   const [pageLoading, setPageLoading] = useState(false);
 
-  const [filters, setFilters] = useState<TransactionsPageFilters>(
-    DEFAULT_TRANSACTIONS_FILTERS,
+  // The URL is read on mount; after that the page writes it.
+  const searchParams = useSearchParams();
+  const [initialQuery] = useState(() =>
+    transactionsQueryFromParams(searchParams),
   );
-  const [filterDraft, setFilterDraft] =
-    useState<TransactionsFilterDraft>(DEFAULT_FILTER_DRAFT);
-  const [pageSize, setPageSize] =
-    useState<TransactionsPageSize>(DEFAULT_PAGE_SIZE);
+  const [filters, setFilters] = useState<TransactionsPageFilters>(
+    initialQuery.filters,
+  );
+  const [filterDraft, setFilterDraft] = useState<TransactionsFilterDraft>(() =>
+    filtersToDraft(initialQuery.filters),
+  );
+  const [pageSize, setPageSize] = useState<TransactionsPageSize>(
+    initialQuery.pageSize,
+  );
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
+  const [incomeShares, setIncomeShares] = useState<IncomeShareRow[]>();
+  const [entryDefaults, setEntryDefaults] = useState<EntryDefaults>();
 
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(initialQuery.page);
   const [totalPages, setTotalPages] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [events, setEvents] = useState<TransactionEvent[]>([]);
 
-  const [filtersExpanded, setFiltersExpanded] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return window.matchMedia("(min-width: 640px)").matches;
-  });
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [createTransactionOpen, setCreateTransactionOpen] = useState(false);
   const [createIncomeOpen, setCreateIncomeOpen] = useState(false);
   const [detailsEvent, setDetailsEvent] = useState<TransactionEvent | null>(
@@ -220,8 +258,8 @@ export default function TransactionsPage() {
   }, [filterDraft, filters]);
 
   const clearPageCache = useCallback(() => {
-    pageCacheRef.current.clear();
-    preloadInFlightRef.current.clear();
+    pageCacheRef.current = new Map();
+    preloadInFlightRef.current = new Set();
   }, []);
 
   const rememberPage = useCallback(
@@ -241,41 +279,10 @@ export default function TransactionsPage() {
     });
   }, []);
 
-  const loadEventsPage = useCallback(
-    async (
-      query: TransactionsPageQuery,
-      options?: { showPageLoading?: boolean; useCache?: boolean },
-    ) => {
-      const cacheKey = transactionsPageCacheKey(query);
-
-      if (options?.useCache !== false) {
-        const cached = pageCacheRef.current.get(cacheKey);
-        if (cached) {
-          applyResponse(cached);
-          return cached;
-        }
-      }
-
-      if (options?.showPageLoading) {
-        setPageLoading(true);
-      }
-
-      try {
-        const response = await fetchTransactionsPage(query);
-        rememberPage(query, response);
-        applyResponse(response);
-        return response;
-      } finally {
-        if (options?.showPageLoading) {
-          setPageLoading(false);
-        }
-      }
-    },
-    [applyResponse, rememberPage],
-  );
-
   const preloadPages = useCallback(
     async (query: TransactionsPageQuery, response: EventsResponse) => {
+      const cache = pageCacheRef.current;
+      const inFlight = preloadInFlightRef.current;
       const targets = getAdjacentPages(query.page, response.totalPages).filter(
         (targetPage) => targetPage !== query.page,
       );
@@ -289,31 +296,34 @@ export default function TransactionsPage() {
           };
           const cacheKey = transactionsPageCacheKey(preloadQuery);
 
-          if (
-            pageCacheRef.current.has(cacheKey) ||
-            preloadInFlightRef.current.has(cacheKey)
-          ) {
+          if (cache.has(cacheKey) || inFlight.has(cacheKey)) {
             return;
           }
 
-          preloadInFlightRef.current.add(cacheKey);
+          inFlight.add(cacheKey);
 
           try {
             const preloaded = await fetchTransactionsPage(preloadQuery);
-            rememberPage(preloadQuery, preloaded);
+            if (preloaded.currentPage === targetPage)
+              cache.set(cacheKey, preloaded);
           } catch {
             // Preloading is best-effort; ignore failures.
           } finally {
-            preloadInFlightRef.current.delete(cacheKey);
+            inFlight.delete(cacheKey);
           }
         }),
       );
     },
-    [rememberPage],
+    [],
   );
 
   const refresh = useCallback(
-    async (next: TransactionsPageQuery, options?: { fullScreen?: boolean }) => {
+    async (
+      next: TransactionsPageQuery,
+      options?: { fullScreen?: boolean; resetDraft?: boolean },
+    ) => {
+      if (!mounted.current) return;
+      const id = ++requestId.current;
       if (options?.fullScreen) {
         setLoading(true);
       } else {
@@ -330,23 +340,34 @@ export default function TransactionsPage() {
           return;
         }
 
-        const [walletsRes, fundsRes, eventsRes] = await Promise.all([
-          apiJson<{ wallets: Wallet[] }>("/api/wallets?summary=false"),
-          apiJson<{ funds: Fund[] }>("/api/funds?summary=false"),
-          fetchTransactionsPage(next),
-        ]);
+        const [walletsRes, fundsRes, entryOptions, eventsRes] =
+          await Promise.all([
+            apiJson<{ wallets: Wallet[] }>("/api/wallets?summary=false"),
+            apiJson<{ funds: Fund[] }>("/api/funds?summary=false"),
+            fetchEntryOptions(),
+            fetchTransactionsPage(next),
+          ]);
 
+        if (id !== requestId.current) return;
+        setLoadFailed(false);
+        setFilters(next.filters);
+        if (options?.resetDraft) setFilterDraft(filtersToDraft(next.filters));
+        const loaded = { ...next, page: eventsRes.currentPage };
+        writeQueryToUrl(loaded);
         setWallets(walletsRes.wallets);
         setFunds(fundsRes.funds);
-        rememberPage(next, eventsRes);
+        setIncomeShares(entryOptions.incomeShares);
+        setEntryDefaults(entryOptions.entryDefaults);
+        rememberPage(loaded, eventsRes);
         applyResponse(eventsRes);
-        void preloadPages(next, eventsRes);
+        void preloadPages(loaded, eventsRes);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to load");
+        if (id !== requestId.current) return;
+        setLoadFailed(true);
+        toast.error(e instanceof Error ? e.message : "Couldn't load");
       } finally {
-        if (options?.fullScreen) {
-          if (!redirected) setLoading(false);
-        } else {
+        if (id === requestId.current && !redirected) {
+          setLoading(false);
           setPageLoading(false);
         }
       }
@@ -365,31 +386,30 @@ export default function TransactionsPage() {
         pageSize,
         filters,
       };
-
-      const cached = pageCacheRef.current.get(transactionsPageCacheKey(query));
-      if (cached) {
-        applyResponse(cached);
-        void preloadPages(query, cached);
-        return;
-      }
-
+      const id = ++requestId.current;
+      setPageLoading(true);
       try {
-        const response = await loadEventsPage(query, { showPageLoading: true });
-        if (response) {
-          void preloadPages(query, response);
-        }
+        const cached = pageCacheRef.current.get(
+          transactionsPageCacheKey(query),
+        );
+        const response = cached ?? (await fetchTransactionsPage(query));
+        if (id !== requestId.current) return;
+        const loaded = { ...query, page: response.currentPage };
+        rememberPage(loaded, response);
+        applyResponse(response);
+        writeQueryToUrl(loaded);
+        void preloadPages(loaded, response);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to load page");
+        if (id === requestId.current) {
+          toast.error(
+            e instanceof Error ? e.message : "Couldn't load this page",
+          );
+        }
+      } finally {
+        if (id === requestId.current) setPageLoading(false);
       }
     },
-    [
-      applyResponse,
-      filters,
-      loadEventsPage,
-      pageSize,
-      preloadPages,
-      totalPages,
-    ],
+    [applyResponse, filters, rememberPage, pageSize, preloadPages, totalPages],
   );
 
   const handlePageSizeChange = useCallback(
@@ -407,7 +427,6 @@ export default function TransactionsPage() {
   const applyFilters = useCallback(async () => {
     try {
       const nextFilters = draftToFilters(filterDraft);
-      setFilters(nextFilters);
       clearPageCache();
       await refresh(
         { page: 0, pageSize, filters: nextFilters },
@@ -419,22 +438,12 @@ export default function TransactionsPage() {
   }, [clearPageCache, filterDraft, pageSize, refresh]);
 
   const resetFilters = useCallback(async () => {
-    setFilters(DEFAULT_TRANSACTIONS_FILTERS);
-    setFilterDraft(DEFAULT_FILTER_DRAFT);
     clearPageCache();
     await refresh(
       { page: 0, pageSize, filters: DEFAULT_TRANSACTIONS_FILTERS },
-      { fullScreen: false },
+      { resetDraft: true },
     );
   }, [clearPageCache, pageSize, refresh]);
-
-  const handleFiltersSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      void applyFilters();
-    },
-    [applyFilters],
-  );
 
   const handleRefresh = useCallback(() => {
     clearPageCache();
@@ -452,18 +461,19 @@ export default function TransactionsPage() {
     const noun = totalCount === 1 ? "transaction" : "transactions";
     const ok = await confirm({
       title: `Clear ${totalCount.toLocaleString()} pending ${noun}?`,
-      description: `Pending transactions are ones you've recorded but marked as not-yet-settled. Clearing folds the ${noun} matching your current filters into your real balance right away.`,
+      description: "Only the ones matching your filters.",
       confirmLabel: `Clear ${totalCount.toLocaleString()} pending`,
     });
     if (!ok) return;
 
+    setPageLoading(true);
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ expectedCount: String(totalCount) });
       appendTransactionFilterParams(
         params,
         normalizeTransactionsFilters(filters),
       );
-      const { cleared } = await apiJson<{ cleared: number }>(
+      const res = await apiJson<ClearPendingResponse>(
         `/api/transactions/clear-pending?${params.toString()}`,
         { method: "POST" },
       );
@@ -472,20 +482,15 @@ export default function TransactionsPage() {
         ...filters,
         pendingStatus: "all",
       });
-      setFilters(nextFilters);
-      setFilterDraft(filtersToDraft(nextFilters));
       clearPageCache();
       await refresh(
         { page: 0, pageSize, filters: nextFilters },
-        { fullScreen: false },
+        { resetDraft: true },
       );
-      toast.success(
-        `Cleared ${cleared.toLocaleString()} pending ${
-          cleared === 1 ? "transaction" : "transactions"
-        }`,
-      );
+      toastCleared(res);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to clear pending");
+      setPageLoading(false);
+      toast.error(e instanceof Error ? e.message : "Couldn't clear pending");
     }
   }, [confirm, clearPageCache, filters, pageSize, refresh, totalCount]);
 
@@ -495,16 +500,14 @@ export default function TransactionsPage() {
   }, [router]);
 
   useEffect(() => {
+    mounted.current = true;
     // The page fetches itself on the client, so the load flag is set here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refresh(
-      {
-        page: 0,
-        pageSize: DEFAULT_PAGE_SIZE,
-        filters: DEFAULT_TRANSACTIONS_FILTERS,
-      },
-      { fullScreen: true },
-    );
+    void refresh(initialQuery, { fullScreen: true });
+    return () => {
+      mounted.current = false;
+      requestId.current += 1;
+    };
     // Mount-only initial load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -526,23 +529,28 @@ export default function TransactionsPage() {
     disabled: pageLoading,
     onPageChange: (targetPage: number) => void goToPage(targetPage),
   };
-  const activeFilterLabel =
-    activeFilterCount === 0
-      ? "No filters applied"
-      : `${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} applied`;
   const showPagination = totalPages > 1;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={refreshOnUndo(handleRefresh)} className="flex flex-col gap-6">
       {confirmDialog}
       <AddTransactionFab onClick={openCreateTransaction} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-semibold">Transactions</h1>
+        <div className="flex min-w-0 items-baseline gap-3">
+          <h1 className="text-2xl font-semibold">Transactions</h1>
+          {totalCount > 0 && (
+            <span className="text-muted-foreground truncate text-sm">
+              {totalCount.toLocaleString()}{" "}
+              {totalCount === 1 ? "transaction" : "transactions"}
+            </span>
+          )}
+        </div>
         <TrackerActions
           onRefresh={() => void handleRefresh()}
           refreshing={pageLoading}
           onAddTransaction={openCreateTransaction}
           onAddIncome={openCreateIncome}
+          incomeShares={incomeShares}
           disabled={pageLoading}
         />
       </div>
@@ -550,6 +558,8 @@ export default function TransactionsPage() {
       <EventModals
         wallets={wallets}
         funds={funds}
+        incomeShares={incomeShares ?? []}
+        entryDefaults={entryDefaults}
         modalKey={modalKey}
         createTransactionOpen={createTransactionOpen}
         onCreateTransactionOpenChange={setCreateTransactionOpen}
@@ -560,171 +570,88 @@ export default function TransactionsPage() {
         onSaved={handleSaved}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Transactions</CardTitle>
-          <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center">
-            <CardDescription className="min-w-0">
-              {totalCount === 0
-                ? activeFilterCount > 0
-                  ? "No transactions match your filters"
-                  : "No transactions yet"
-                : `${totalCount.toLocaleString()} ${
-                    totalCount === 1 ? "transaction" : "transactions"
-                  }`}
-            </CardDescription>
-            {filters.pendingStatus === "pending" && totalCount > 0 ? (
+      {/* On phones the list drops its card, so entry cards don't nest. */}
+      <Card className="max-sm:overflow-visible max-sm:bg-transparent max-sm:py-0 max-sm:ring-0">
+        {filters.pendingStatus === "pending" && totalCount > 0 && (
+          <CardHeader className="max-sm:px-0">
+            <div className="flex min-w-0 items-center">
               <Button
                 type="button"
                 onClick={() => void clearFilteredPending()}
-                disabled={pageLoading}
+                disabled={pageLoading || loadFailed || filtersDirty}
               >
                 <CircleCheckIcon />
                 Clear {totalCount.toLocaleString()} pending
               </Button>
-            ) : null}
-          </div>
-
-          <CardAction>
-            <div className="flex items-center gap-2">
-              <Label htmlFor={pageSizeId}>Per page</Label>
-              <Select
-                value={String(pageSize)}
-                onValueChange={handlePageSizeChange}
-                disabled={pageLoading}
-              >
-                <SelectTrigger id={pageSizeId} size="sm" className="min-w-16">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {TRANSACTIONS_PAGE_SIZE_OPTIONS.map((option) => (
-                    <SelectItem key={option} value={String(option)}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={handleFiltersSubmit}
-            className="mb-4 rounded-md border"
+          </CardHeader>
+        )}
+        <CardContent className="max-sm:px-0">
+          <FilterPanel
+            expanded={filtersExpanded}
+            onExpandedChange={setFiltersExpanded}
+            activeCount={activeFilterCount}
+            dirty={filtersDirty}
+            busy={pageLoading}
+            resetDisabled={activeFilterCount === 0 && !filtersDirty}
+            onApply={() => void applyFilters()}
+            onReset={() => void resetFilters()}
+            className="mb-4"
           >
-            <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-expanded={filtersExpanded}
-                aria-controls="transactions-filters-panel"
-                onClick={() => setFiltersExpanded((expanded) => !expanded)}
-                className="-ml-1.5 gap-1.5"
-              >
-                <ListFilterIcon />
-                Filters
-                {activeFilterCount > 0 && (
-                  <span className="text-2xs bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full font-semibold tabular-nums">
-                    {activeFilterCount}
-                  </span>
-                )}
-                <ChevronDownIcon
-                  className={cn(
-                    "text-muted-foreground transition-transform duration-200",
-                    filtersExpanded && "rotate-180",
-                  )}
-                />
-              </Button>
-              {!filtersExpanded && (
-                <span className="text-muted-foreground truncate text-xs">
-                  {activeFilterLabel}
-                </span>
-              )}
+            <FilterSearchField
+              id={searchId}
+              value={filterDraft.search}
+              onChange={(search) => patchFilterDraft({ search })}
+            />
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <StatusTypeDirectionControls
+                draft={filterDraft}
+                onPatch={patchFilterDraft}
+              />
             </div>
 
-            <div
-              id="transactions-filters-panel"
-              inert={!filtersExpanded}
-              className={cn(
-                "grid transition-[grid-template-rows] duration-200 ease-in-out",
-                filtersExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-              )}
-            >
-              <div className="overflow-hidden">
-                <div className="space-y-3 p-3 pt-2">
-                  <FilterSearchField
-                    id={searchId}
-                    value={filterDraft.search}
-                    onChange={(search) => patchFilterDraft({ search })}
-                  />
-
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <StatusTypeDirectionControls
-                      draft={filterDraft}
-                      onPatch={patchFilterDraft}
-                    />
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <DateRangeFilters
-                      draft={filterDraft}
-                      onPatch={patchFilterDraft}
-                      startDateId={startDateId}
-                      endDateId={endDateId}
-                    />
-                  </div>
-
-                  <AmountAndAccountFilters
-                    draft={filterDraft}
-                    onPatch={patchFilterDraft}
-                    funds={funds}
-                    wallets={wallets}
-                    minAmountId={minAmountId}
-                    maxAmountId={maxAmountId}
-                  />
-
-                  <div className="border-border flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="submit"
-                        disabled={pageLoading || !filtersDirty}
-                      >
-                        <CheckIcon />
-                        {filtersDirty ? "Apply" : "Applied"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => void resetFilters()}
-                        disabled={
-                          pageLoading ||
-                          (activeFilterCount === 0 && !filtersDirty)
-                        }
-                      >
-                        <RotateCcwIcon />
-                        Reset
-                      </Button>
-                      <span className="text-muted-foreground text-xs">
-                        {activeFilterLabel}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <DateRangeFilters
+                draft={filterDraft}
+                onPatch={patchFilterDraft}
+                startDateId={startDateId}
+                endDateId={endDateId}
+              />
             </div>
-          </form>
 
-          {showPagination && <TransactionsPagination {...paginationProps} />}
+            <AmountAndAccountFilters
+              draft={filterDraft}
+              onPatch={patchFilterDraft}
+              funds={funds}
+              wallets={wallets}
+              minAmountId={minAmountId}
+              maxAmountId={maxAmountId}
+            />
+          </FilterPanel>
+
+          {/* Phones keep only the pager under the list. */}
+          {showPagination && (
+            <div className="mb-4 max-sm:hidden">
+              <TransactionsPagination {...paginationProps} />
+            </div>
+          )}
 
           <div
             className={cn(
               "flex flex-col gap-1.5",
-              showPagination ? "mt-4" : "",
               pageLoading && "pointer-events-none opacity-60",
             )}
           >
-            {events.length === 0 ? (
+            {loadFailed && events.length === 0 ? (
+              <Button
+                variant="outline"
+                onClick={handleRefresh}
+                disabled={pageLoading}
+              >
+                Retry
+              </Button>
+            ) : events.length === 0 ? (
               <div className="text-muted-foreground flex flex-col items-center gap-3 py-10 text-center">
                 <p className="text-sm">
                   {activeFilterCount > 0
@@ -740,26 +667,46 @@ export default function TransactionsPage() {
                     disabled={pageLoading}
                   >
                     <RotateCcwIcon />
-                    Clear filters
+                    Reset filters
                   </Button>
                 )}
               </div>
             ) : (
-              events.map((ev) => (
+              markDeletedEntries(events, { wallets, funds }).map((ev) => (
                 <TransactionEventCard
                   key={ev.id}
-                  event={ev}
+                  event={scopeToEntries(ev, filters)}
+                  locked={usesDeletedEntry(ev, { wallets, funds })}
                   onClick={() => openDetails(ev)}
                 />
               ))
             )}
           </div>
 
-          {showPagination && (
-            <div className="mt-4">
-              <TransactionsPagination {...paginationProps} />
-            </div>
-          )}
+          <div className="mt-4 flex flex-col gap-3">
+            {showPagination && <TransactionsPagination {...paginationProps} />}
+            {totalCount > TRANSACTIONS_PAGE_SIZE_OPTIONS[0] && (
+              <div className="flex items-center justify-end gap-2">
+                <Label htmlFor={pageSizeId}>Per page</Label>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={handlePageSizeChange}
+                  disabled={pageLoading}
+                >
+                  <SelectTrigger id={pageSizeId} size="sm" className="min-w-16">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {TRANSACTIONS_PAGE_SIZE_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={String(option)}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

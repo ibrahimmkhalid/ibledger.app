@@ -41,8 +41,9 @@ export type AnalyticsResponse = {
   range: {
     startDate: string | null;
     endDate: string | null;
-    firstTransactionAt: string | null;
-    lastTransactionAt: string | null;
+    /** First and last posting across the whole ledger, ignoring filters. */
+    ledgerFirstAt: string | null;
+    ledgerLastAt: string | null;
   };
   summary: MoneyTotal;
   timeSeries: Array<
@@ -60,6 +61,7 @@ export type AnalyticsResponse = {
 export type TrendSeries = {
   id: number;
   name: string;
+  isSavings: boolean;
   total: number;
   spending: number;
   income: number;

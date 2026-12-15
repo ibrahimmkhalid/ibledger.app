@@ -3,26 +3,35 @@
 import { Card } from "@/components/ui/card";
 
 import {
-  computeEventDisplayAmount,
   computeEventFundName,
   computeEventWalletName,
+  eventFigure,
   isIncomeLike,
 } from "@/app/tracker/lib/events";
-import { fmtAmount, fmtDateShort } from "@/app/tracker/lib/format";
+import { fmtDateShort } from "@/app/tracker/lib/format";
 import type { TransactionEvent } from "@/app/tracker/types";
+import { cn } from "@/lib/utils";
 
-import { CoinsIcon, TagIcon, TagsIcon } from "lucide-react";
+import {
+  ArrowLeftRightIcon,
+  CoinsIcon,
+  LockIcon,
+  TagIcon,
+  TagsIcon,
+} from "lucide-react";
 
 export function TransactionEventCard(args: {
   event: TransactionEvent;
+  locked: boolean;
   onClick: () => void;
 }) {
-  const { event: ev, onClick } = args;
+  const { event: ev, locked, onClick } = args;
 
-  const net = computeEventDisplayAmount(ev);
-  const walletName = computeEventWalletName(ev);
-  const fundName = computeEventFundName(ev);
-  const meta = [fmtDateShort(ev.occurredAt), walletName, fundName]
+  const figure = eventFigure(ev);
+  const places = figure.route
+    ? [figure.route]
+    : [computeEventWalletName(ev), computeEventFundName(ev)];
+  const meta = [fmtDateShort(ev.occurredAt), ...places]
     .filter(Boolean)
     .join(" · ");
 
@@ -37,24 +46,19 @@ export function TransactionEventCard(args: {
         className="group-hover:bg-muted/30 group-focus-visible:bg-muted/30 min-h-11 gap-1 py-1.5"
       >
         <div className="px-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <div className="text-muted-foreground min-w-0 truncate text-xs">
-              <span className="tabular-nums">{meta}</span>
-              {ev.isPending && <span> · pending</span>}
-            </div>
-            <div className="text-sm tabular-nums">
-              <span className={net < 0 ? "text-destructive" : ""}>
-                {fmtAmount(net)}
-              </span>
-            </div>
+          <div className="text-muted-foreground min-w-0 truncate text-xs">
+            <span className="tabular-nums">{meta}</span>
           </div>
 
           <div className="mt-0.5 flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              {/* Three kinds of entry, explained in the how-to-use guide.
-                  The title is for pointer users; the meta line above already
-                  spells out "Multiple" and "pending" in text. */}
-              {isIncomeLike(ev) ? (
+              {figure.route ? (
+                <ArrowLeftRightIcon
+                  role="img"
+                  aria-label="Move"
+                  className="text-muted-foreground mt-[2px] size-3.5 shrink-0 opacity-65"
+                />
+              ) : isIncomeLike(ev) ? (
                 <CoinsIcon
                   aria-hidden
                   className="text-muted-foreground mt-[2px] size-3.5 shrink-0 opacity-65"
@@ -76,14 +80,31 @@ export function TransactionEventCard(args: {
                   <title>Single line</title>
                 </TagIcon>
               )}
-              <div
-                className={
-                  "min-w-0 truncate text-sm font-medium" +
-                  (ev.isPending ? " italic" : "")
-                }
-              >
+              <div className="min-w-0 truncate text-sm font-medium">
                 {ev.description ?? "(no description)"}
               </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap tabular-nums">
+              {ev.isPending && (
+                <span className="text-2xs bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 font-medium">
+                  Pending
+                </span>
+              )}
+              {locked && (
+                <LockIcon
+                  role="img"
+                  aria-label="Locked"
+                  className="text-muted-foreground size-3 shrink-0"
+                />
+              )}
+              <span
+                className={cn(
+                  figure.tone === "out" && "text-destructive",
+                  figure.tone === "income" && "text-income",
+                )}
+              >
+                {figure.text}
+              </span>
             </div>
           </div>
         </div>

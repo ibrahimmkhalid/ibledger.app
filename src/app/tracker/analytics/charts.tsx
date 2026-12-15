@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fmtAmount } from "@/app/tracker/lib/format";
-import { keyToColorIndex, seriesColor } from "@/app/tracker/lib/series-colors";
+import { entryColor } from "@/app/tracker/lib/series-colors";
 import type {
   AxisPoint,
   GroupBy,
@@ -71,6 +71,70 @@ function rollingAverageValues(values: number[], windowSize: number) {
     return index >= windowSize - 1 ? sum / windowSize : null;
   });
 }
+export function AverageToggle({
+  value,
+  onChange,
+}: {
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={value}
+      onClick={() => onChange(!value)}
+      className={cn(
+        "border-input text-2xs inline-flex h-6 items-center rounded-md border px-2 font-medium transition-colors",
+        value
+          ? "bg-background text-foreground shadow-sm"
+          : "bg-input/20 dark:bg-input/30 text-muted-foreground hover:text-foreground",
+      )}
+    >
+      Average
+    </button>
+  );
+}
+
+function MiniSegmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="border-input bg-input/20 dark:bg-input/30 inline-flex h-6 items-center gap-0.5 rounded-md border p-0.5"
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "text-2xs flex h-full items-center rounded-sm px-2 font-medium transition-colors",
+              active
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TrendModeToggle({
   value,
   onChange,
@@ -81,32 +145,40 @@ export function TrendModeToggle({
   return (
     <div className="flex items-center justify-end gap-2">
       <span className="text-muted-foreground text-2xs font-medium">View</span>
-      <div
-        role="group"
-        aria-label="Trend view"
-        className="border-input bg-input/20 dark:bg-input/30 inline-flex h-6 items-center gap-0.5 rounded-md border p-0.5"
-      >
-        {TREND_MODE_OPTIONS.map((option) => {
-          const active = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                "text-2xs flex h-full items-center rounded-sm px-2 font-medium transition-colors",
-                active
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      <MiniSegmented
+        label="Trend view"
+        options={TREND_MODE_OPTIONS}
+        value={value}
+        onChange={onChange}
+      />
     </div>
+  );
+}
+
+export type CashflowScale = "log" | "linear";
+
+const CASHFLOW_SCALE_OPTIONS: ReadonlyArray<{
+  value: CashflowScale;
+  label: string;
+}> = [
+  { value: "log", label: "Log" },
+  { value: "linear", label: "Linear" },
+];
+
+export function CashflowScaleToggle({
+  value,
+  onChange,
+}: {
+  value: CashflowScale;
+  onChange: (value: CashflowScale) => void;
+}) {
+  return (
+    <MiniSegmented
+      label="Scale"
+      options={CASHFLOW_SCALE_OPTIONS}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 
@@ -316,6 +388,7 @@ const PLOT_CONFIG: PlotParams["config"] = {
   displaylogo: false,
   scrollZoom: false,
   displayModeBar: false,
+  showTips: false,
   modeBarButtonsToRemove: ["lasso2d", "select2d"],
   toImageButtonOptions: {
     format: "png",
@@ -393,11 +466,14 @@ export function PlotlyChart({
 export function ExpandableChartCard({
   title,
   description,
+  action,
   children,
   expandedChildren,
 }: {
   title: string;
   description?: string;
+  /** Sits beside the expand button. */
+  action?: React.ReactNode;
   children: React.ReactNode;
   expandedChildren: React.ReactNode;
 }) {
@@ -411,7 +487,8 @@ export function ExpandableChartCard({
           {description ? (
             <CardDescription>{description}</CardDescription>
           ) : null}
-          <CardAction>
+          <CardAction className="flex items-center gap-2">
+            {action}
             <Button
               type="button"
               variant="ghost"
@@ -468,12 +545,12 @@ function symlogAmount(value: number) {
   );
 }
 
-function compactAxisAmount(value: number) {
+function compactAxisAmount(value: number, cents = false) {
   const absolute = Math.abs(value);
   const formatted =
     absolute >= 1000
       ? `$${(absolute / 1000).toFixed(absolute >= 10000 ? 0 : 1)}k`
-      : `$${absolute.toFixed(0)}`;
+      : `$${absolute.toFixed(cents ? 2 : 0)}`;
 
   return value < 0 ? `(${formatted})` : formatted;
 }
@@ -483,6 +560,25 @@ function compactAxisAmount(value: number) {
 const MIN_TICK_GAP_PX = 14;
 const CASHFLOW_AXIS_PADDING = 1.08;
 const CASHFLOW_MARGIN = { t: 10, r: 20, b: 52, l: 74 };
+
+// About three round ticks a side, labelled like the log axis.
+function linearAxisTicks(maxAmount: number) {
+  const rough = maxAmount / 3;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step =
+    [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? rough;
+  const count = Math.floor((maxAmount * CASHFLOW_AXIS_PADDING) / step);
+  const values = Array.from(
+    { length: count * 2 + 1 },
+    (_, i) => (i - count) * step,
+  );
+  // A step like $0.50 or $2.50 needs cents, or two ticks read the same.
+  const cents = !Number.isInteger(step);
+  return {
+    tickvals: values,
+    ticktext: values.map((value) => compactAxisAmount(value, cents)),
+  };
+}
 
 function cashflowAxisTicks(maxAmount: number, plotHeightPx: number) {
   const candidates = [
@@ -545,37 +641,43 @@ function cashflowNetHoverText(
   const heading = positive ? "Net gain" : "Net loss";
   return [
     `<b><span style="color:${accent}">${heading}: ${fmtAmount(point.net)}</span></b>`,
-    `Income: ${fmtAmount(point.income)}`,
-    `Spending: ${fmtAmount(-point.spending)}`,
-    `<span style="color:${theme.muted}">${point.count.toLocaleString()} transactions</span>`,
+    `Money in: ${fmtAmount(point.income)}`,
+    `Money out: ${fmtAmount(-point.spending)}`,
+    `<span style="color:${theme.muted}">${point.count.toLocaleString()} ${point.count === 1 ? "line" : "lines"}</span>`,
   ].join("<br>");
 }
 
 // One diverging bar per period showing net movement, so equal-and-opposite
-// flows cancel out. Heights use a signed symlog transform so a $50 day and a
+// flows cancel out. Log heights use a signed symlog transform so a $50 day and a
 // $5k day are both legible.
 export function cashflowNetPlot(
   data: AnalyticsResponse["timeSeries"],
   theme: ReturnType<typeof usePlotTheme>,
   height: number,
+  scale: CashflowScale,
 ) {
   if (data.length === 0) {
     return { data: [], layout: basePlotLayout(theme, height) };
   }
 
   const labels = data.map((point) => point.label);
-  const barValues = data.map((point) => symlogAmount(point.net));
+  const log = scale === "log";
+  const barValues = data.map((point) =>
+    log ? symlogAmount(point.net) : point.net,
+  );
   const barColors = data.map((point) =>
     point.net >= 0 ? theme.income : theme.destructive,
   );
   const hoverText = data.map((point) => cashflowNetHoverText(point, theme));
 
   const maxAbsNet = Math.max(1, ...data.map((point) => Math.abs(point.net)));
-  const yMax = symlogAmount(maxAbsNet);
-  const yTicks = cashflowAxisTicks(
-    maxAbsNet,
-    height - CASHFLOW_MARGIN.t - CASHFLOW_MARGIN.b,
-  );
+  const yMax = log ? symlogAmount(maxAbsNet) : maxAbsNet;
+  const yTicks = log
+    ? cashflowAxisTicks(
+        maxAbsNet,
+        height - CASHFLOW_MARGIN.t - CASHFLOW_MARGIN.b,
+      )
+    : linearAxisTicks(maxAbsNet);
 
   return {
     data: [
@@ -618,36 +720,47 @@ export function cashflowNetPlot(
   };
 }
 
+/** Legend entries don't wrap, so a long name would run off the chart. */
+function legendName(name: string) {
+  return name.length > 24 ? `${name.slice(0, 23)}…` : name;
+}
+
 export function trendPlot(
   series: TrendSeries[],
+  /** Ids in the order the wallet or fund list shows them, for colours. */
+  ids: number[],
   groupBy: GroupBy,
   theme: ReturnType<typeof usePlotTheme>,
   height: number,
   mode: TrendMode,
+  showAverage: boolean,
 ) {
-  const visible = series
-    .filter((item) =>
-      item.points.some((point) =>
-        mode === "raw" ? point.raw !== 0 : point.value !== 0,
-      ),
-    )
-    .slice(0, 6);
+  // The route sorts by size, so the six kept are the largest.
+  const withData = series.filter((item) =>
+    item.points.some((point) =>
+      mode === "raw" ? point.raw !== 0 : point.value !== 0,
+    ),
+  );
+  const visible = withData.slice(0, 6);
+  const hidden = withData.length - visible.length;
   if (visible.length === 0 || (visible[0]?.points.length ?? 0) === 0) {
-    return { data: [], layout: basePlotLayout(theme, height) };
+    return { data: [], layout: basePlotLayout(theme, height), hidden: 0 };
   }
 
   const rollingWindow = ROLLING_AVERAGE_WINDOWS[groupBy];
   const valueLabel = mode === "raw" ? "Balance" : "Net change";
 
   return {
+    hidden,
     data: visible.flatMap((item) => {
-      const color = seriesColor(keyToColorIndex(String(item.id))).bg;
+      const color = entryColor(ids, item.id, item.isSavings).bg;
       const x = item.points.map((point) => point.label);
       const values = item.points.map((point) =>
         mode === "raw" ? point.raw : point.cumulative,
       );
       const rollingValues = rollingAverageValues(values, rollingWindow);
       const hasRollingAverageLine =
+        showAverage &&
         rollingValues.filter((value) => value !== null).length >= 2;
 
       const averageTrace = {
@@ -670,8 +783,9 @@ export function trendPlot(
 
       const mainTrace = {
         type: "scatter" as const,
-        mode: "lines" as const,
-        name: item.name,
+        // A line needs two points; a dot shows the lone one.
+        mode: x.length < 3 ? "lines+markers" : "lines",
+        name: legendName(item.name),
         x,
         y: values,
         legendgroup: item.name,
@@ -681,7 +795,7 @@ export function trendPlot(
         },
         hovertext: item.points.map(
           (point) =>
-            `<b><span style="color:${color}">${item.name}</span></b><br>Period net: ${fmtAmount(point.value)}<br>${valueLabel}: ${fmtAmount(mode === "raw" ? point.raw : point.cumulative)}`,
+            `<b><span style="color:${color}">${item.name}</span></b><br>Net: ${fmtAmount(point.value)}<br>${valueLabel}: ${fmtAmount(mode === "raw" ? point.raw : point.cumulative)}`,
         ),
         hovertemplate: "%{hovertext}<extra></extra>",
       } satisfies PlotData;
@@ -703,8 +817,8 @@ export function trendPlot(
       yaxis: {
         title: { text: valueLabel },
         automargin: true,
-        tickprefix: "$",
-        separatethousands: true,
+        // Negatives in parentheses. No type letter, so Plotly keeps it as is.
+        tickformat: "($,",
         tickfont: mutedTickFont(theme),
         gridcolor: theme.border,
         zeroline: true,
@@ -713,6 +827,11 @@ export function trendPlot(
       },
     } satisfies PlotParams["layout"],
   };
+}
+
+export function HiddenSeriesNote({ hidden }: { hidden: number }) {
+  if (hidden === 0) return null;
+  return <p className="text-muted-foreground text-2xs mt-1">+{hidden} more</p>;
 }
 
 export function SpendingBars({
@@ -745,7 +864,7 @@ export function SpendingBars({
             />
           </div>
           <div className="text-muted-foreground text-2xs flex justify-between gap-3">
-            <span>{row.share.toFixed(1)}% of spending</span>
+            <span>{row.share.toFixed(1)}% of money out</span>
             <span className="tabular-nums">Net {fmtAmount(row.net)}</span>
           </div>
         </div>

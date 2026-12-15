@@ -38,6 +38,7 @@ import {
   subscribeOnboardingRequired,
   syncBootstrapIdentity,
 } from "@/app/tracker/lib/bootstrap";
+import { confirmLeave } from "@/app/tracker/lib/unsaved";
 
 // Reports the Clerk user id to the bootstrap cache. Split out because useAuth
 // needs a provider.
@@ -67,6 +68,7 @@ function DesktopNav({ pathname }: { pathname: string }) {
         <Link
           key={item.href}
           href={item.href}
+          onClick={confirmLeave}
           aria-current={pathname === item.href ? "page" : undefined}
           className={`rounded-md px-2 py-1 text-sm whitespace-nowrap ${pathname === item.href ? "bg-muted font-semibold" : "text-muted-foreground hover:text-foreground"}`}
         >
@@ -89,7 +91,10 @@ function MobileNav({ pathname }: { pathname: string }) {
       <Link
         key={item.href}
         href={item.href}
-        onClick={() => setOpen(false)}
+        onClick={(e) => {
+          confirmLeave(e);
+          setOpen(false);
+        }}
         aria-current={active ? "page" : undefined}
         className={`flex items-center rounded-md px-3 py-2.5 text-sm ${active ? "bg-muted font-semibold" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"}`}
       >
@@ -148,6 +153,7 @@ export function AppShell(args: {
           <div className="flex items-center gap-3">
             <Link
               href={inTracker ? "/tracker" : "/"}
+              onClick={confirmLeave}
               className={`${inter.className} focus-visible:ring-ring/50 rounded-sm text-base font-semibold tracking-tighter focus-visible:ring-2 focus-visible:outline-none`}
             >
               ib
@@ -172,17 +178,17 @@ export function AppShell(args: {
             ) : (
               <>
                 <SignedOut>
-                  <SignInButton>
+                  <SignInButton forceRedirectUrl="/tracker">
                     <Button variant="outline" size="sm">
                       Sign in
                     </Button>
                   </SignInButton>
-                  <SignUpButton>
+                  <SignUpButton forceRedirectUrl="/tracker">
                     <Button size="sm">Sign up</Button>
                   </SignUpButton>
                 </SignedOut>
                 <SignedIn>
-                  {!inTracker && (
+                  {!inTracker && !showSectionNav && (
                     <Link
                       href="/tracker"
                       className={buttonVariants({
@@ -193,7 +199,7 @@ export function AppShell(args: {
                       Open your ledger
                     </Link>
                   )}
-                  <UserButton afterSignOutUrl="/" />
+                  <UserButton />
                 </SignedIn>
               </>
             )}
@@ -208,17 +214,19 @@ export function AppShell(args: {
             is exactly where these links land once the page is scrolled to the
             end. Enough padding to clear it keeps them tappable. */}
         <div className="text-muted-foreground mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 pt-6 pb-24 text-xs sm:pb-6">
-          <div>{year}</div>
+          <div>© {year}</div>
           <div className="flex items-center gap-4">
             <Link
               href="/how-to-use"
-              className="hover:text-foreground focus-visible:ring-ring/50 rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+              onClick={confirmLeave}
+              className="hover:text-foreground focus-visible:ring-ring/50 -mx-2 -my-3 rounded-sm px-2 py-3 focus-visible:ring-2 focus-visible:outline-none"
             >
               How to use
             </Link>
             <Link
               href="/"
-              className="hover:text-foreground focus-visible:ring-ring/50 rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+              onClick={confirmLeave}
+              className="hover:text-foreground focus-visible:ring-ring/50 -mx-2 -my-3 rounded-sm px-2 py-3 focus-visible:ring-2 focus-visible:outline-none"
             >
               ibLedger
             </Link>
